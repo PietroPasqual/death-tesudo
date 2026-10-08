@@ -1,9 +1,11 @@
 import asyncio
+import getpass
 import math
 import os
 import re
 import shlex
 import sys
+import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -592,9 +594,20 @@ def _hide_on_windows(path: Path):
         pass
 
 
+def _is_link(caminho: Path) -> bool:
+    """True se for link simbólico (ou junction no Windows). Não segue o link."""
+    junction = getattr(caminho, "is_junction", None)  # Python 3.12+
+    return caminho.is_symlink() or bool(junction and junction())
+
+
 def load_token() -> str | None:
+    f = token_file()
+    if _is_link(data_dir()) or _is_link(f):  # nunca lê através de link simbólico
+        return None
     try:
-        token = token_file().read_text(encoding="utf-8").strip()
+        fd = os.open(f, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(fd, "r", encoding="utf-8") as fh:
+            token = fh.read().strip()
     except OSError:
         return None
     return token or None
@@ -602,27 +615,42 @@ def load_token() -> str | None:
 
 def save_token(token: str):
     d = data_dir()
+    if _is_link(d):
+        raise OSError(f"{d} é um link simbólico; recusando salvar o token por segurança")
     d.mkdir(mode=0o700, exist_ok=True)
-    # evita que o token vá parar num repositório git por acidente
-    (d / ".gitignore").write_text("*\n", encoding="utf-8")
+    if hasattr(os, "getuid"):  # POSIX: a pasta tem de ser do usuário atual e privada
+        if os.lstat(d).st_uid != os.getuid():
+            raise OSError(f"a pasta {d} pertence a outro usuário; recusando salvar o token")
+        try:
+            os.chmod(d, 0o700)
+        except OSError:
+            pass
     _hide_on_windows(d)
 
-    f = token_file()
-    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        fh.write(token)
-    try:
-        os.chmod(f, 0o600)
-    except OSError:
-        pass
+    # .gitignore evita que o token vá parar num repositório git por acidente
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    for nome, conteudo in ((".gitignore", "*\n"), ("token", token)):
+        f = d / nome
+        if _is_link(f):  # sem O_NOFOLLOW (Windows) esta checagem é a barreira
+            raise OSError(f"{f} é um link simbólico; recusando gravar por segurança")
+        fd = os.open(f, flags, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            if hasattr(os, "fchmod"):  # fchmod age no arquivo aberto, não segue link
+                try:
+                    os.fchmod(fd, 0o600)
+                except OSError:
+                    pass
+            fh.write(conteudo)
 
 
 def forget_token() -> bool:
     """Apaga o token salvo e a pasta (se ficar vazia). Retorna True se havia token."""
-    existed = token_file().exists()
+    if _is_link(data_dir()):
+        return False  # não mexe em nada através de link simbólico
+    existed = os.path.lexists(token_file())  # inclui link simbólico (mesmo quebrado)
     for name in ("token", ".gitignore"):
         try:
-            (data_dir() / name).unlink()
+            (data_dir() / name).unlink()  # unlink remove só o link, nunca o alvo
         except OSError:
             pass
     try:
@@ -819,6 +847,44 @@ ALIASES = {
 }
 
 
+async def ainput(prompt: str = "") -> str:
+    """input() sem travar o loop nem a saida do programa.
+
+    asyncio.to_thread(input) usa uma thread nao-daemon: no Ctrl+C o asyncio
+    cancela a tarefa, mas o encerramento fica esperando a leitura do teclado
+    terminar (o programa congela). Aqui a leitura roda numa thread daemon e usa
+    sys.stdin.readline: input() numa thread daemon tambem prende a saida.
+    """
+    loop = asyncio.get_running_loop()
+    future = loop.create_future()
+
+    def deliver(result, error):
+        if future.done():  # cancelado pelo Ctrl+C enquanto esperava
+            return
+        if error is None:
+            future.set_result(result)
+        else:
+            future.set_exception(error)
+
+    def read():
+        try:
+            sys.stdout.write(prompt)
+            sys.stdout.flush()
+            line = sys.stdin.readline()
+            if not line:
+                raise EOFError  # Ctrl+D volta para quem chamou, como no input()
+            result, error = line.rstrip("\r\n"), None
+        except Exception as e:
+            result, error = None, e
+        try:
+            loop.call_soon_threadsafe(deliver, result, error)
+        except RuntimeError:
+            pass  # loop ja encerrado: o programa esta saindo
+
+    threading.Thread(target=read, daemon=True).start()
+    return await future
+
+
 class CLI:
     def __init__(self, client: BotClient):
         self.client = client
@@ -865,6 +931,13 @@ class CLI:
         if not self.channel:
             raise ValueError("Nenhum canal selecionado. Digite o número ou nome de um canal.")
         return self.channel
+
+    def ensure_messageable(self, ch):
+        """Levanta ValueError se o canal não aceita mensagens (categoria, fórum etc.)."""
+        if isinstance(ch, discord.CategoryChannel):
+            raise ValueError("Isso é uma categoria, escolha um canal.")
+        if not isinstance(ch, discord.abc.Messageable):
+            raise ValueError("Esse tipo de canal não suporta mensagens por aqui.")
 
     # ---------- lista de canais ----------
 
@@ -917,7 +990,7 @@ class CLI:
             ch = g.get_channel(int(q))
             if ch:
                 return ch
-        if q.startswith("<#") and q.endswith(">"):
+        if q.startswith("<#") and q.endswith(">") and q[2:-1].isdigit():
             ch = g.get_channel(int(q[2:-1]))
             if ch:
                 return ch
@@ -979,9 +1052,11 @@ class CLI:
         raise ValueError(f"Cargo '{query}' não encontrado.")
 
     async def confirm(self, text: str) -> bool:
-        resp = await asyncio.to_thread(
-            input, f"{YELLOW}[?] {text}{RESET} {DIM}[s/N]{RESET} "
-        )
+        try:
+            resp = await ainput(f"{YELLOW}[?] {text}{RESET} {DIM}[s/N]{RESET} ")
+        except EOFError:  # Ctrl+D na confirmacao = nao
+            print()
+            return False
         return resp.strip().lower() in ("s", "sim", "y", "yes")
 
     def select_guild(self, g: discord.Guild):
@@ -1006,8 +1081,8 @@ class CLI:
 
         while True:
             try:
-                line = await asyncio.to_thread(input, self.prompt())
-            except (EOFError, KeyboardInterrupt):
+                line = await ainput(self.prompt())
+            except EOFError:  # Ctrl+D; o Ctrl+C cancela a tarefa e encerra pelo main
                 print()
                 return
             line = line.strip()
@@ -1125,11 +1200,7 @@ class CLI:
         else:
             ch = self.find_channel(q)
 
-        if isinstance(ch, discord.CategoryChannel):
-            raise ValueError("Isso é uma categoria, escolha um canal.")
-        if not isinstance(ch, discord.abc.Messageable):
-            raise ValueError("Esse tipo de canal não suporta mensagens por aqui.")
-
+        self.ensure_messageable(ch)
         self.channel = ch
         print(f"\n{CYAN}{BOLD}══[ #{ch.name} ]══{RESET}")
         msgs = [m async for m in ch.history(limit=15)]
@@ -1147,6 +1218,7 @@ class CLI:
         if len(parts) < 2:
             raise ValueError("Uso: /msgem <canal> <texto>")
         ch = self.find_channel(parts[0])
+        self.ensure_messageable(ch)
         await ch.send(parts[1])
         print(ok(f"enviada em #{ch.name}"))
 
@@ -1223,7 +1295,7 @@ class CLI:
         if len(a) < 2:
             raise ValueError("Uso: /renomear <canal> <novo_nome>")
         ch = self.find_channel(a[0])
-        await ch.edit(name=a[1])
+        await ch.edit(name=" ".join(a[1:]))
 
     async def cmd_topico(self, args):
         ch = self.need_channel()
@@ -1234,8 +1306,10 @@ class CLI:
 
     async def cmd_slowmode(self, args):
         ch = self.need_channel()
-        if not isinstance(ch, discord.TextChannel) or not args.strip().isdigit():
-            raise ValueError("Uso: /slowmode <segundos> (em canal de texto)")
+        if not args.strip().isdigit():
+            raise ValueError("Uso: /slowmode <segundos> (0 desliga)")
+        if not isinstance(ch, (discord.TextChannel, discord.VoiceChannel, discord.StageChannel)):
+            raise ValueError("Esse canal não tem modo lento.")
         await ch.edit(slowmode_delay=min(int(args), 21600))
         print(ok("slowmode atualizado"))
 
@@ -1305,16 +1379,20 @@ class CLI:
             await m.timeout(None, reason=reason)
             print(ok("timeout removido"))
         else:
-            await m.timeout(timedelta(minutes=min(minutos, 40320)), reason=reason)
-            print(ok(f"{m.display_name} em timeout por {minutos} min"))
+            # Discord limita o timeout a 28 dias (40320 min)
+            aplicados = min(minutos, 40320)
+            await m.timeout(timedelta(minutes=aplicados), reason=reason)
+            aviso = " (máximo do Discord: 28 dias)" if aplicados < minutos else ""
+            print(ok(f"{m.display_name} em timeout por {aplicados} min{aviso}"))
 
     async def cmd_apelido(self, args):
         a = self.split(args)
         if not a:
             raise ValueError("Uso: /apelido <membro> <novo_apelido>")
         m = self.find_member(a[0])
-        await m.edit(nick=a[1] if len(a) > 1 else None)
-        print(ok("apelido atualizado"))
+        nick = " ".join(a[1:]) or None
+        await m.edit(nick=nick)
+        print(ok("apelido atualizado" if nick else "apelido removido"))
 
     async def cmd_cargo_dar(self, args):
         a = self.split(args)
@@ -1338,7 +1416,13 @@ class CLI:
 # ----------------------------------------------------------------------------
 
 
-async def main():
+def prepare_session() -> tuple[str, bool, bool] | None:
+    """Resolve o token antes de abrir o loop do asyncio.
+
+    Fica fora do asyncio de proposito: assim o Ctrl+C interrompe input/getpass
+    na hora (e o getpass restaura o eco do terminal). Retorna
+    (token, salvar_depois_do_login, veio_do_arquivo) ou None para encerrar.
+    """
     flags = [a for a in sys.argv[1:] if a.startswith("--")]
     positional = [a for a in sys.argv[1:] if not a.startswith("--")]
 
@@ -1347,13 +1431,16 @@ async def main():
             print(ok("token salvo removido"))
         else:
             print(warn("não há token salvo nesta pasta"))
-        return
+        return None
 
     # Ordem: variável DISCORD_TOKEN > argumento > token salvo > pergunta
     env_token = os.environ.get("DISCORD_TOKEN")
     token = env_token or (positional[0] if positional else None)
     save_pending = bool(token) and not env_token  # veio por argumento
     from_saved = False
+    if save_pending:
+        print(warn("token passado como argumento fica no histórico do shell e visível no 'ps'; "
+                   "prefira a variável DISCORD_TOKEN ou o token salvo"))
 
     if not token:
         token = load_token()
@@ -1362,23 +1449,32 @@ async def main():
             print(info(f"usando token salvo em {DIM}{DATA_DIR_NAME}/token{RESET}"))
 
     if not token:
-        token = await asyncio.to_thread(input, f"{GREEN}Token do bot:{RESET} ")
-        token = token.strip()
+        try:
+            token = getpass.getpass(
+                f"{GREEN}Token do bot{RESET} {DIM}(não aparece ao digitar){RESET}: "
+            ).strip()
+        except EOFError:
+            token = ""
         save_pending = bool(token)
 
     if not token:
         sys.exit("Token não informado.")
 
     if save_pending and token != load_token():
-        resp = await asyncio.to_thread(
-            input,
-            f"{YELLOW}[?] Salvar o token na pasta oculta {DATA_DIR_NAME}/ ?{RESET} "
-            f"{DIM}[S/n]{RESET} ",
-        )
+        try:
+            resp = input(
+                f"{YELLOW}[?] Salvar o token na pasta oculta {DATA_DIR_NAME}/ ?{RESET} "
+                f"{DIM}[S/n]{RESET} "
+            )
+        except EOFError:
+            resp = "n"
         save_pending = resp.strip().lower() in ("", "s", "sim", "y", "yes")
     else:
         save_pending = False
+    return token, save_pending, from_saved
 
+
+async def main(token: str, save_pending: bool, from_saved: bool):
     intents = discord.Intents.default()
     intents.message_content = True  # Privileged: ler o texto das mensagens
     intents.members = True          # Privileged: listar/achar membros
@@ -1429,6 +1525,8 @@ async def main():
 
 if __name__ == "__main__":
     try:
-        asyncio.run(main())
+        session = prepare_session()
+        if session:
+            asyncio.run(main(*session))
     except KeyboardInterrupt:
-        pass
+        print(f"\n{DIM}// sessão encerrada.{RESET}")
