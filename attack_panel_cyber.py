@@ -96,13 +96,10 @@ SCREEN = fg(30)  # cantos da tela em volta do olho
 # Tela em volta do olho dentro da arte: (x0, x1, y0, y1), inclusive.
 SCREEN_BOX = (0, 40, 1, 16)
 SCREEN_BOX_COMPACT = (8, 32, 3, 15)
-# Efeitos de HUD: varredura desce a tela a partir de SCAN_FROM; mira trava em LOCK_FROM.
+# Varredura: linha fina que desce a tela entre SCAN_FROM e SCAN_TO (so fora do vao do olho).
 SCAN_FROM = 0.60
+SCAN_TO = 0.96
 SCAN_COLOR = fg(23)
-LOCK_FROM = 0.90
-LOCK_CORNERS = ((11, 4), (29, 4), (11, 14), (29, 14))  # cantos em volta da iris
-LOCK_CORNERS_COMPACT = ((14, 6), (26, 6), (14, 12), (26, 12))
-LOCK_GLYPHS = "┌┐└┘"
 
 # Iris sombreada: raios (colunas, linhas) e degrade das fibras (pupila -> borda).
 IRIS_SIZE = (8.6, 4.1)
@@ -321,7 +318,10 @@ def _iris_cells(ix: int, iy: int, rx: float, ry: float, pupil: float = 0.3,
             if r > 1.02 or r <= pupil:  # fora da iris ou dentro da pupila (escura)
                 continue
             if r > 0.86:
-                cells[x, y] = ("#", 23)
+                # Topo e base do anel: a borda ali e quase reta e a fileira de '#'
+                # pesa demais colada na palpebra. Usa traco leve; os lados seguem '#'.
+                flat = abs(dx) < abs(dy) * 0.6
+                cells[x, y] = (('-' if dy < 0 else '_') if flat else '#', 23)
                 continue
             # Anel da pupila: borda de 1 celula (vizinhos 4-conexos) => sempre continuo.
             if r <= pupil + ring or any(radius(x + a, y + b) <= pupil
@@ -396,17 +396,6 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
     lit = awake and (progress >= 1 or tick % _ticks(REC_BLINK[0]) < _ticks(REC_BLINK[0] * REC_BLINK[1]))
     put(x1 - 6, y0 + 1, "●" if lit else "○", RED if lit else TRACE)
     put(x1 - 4, y0 + 1, "REC", INK if awake else MUTED)
-    # Varredura: linha fraca de pontos que desce a tela na etapa final.
-    # Vai das linhas y0+2 a y1-2, nunca toca o titulo nem o REC.
-    if SCAN_FROM <= progress < 1.0:
-        scan_y = y0 + 2 + round((progress - SCAN_FROM) / (1.0 - SCAN_FROM) * (y1 - y0 - 4))
-        for x in range(x0 + 2, x1 - 1, 2):
-            put(x, scan_y, "·", SCAN_COLOR)
-    # Mira travada: cantos em volta da iris quando o olho termina de focar.
-    if progress >= LOCK_FROM:
-        corners = LOCK_CORNERS_COMPACT if compact else LOCK_CORNERS
-        for (x, y), ch in zip(corners, LOCK_GLYPHS):
-            put(x, y, ch, SCREEN)
 
     def visible(x, y):
         return x in upper and upper[x][0] < y < lower[x][0]
@@ -436,6 +425,24 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
     put(cx - radius, cy, "<", lid_color)
     put(cx + radius, cy, ">", lid_color)
 
+    # Varredura: '─' escura so fora do olho, com folga de 2 celulas (nao pontilha o branco nem as palpebras).
+    if SCAN_FROM <= progress < SCAN_TO:
+        scan_y = y0 + 2 + round((progress - SCAN_FROM) / (SCAN_TO - SCAN_FROM) * (y1 - y0 - 4))
+        busy = [grid[scan_y][x][0] != " " or (x in upper and upper[x][0] <= scan_y <= lower[x][0])
+                for x in range(ART_W)]
+        free = [x0 < x < x1 and not any(busy[max(0, x - 2):x + 3]) for x in range(ART_W)]
+        x = 0
+        while x < ART_W:
+            if not free[x]:
+                x += 1
+                continue
+            end = x
+            while end < ART_W and free[end]:
+                end += 1
+            if end - x >= 4:  # trechos curtos viram risquinhos soltos: descarta
+                put(x, scan_y, "─" * (end - x), SCAN_COLOR)
+            x = end
+
     rows = []
     for row in grid:
         parts, previous = [], None
@@ -448,17 +455,17 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
     return rows
 
 
-# Titulo em blocos com sombra (estilo "ANSI Shadow"); ".net" fica na linha de base.
-TITLE = (
-    " ██╗ █████╗  █████╗ ██╗  ██╗",
-    "███║██╔══██╗██╔══██╗██║  ██║",
-    "╚██║╚██████║╚█████╔╝███████║",
-    " ██║ ╚═══██║██╔══██╗╚════██║",
-    " ██║ █████╔╝╚█████╔╝     ██║",
-    " ╚═╝ ╚════╝  ╚════╝      ╚═╝",
+# Titulo de traco oco: cada traco tem 2 celulas de largura, desenhado como contorno
+# de linhas de caixa pesadas (conecta entre linhas mesmo com espaco entre elas).
+# Todos os digitos tem 6 linhas; ".net" fica na linha de base, logo apos o 4.
+_DIGITS = (
+    ("┏━┓", "┗┓┃", " ┃┃", " ┃┃", " ┃┃", " ┗┛"),  # 1
+    ("┏━━━━┓", "┃┏━━┓┃", "┃┗━━┛┃", "┗━━━┓┃", "┏━━━┛┃", "┗━━━━┛"),  # 9
+    ("┏━━━━┓", "┃┏━━┓┃", "┃┗━━┛┃", "┃┏━━┓┃", "┃┗━━┛┃", "┗━━━━┛"),  # 8
+    ("┏┓  ┏┓", "┃┃  ┃┃", "┃┗━━┛┃", "┗━━━┓┃", "    ┃┃", "    ┗┛"),  # 4
 )
-TITLE_COLORS = (231, 195, 159, 123, 87)  # branco -> gelo -> ciano, de cima para baixo
-TITLE_SHADOW = 30
+TITLE = tuple("  ".join(d[r] for d in _DIGITS) + " " for r in range(6))
+TITLE_COLORS = (231, 195, 159, 123, 87, 87)  # branco -> gelo -> ciano, de cima para baixo
 TITLE_SHINE = (0.58, 0.86)  # brilho atravessa o titulo quando o olho termina de abrir
 BAR_WIDTH = 27  # barra + " 100%" ocupa a mesma largura do titulo com ".net"
 BAR_GRADIENT = (30, 30, 36, 37, 43, 44, 50, 51, 87, 123, 159, 195)  # teal -> gelo
@@ -544,22 +551,24 @@ def _progress_bar(progress: float, tick: int, width: int = BAR_WIDTH) -> str:
 
 
 def _title(progress: float, room: int) -> list[str]:
-    """Letreiro 1984 com degrade vertical, sombra escura e um brilho que passa."""
+    """Letreiro 1984 de traco oco, degrade vertical e uma faixa diagonal de brilho."""
     if room < COLUMN_W:
         return [f"{BOLD}{ICE}1 9 8 4{RESET}{ACCENT} .net{RESET}"]
     start, end = TITLE_SHINE
-    shine = -99 if not start < progress < end else -4 + (progress - start) / (end - start) * 40
+    shine = -99 if not start < progress < end else -6 + (progress - start) / (end - start) * 46
     lines = []
     for r, text in enumerate(TITLE):
         parts = []
         for c, ch in enumerate(text):
-            if ch == "█":
-                lit = abs(c + r - shine) < 1.5
-                parts.append(f"{BOLD if lit else ''}{fg(231 if lit else TITLE_COLORS[r])}{ch}{RESET}")
-            else:
-                parts.append(ch if ch == " " else f"{fg(TITLE_SHADOW)}{ch}")
-        lines.append("".join(parts) + RESET)
-    lines[4] += f"{BOLD}{ACCENT}.net{RESET}"
+            if ch == " ":
+                parts.append(ch)
+                continue
+            # Faixa diagonal de 3 tons: centro branco, bordas gelo, resto no degrade.
+            dist = abs(c + 2 * r - shine)
+            color = 231 if dist < 1.5 else 195 if dist < 4 else 159 if dist < 6 else TITLE_COLORS[r]
+            parts.append(f"{fg(color)}{ch}")
+        lines.append(f"{BOLD}" + "".join(parts) + RESET)
+    lines[5] += f"{BOLD}{ACCENT}.net{RESET}"
     return lines
 
 
@@ -608,11 +617,11 @@ def _info_column(client=None, tick=0, progress=1.0, preview=False, room=99) -> l
         *_title(progress, room),
         f"{MUTED}{tagline}{RESET}",
         f"{SCREEN}{'─' * measure}{RESET}",
-        kv("SESSÃO", mode, ACCENT),
-        kv("BOT", user),
-        kv("SERVIDORES", guilds),
-        kv("LATÊNCIA", latency),
-        kv("INÍCIO", since),
+        kv("Sessão", mode, BOLD + ACCENT),
+        kv("Bot", user, ICE),
+        kv("Servidores", guilds),
+        kv("Latência", latency),
+        kv("Início", since),
         "",
         _progress_bar(progress, tick, measure - 5),
         status,
