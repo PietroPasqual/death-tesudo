@@ -6,6 +6,7 @@ import re
 import shlex
 import sys
 import threading
+from typing import NamedTuple
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -144,8 +145,15 @@ def _ease(t: float) -> float:
     return t * t * (3 - 2 * t)
 
 
-def _eye_motion(tick: int, progress: float) -> tuple[float, int]:
-    """Retorna (abertura 0..1, deslocamento horizontal da iris)."""
+class EyePose(NamedTuple):
+    openness: float  # 0 fechado .. 1 aberto
+    gaze_x: int  # deslocamento da iris em colunas
+    gaze_y: int  # deslocamento da iris em linhas
+    pupil: float  # raio da pupila em fracao do raio da iris
+
+
+def _eye_motion(tick: int, progress: float) -> EyePose:
+    """Pose do olho no quadro: abertura, direcao do olhar e tamanho da pupila."""
     openness, gaze = 0.0, 0.0
     for start, end, a, b in EYE_TIMELINE:
         if progress >= start:
@@ -163,7 +171,7 @@ def _eye_motion(tick: int, progress: float) -> tuple[float, int]:
         if phase < 6:
             openness = abs(phase - 2.5) / 2.5
         gaze = (0, -4, 0, 3, 0, 5)[(idle // 45) % 6]
-    return min(1.0, openness), round(gaze)
+    return EyePose(min(1.0, openness), round(gaze), 0, 0.3)
 
 
 def _lid_cells(curve, x0: int, x1: int) -> dict[int, tuple[int, str]]:
@@ -200,22 +208,24 @@ def _lid_cells(curve, x0: int, x1: int) -> dict[int, tuple[int, str]]:
     return cells
 
 
-def _iris_cells(ix: int, iy: int, rx: float, ry: float) -> dict[tuple[int, int], tuple[str, int]]:
+def _iris_cells(ix: int, iy: int, rx: float, ry: float, pupil: float = 0.3,
+                tick: int = 0) -> dict[tuple[int, int], tuple[str, int]]:
     """Anel escuro (#), fibras radiais alternadas com pontilhado e anel da pupila."""
     cells = {}
     for y in range(math.floor(iy - ry), math.ceil(iy + ry) + 1):
         for x in range(math.floor(ix - rx), math.ceil(ix + rx) + 1):
             dx, dy = x - ix, (y - iy) * CELL_ASPECT
             r = math.hypot((x - ix) / rx, (y - iy) / ry)
-            if r > 1.02 or r <= 0.3:  # fora da iris ou dentro da pupila (escura)
+            if r > 1.02 or r <= pupil:  # fora da iris ou dentro da pupila (escura)
                 continue
             if r > 0.86:
                 cells[x, y] = ("#", 23)
-            elif r > 0.44:
+            elif r > pupil + 0.14:
                 # Faixas espelhadas nos dois eixos para o desenho ficar simetrico.
                 fiber = int(math.degrees(math.atan2(abs(dy), abs(dx))) / 18) % 2 == 0
                 ch = "-\\|/-"[round(math.degrees(math.atan2(dy, dx)) % 180 / 45)] if fiber else ":"
-                cells[x, y] = (ch, IRIS_GRADIENT[min(9, int((r - 0.44) / 0.42 * 10))])
+                band = (r - pupil - 0.14) / (0.72 - pupil)
+                cells[x, y] = (ch, IRIS_GRADIENT[max(0, min(9, int(band * 10)))])
             else:
                 cells[x, y] = ("o", 195)
     return cells
@@ -225,7 +235,8 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
     """Olho ASCII: fechado no inicio, desperta, pisca, abre e procura em volta."""
     grid = [[(" ", "") for _ in range(ART_W)] for _ in range(ART_H)]
     left, right = (8, 33) if compact else (0, ART_W)
-    openness, gaze = _eye_motion(tick, progress)
+    pose = _eye_motion(tick, progress)
+    openness = pose.openness
     cx, cy = 20, 10
     if compact:
         radius, top, bottom, sag, size, lashes = 11, 3.4, 2.6, 0.9, IRIS_SIZE_SMALL, (2, 5)
@@ -278,8 +289,8 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
         return x in upper and upper[x][0] < y < lower[x][0]
 
     # Iris (com o reflexo) so aparece no vao entre as palpebras.
-    ix, iy = cx + gaze, cy - 1
-    for (x, y), (ch, color) in _iris_cells(ix, iy, *size).items():
+    ix, iy = cx + pose.gaze_x, cy - 1 + pose.gaze_y
+    for (x, y), (ch, color) in _iris_cells(ix, iy, *size, pose.pupil, tick).items():
         if visible(x, y):
             put(x, y, ch, fg(color))
     if openness > 0.8 and visible(ix - 1, iy):
