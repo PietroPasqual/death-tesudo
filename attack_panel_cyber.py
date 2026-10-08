@@ -68,6 +68,7 @@ def err(t: str) -> str:
 # --no-animation ou NO_ANIMATION=1: quadro estatico. NO_COLOR=1: sem ANSI.
 # ----------------------------------------------------------------------------
 
+import functools
 import shutil
 import unicodedata
 
@@ -96,10 +97,22 @@ SCREEN = fg(30)  # cantos da tela em volta do olho
 # Tela em volta do olho dentro da arte: (x0, x1, y0, y1), inclusive.
 SCREEN_BOX = (0, 40, 1, 16)
 SCREEN_BOX_COMPACT = (8, 32, 3, 15)
-# Varredura: linha fina que desce a tela entre SCAN_FROM e SCAN_TO (so fora do vao do olho).
-SCAN_FROM = 0.60
-SCAN_TO = 0.96
-SCAN_COLOR = fg(23)
+# Rastreador de missil: a reticula persegue a iris com atraso, depois a mira fecha e trava.
+TRACK_FROM = 0.60  # progresso em que a reticula aparece (VARRENDO O SETOR)
+LOCK_FROM = 0.88  # progresso em que a mira comeca a fechar
+LOCK_DONE = 0.96  # progresso em que a mira esta travada
+LOCK_TICKS = round((LOCK_DONE - LOCK_FROM) * (FRAME_COUNT - 1))  # quadros do fechamento (~0,5 s)
+LOCK_BEEPS = 3  # piscadas do fechamento; aceleram (bip) ate quase uma por quadro
+LOCK_FLASH = 3  # quadros de clarao vermelho logo ao travar
+TRACK_TAU = 0.2  # segundos de atraso da reticula atras da iris
+TRACK_SETTLE = 0.7  # distancia (celulas) abaixo da qual a mira pode fechar
+TRACK_WINDOW = 100  # quadros de historico recalculados a cada quadro
+TRACK_SEED = (10, -3)  # onde a reticula surge, relativo ao centro do olho
+TRACK_BLINK = (1.6, 0.7)  # --loop: periodo (s) e fracao acesa do "ALVO TRAVADO"
+TRACK_COLOR = fg(86)  # procurando (ciano/teal)
+TRACK_TEXT = fg(37)
+LOCK_AMBER = fg(208)
+LOCK_RED = fg(196)
 
 # Iris sombreada: raios (colunas, linhas) e degrade das fibras (pupila -> borda).
 IRIS_SIZE = (8.6, 4.1)
@@ -343,6 +356,47 @@ def _iris_cells(ix: int, iy: int, rx: float, ry: float, pupil: float = 0.3,
     return cells
 
 
+@functools.lru_cache(maxsize=1024)
+def _iris_at(tick: int, compact: bool, cx: int, cy: int) -> tuple[int, int]:
+    """Centro da iris no quadro `tick` (mesmo calculo do desenho)."""
+    pose = _eye_motion(tick, min(1.0, tick / (FRAME_COUNT - 1)))
+    gx = round(pose.gaze_x * 0.55) if compact else pose.gaze_x
+    return cx + gx, cy - 1 + pose.gaze_y
+
+
+def _track_state(tick: int, compact: bool, cx: int, cy: int):
+    """Mira no quadro `tick`: (x, y, idade, alvo_x, alvo_y) ou None se ainda nao apareceu.
+
+    A reticula (x, y) segue a iris com atraso exponencial, recalculado do historico
+    (funcao so do tick). idade < 0: procurando; 0..LOCK_TICKS: fechando; depois: travada.
+    """
+    last = FRAME_COUNT - 1
+    first = math.ceil(TRACK_FROM * last)
+    if tick < first:
+        return None
+    lock_at = math.ceil(LOCK_FROM * last)
+    alpha = 1 - math.exp(-FRAME_TIME / TRACK_TAU)
+    t0 = max(first, tick - TRACK_WINDOW)
+    tx, ty = _iris_at(t0, compact, cx, cy)
+    if t0 == first:  # abertura: a reticula surge deslocada e vai buscar a iris
+        px, py, age = cx + TRACK_SEED[0], cy + TRACK_SEED[1], -1
+    else:  # historico longo o bastante: a reticula ja alcancou a iris
+        px, py, age = tx, ty, LOCK_TICKS + LOCK_FLASH
+    prev = (tx, ty)
+    for t in range(t0 + 1, tick + 1):
+        tx, ty = _iris_at(t, compact, cx, cy)
+        px += (tx - px) * alpha
+        py += (ty - py) * alpha
+        if t <= last:  # abertura: o travamento segue o roteiro de progresso
+            age = t - lock_at if t >= lock_at else -1
+        elif (tx, ty) != prev or math.hypot(tx - px, ty - py) > TRACK_SETTLE:
+            age = -1  # o olho mexeu: destrava e persegue de novo
+        else:
+            age += 1
+        prev = (tx, ty)
+    return px, py, age, tx, ty
+
+
 def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> list[str]:
     """Olho ASCII: fechado no inicio, desperta, pisca, abre e procura em volta."""
     grid = [[(" ", "") for _ in range(ART_W)] for _ in range(ART_H)]
@@ -425,23 +479,75 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
     put(cx - radius, cy, "<", lid_color)
     put(cx + radius, cy, ">", lid_color)
 
-    # Varredura: '─' escura so fora do olho, com folga de 2 celulas (nao pontilha o branco nem as palpebras).
-    if SCAN_FROM <= progress < SCAN_TO:
-        scan_y = y0 + 2 + round((progress - SCAN_FROM) / (SCAN_TO - SCAN_FROM) * (y1 - y0 - 4))
-        busy = [grid[scan_y][x][0] != " " or (x in upper and upper[x][0] <= scan_y <= lower[x][0])
-                for x in range(ART_W)]
-        free = [x0 < x < x1 and not any(busy[max(0, x - 2):x + 3]) for x in range(ART_W)]
-        x = 0
-        while x < ART_W:
-            if not free[x]:
-                x += 1
-                continue
-            end = x
-            while end < ART_W and free[end]:
-                end += 1
-            if end - x >= 4:  # trechos curtos viram risquinhos soltos: descarta
-                put(x, scan_y, "─" * (end - x), SCAN_COLOR)
-            x = end
+    # Mira de missil: depois do olho; so ocupa celulas vazias (a reticula pequena pode cobrir a iris).
+    track = _track_state(tick, compact, cx, cy)
+    if track is not None:
+        px, py, age, tx, ty = track
+        lo_x, hi_x, lo_y, hi_y = x0 + 2, x1 - 2, y0 + 3, y1 - 2  # fora do OSD e da linha de texto
+
+        def mark(x, y, text, color, force=False):
+            for offset, ch in enumerate(text):
+                if lo_x - 1 <= x + offset <= hi_x + 1 and lo_y <= y <= hi_y and (
+                        force or grid[y][x + offset][0] == " "):
+                    put(x + offset, y, ch, color)
+
+        def brackets(mx, my, half_w, closed, color, force=False):
+            """Colchetes grossos dos dois lados da iris; `closed` 0 (largos) .. 1 (justos)."""
+            fit_h = 2  # meia altura final (linhas)
+            ym = round(my)
+            for x, sx in ((round(mx - half_w), 1), (round(mx + half_w), -1)):
+                x = max(lo_x, min(hi_x, x))
+                top, bot = max(lo_y, ym - 5), min(hi_y, ym + 5)  # largos: quase a tela toda
+                fit_top, fit_bot = ym - fit_h, ym + fit_h
+                if openness > 0.9 and x in upper and x in lower:  # justos: dentro do vao do olho
+                    fit_top = max(fit_top, upper[x][0] + 1)
+                    fit_bot = min(fit_bot, lower[x][0] - 1)
+                top = round(top + (fit_top - top) * closed)
+                bot = round(bot + (fit_bot - bot) * closed)
+                bot = max(bot, top + 1)
+                mark(x, top, "┏" if sx > 0 else "┓", color, force)
+                mark(x + sx, top, "━", color, force)
+                mark(x, bot, "┗" if sx > 0 else "┛", color, force)
+                mark(x + sx, bot, "━", color, force)
+                for y in range(top + 1, bot):
+                    mark(x, y, "┃", color, force)
+                if top < ym < bot:  # marca de mira no meio
+                    mark(x, ym, "┠" if sx > 0 else "┨", color, force)
+                    mark(x + sx, ym, "─", color, force)
+
+        text_y = y1 - 1
+        shown = (round(px) if age < 0 else tx, round(py) if age < 0 else ty)
+        coords = f"X{shown[0] - cx:+03d} Y{cy - 1 - shown[1]:+03d}"
+        if age < 0:
+            # Procurando: reticula teal que persegue a iris com atraso.
+            rx, ry = round(px), round(py)
+            mark(rx - 2, ry, "[ ┼ ]", TRACK_COLOR, True)
+            put(x0 + 2, text_y, "RASTREANDO", TRACK_TEXT)
+            put(x0 + 13, text_y, "◂" if tick // 6 % 2 == 0 else " ", TRACK_COLOR)
+            if not compact:
+                put(x1 - 11, text_y, coords, MUTED)
+        elif age < LOCK_TICKS:
+            # Travando: os cantos fecham da borda da tela para a iris, piscando cada vez mais rapido.
+            k = age / LOCK_TICKS
+            e = _ease(k)
+            mx, my = px + (tx - px) * e, py + (ty - py) * e
+            wide, fit = (hi_x - lo_x) / 2, 8 if compact else 11
+            if LOCK_BEEPS * k * k % 1.0 < 0.6:
+                brackets(mx, my, wide + (fit - wide) * e, e, LOCK_AMBER if k < 0.5 else LOCK_RED, True)
+            put(x0 + 2, text_y, "TRAVANDO", LOCK_AMBER)
+            put(x0 + 11, text_y, "▸◂" if LOCK_BEEPS * k * k % 1.0 < 0.6 else "  ", LOCK_RED)
+            if not compact:
+                put(x1 - 11, text_y, coords, MUTED)
+        else:
+            # Travado: colchetes justos em volta da iris, parados, com marcas de mira nas laterais.
+            flash = age < LOCK_TICKS + LOCK_FLASH
+            brackets(tx, ty, 8 if compact else 11, 1, LOCK_RED if flash else LOCK_AMBER)
+            idle = tick - (FRAME_COUNT - 1)
+            if idle <= 0 or idle % _ticks(TRACK_BLINK[0]) < _ticks(TRACK_BLINK[0] * TRACK_BLINK[1]):
+                put(x0 + 2, text_y, "◆", LOCK_RED)
+                put(x0 + 4, text_y, "ALVO TRAVADO", LOCK_AMBER)
+            if not compact:
+                put(x1 - 11, text_y, coords, MUTED)
 
     rows = []
     for row in grid:
@@ -455,18 +561,26 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
     return rows
 
 
-# Titulo de traco oco: cada traco tem 2 celulas de largura, desenhado como contorno
-# de linhas de caixa pesadas (conecta entre linhas mesmo com espaco entre elas).
-# Todos os digitos tem 6 linhas; ".net" fica na linha de base, logo apos o 4.
-_DIGITS = (
-    ("┏━┓", "┗┓┃", " ┃┃", " ┃┃", " ┃┃", " ┗┛"),  # 1
-    ("┏━━━━┓", "┃┏━━┓┃", "┃┗━━┛┃", "┗━━━┓┃", "┏━━━┛┃", "┗━━━━┛"),  # 9
-    ("┏━━━━┓", "┃┏━━┓┃", "┃┗━━┛┃", "┃┏━━┓┃", "┃┗━━┛┃", "┗━━━━┛"),  # 8
-    ("┏┓  ┏┓", "┃┃  ┃┃", "┃┗━━┛┃", "┗━━━┓┃", "    ┃┃", "    ┗┛"),  # 4
+# Titulo em blocos com sombra (estilo "ANSI Shadow"); ".net" fica na linha de base.
+TITLE = (
+    " ██╗ █████╗  █████╗ ██╗  ██╗",
+    "███║██╔══██╗██╔══██╗██║  ██║",
+    "╚██║╚██████║╚█████╔╝███████║",
+    " ██║ ╚═══██║██╔══██╗╚════██║",
+    " ██║ █████╔╝╚█████╔╝     ██║",
+    " ╚═╝ ╚════╝  ╚════╝      ╚═╝",
 )
-TITLE = tuple("  ".join(d[r] for d in _DIGITS) + " " for r in range(6))
-TITLE_COLORS = (231, 195, 159, 123, 87, 87)  # branco -> gelo -> ciano, de cima para baixo
-TITLE_SHINE = (0.58, 0.86)  # brilho atravessa o titulo quando o olho termina de abrir
+TITLE_COLORS = (231, 195, 159, 123, 87)  # branco -> gelo -> ciano, de cima para baixo
+TITLE_SHADOW = 30
+TITLE_SHINE = (0.85, 0.95)  # brilho atravessa o titulo quando o olho trava no alvo
+TITLE_DECODE = (0.02, 0.23)  # janela (progress) em que os blocos travam, esquerda -> direita
+TITLE_JITTER = 0.03  # desordem por celula no instante em que o bloco trava
+TITLE_NOISE = 0.06  # quanto antes de travar a celula comeca a embaralhar
+TITLE_NOISE_COLORS = {"░": 30, "▒": 37, "▓": 87}  # tom do ruido por caractere
+TITLE_IDLE = (6.0, 3.0, 1.2)  # --loop: periodo, fase da 1a passada e duracao do brilho (s)
+TITLE_GLITCH = (13.0, 8.0)  # --loop: periodo e fase do glitch raro de 2 quadros (s)
+TITLE_NET_AT = 0.31  # ".net" comeca a ser digitado depois que o "4" decodifica
+TITLE_NET_STEP = 0.035  # progress por letra de ".net"
 BAR_WIDTH = 27  # barra + " 100%" ocupa a mesma largura do titulo com ".net"
 BAR_GRADIENT = (30, 30, 36, 37, 43, 44, 50, 51, 87, 123, 159, 195)  # teal -> gelo
 BAR_RAMP = BAR_GRADIENT + (231,)  # mesma rampa ate o branco (o reflexo sobe nela)
@@ -550,25 +664,93 @@ def _progress_bar(progress: float, tick: int, width: int = BAR_WIDTH) -> str:
     return "".join(parts) + f"{RESET} {BOLD + ACCENT if done else INK}{percent}{RESET}"
 
 
-def _title(progress: float, room: int) -> list[str]:
-    """Letreiro 1984 de traco oco, degrade vertical e uma faixa diagonal de brilho."""
+def _cell_hash(r: int, c: int, k: int) -> int:
+    """Hash inteiro deterministico por (linha, coluna, passo): base do ruido e da desordem."""
+    h = (r * 73856093 ^ c * 19349663 ^ k * 83492791) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 0x5BD1E995) & 0xFFFFFFFF
+    return h ^ (h >> 15)
+
+
+def _title_net(progress: float, tick: int) -> str:
+    """".net" digitado letra a letra, com cursor, so depois do 4 decodificar."""
+    if progress >= TITLE_NET_AT + 4 * TITLE_NET_STEP:
+        return f"{BOLD}{ACCENT}.net{RESET}"
+    typed = 0 if progress < TITLE_NET_AT else int((progress - TITLE_NET_AT) / TITLE_NET_STEP) + 1
+    cursor = "▌" if progress > TITLE_NET_AT - 0.04 and typed < 4 and tick % 12 < 8 else ""
+    return f"{BOLD}{ACCENT}{('.net'[:typed] + cursor).ljust(4)}{RESET}"
+
+
+def _title(progress: float, room: int, tick: int = 0) -> list[str]:
+    """Letreiro 1984 em blocos: decodifica no inicio, brilho diagonal e glitch raro."""
     if room < COLUMN_W:
         return [f"{BOLD}{ICE}1 9 8 4{RESET}{ACCENT} .net{RESET}"]
+    width = len(TITLE[0])
+    d0, d1 = TITLE_DECODE
+    # Brilho diagonal: abertura (3 tons) ou, no --loop, passada sutil a cada ~6 s.
     start, end = TITLE_SHINE
-    shine = -99 if not start < progress < end else -6 + (progress - start) / (end - start) * 46
+    shine, tones = -99.0, (231, 195, 159)
+    if start < progress < end:
+        shine = -6 + (progress - start) / (end - start) * 50
+    elif progress >= 1 and tick >= FRAME_COUNT:
+        period, phase, dur = TITLE_IDLE
+        t = ((tick - (FRAME_COUNT - 1)) * FRAME_TIME + phase) % period
+        if t < dur:
+            shine, tones = -6 + t / dur * 50, (195, 159, 123)
+    # Glitch raro: uma linha desliza 1 coluna por 2 quadros.
+    glitch_row = -1
+    if progress >= 1 and tick >= FRAME_COUNT:
+        period, phase = TITLE_GLITCH
+        n = tick - (FRAME_COUNT - 1) - int(phase / FRAME_TIME)
+        per = int(period / FRAME_TIME)
+        if n >= 0 and n % per < 2:
+            glitch_row = _cell_hash(n // per, 7, 3) % 5
     lines = []
     for r, text in enumerate(TITLE):
-        parts = []
-        for c, ch in enumerate(text):
+        parts, previous = [], None
+        for c in range(width):
+            ch = text[c]
+            if r == glitch_row:
+                ch = text[c - 1] if c else " "
             if ch == " ":
-                parts.append(ch)
+                parts.append(" ")
                 continue
-            # Faixa diagonal de 3 tons: centro branco, bordas gelo, resto no degrade.
-            dist = abs(c + 2 * r - shine)
-            color = 231 if dist < 1.5 else 195 if dist < 4 else 159 if dist < 6 else TITLE_COLORS[r]
-            parts.append(f"{fg(color)}{ch}")
-        lines.append(f"{BOLD}" + "".join(parts) + RESET)
-    lines[5] += f"{BOLD}{ACCENT}.net{RESET}"
+            base = d0 + c / (width - 1) * (d1 - d0)  # instante base da coluna
+            if ch == "█":
+                # Bloco da frente: vazio escuro -> ruido -> trava em █ (flash curto).
+                lock = base + _cell_hash(r, c, 0) % 1024 / 1023 * TITLE_JITTER
+                if progress < lock - TITLE_NOISE:
+                    ch, color, bold = "░", 235, False
+                elif progress < lock:
+                    ch = "░▒▓"[_cell_hash(r, c, tick // 2 + 1) % 3]
+                    color, bold = TITLE_NOISE_COLORS[ch], False
+                else:
+                    age = (progress - lock) / 0.012
+                    color = 195 if age < 1 else TITLE_COLORS[r]
+                    bold = False
+                    dist = abs(c + 2 * r - shine)
+                    if dist < 4.5:
+                        color = tones[0] if dist < 1.5 else tones[1] if dist < 3 else tones[2]
+                        bold = True
+            else:
+                # Sombra: so aparece depois que os blocos da frente travaram.
+                lock = base + TITLE_JITTER + 0.035 + _cell_hash(r, c, 0) % 256 / 255 * 0.015
+                if progress < lock - 0.03:
+                    parts.append(" ")
+                    continue
+                if progress < lock:
+                    ch = "░▒"[_cell_hash(r, c, tick // 2 + 1) % 2]
+                    color, bold = 23, False
+                else:
+                    color, bold = TITLE_SHADOW, False
+                    if abs(c + 2 * r - shine) < 3:
+                        color = 37
+            style = f"{BOLD if bold else ''}{fg(color)}"
+            if style != previous:
+                parts.append(RESET + style)
+                previous = style
+            parts.append(ch)
+        lines.append("".join(parts) + RESET)
+    lines[4] += _title_net(progress, tick)
     return lines
 
 
@@ -614,7 +796,7 @@ def _info_column(client=None, tick=0, progress=1.0, preview=False, room=99) -> l
         words = words[:-1]  # em telas estreitas a chamada perde palavras inteiras
     tagline = f" {TEAL}·{MUTED} ".join(words)
     return [
-        *_title(progress, room),
+        *_title(progress, room, tick),
         f"{MUTED}{tagline}{RESET}",
         f"{SCREEN}{'─' * measure}{RESET}",
         kv("Sessão", mode, BOLD + ACCENT),
