@@ -77,7 +77,6 @@ INK = fg(250)
 MUTED = fg(244)
 TRACE = fg(60)
 TEAL = fg(37)
-DEEP = fg(30)
 ACCENT = fg(86)
 ICE = fg(159)
 WHITE = fg(231)
@@ -116,7 +115,7 @@ def vlen(text: str) -> int:
 def _clean_label(value, limit=28) -> str:
     # Nomes externos nunca podem introduzir controles de terminal no banner.
     text = "".join(ch for ch in str(value) if not unicodedata.category(ch).startswith("C"))
-    return _fit(text, limit).rstrip()
+    return ANSI_RE.sub("", _fit(text, limit)).rstrip()  # sem o RESET final do _fit
 
 
 def _fit(text: str, width: int) -> str:
@@ -334,17 +333,19 @@ COLUMN_W = len(TITLE[0]) + 4  # medida da coluna de dados: "1984" + ".net"
 LABEL_W = 12
 # Placas do gabinete: da mais longa para a mais curta (usa a que couber).
 NAMEPLATE = ("MINISTÉRIO DA VERDADE", "1984.net")
-MOTTO = ("O GRANDE IRMÃO ESTÁ DE OLHO EM VOCÊ", "DE OLHO EM VOCÊ", "1984.net")
+MOTTO = ("O GRANDE IRMÃO ESTÁ DE OLHO EM VOCÊ", "DE OLHO EM VOCÊ", "DE OLHO")
 PREVIEW_NOTE = ("PRÉVIA LOCAL · DADOS FICTÍCIOS", "PRÉVIA · DADOS FICTÍCIOS", "PRÉVIA")
-CLIENT_NOTE = ("CONTROLE DE SERVIDORES · CLI DO DISCORD", "CLI DO DISCORD")
+CLIENT_NOTE = ("CONTROLE DE SERVIDORES · DISCORD", "CLI DO DISCORD")
 COMMANDS = ("/ajuda", "/servidores", "/canais", "/sair")
 KEY_GAP = f" {CABINET}│{RESET} "  # divisoria entre os botoes do painel
 
 
 def _progress_bar(progress: float, tick: int, width: int = BAR_WIDTH) -> str:
     """Barra com meia celula de resolucao, degrade, cabeca brilhante e reflexo."""
-    width = max(1, min(BAR_WIDTH, width))  # encolhe em vez de cortar a porcentagem
+    width = min(BAR_WIDTH, width)  # encolhe em vez de cortar a porcentagem
     percent = f"{round(progress * 100):3d}%"
+    if width < 1:
+        return f"{INK}{percent}{RESET}"
     if not USE_COLOR:
         full = round(progress * width)
         return f"{'━' * full}{'·' * (width - full)} {percent}"
