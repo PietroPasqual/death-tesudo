@@ -81,6 +81,11 @@ DEEP = fg(30)
 ACCENT = fg(86)
 ICE = fg(159)
 WHITE = fg(231)
+CABINET = fg(240)  # gabinete da teletela (cinza neutro, linha dupla)
+SCREEN = fg(30)  # cantos da tela em volta do olho
+# Tela em volta do olho dentro da arte: (x0, x1, y0, y1), inclusive.
+SCREEN_BOX = (0, 40, 1, 16)
+SCREEN_BOX_COMPACT = (8, 32, 3, 15)
 
 # Iris sombreada: raios (colunas, linhas) e degrade das fibras (pupila -> borda).
 IRIS_SIZE = (8.6, 4.1)
@@ -250,19 +255,23 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
     span = (cx - radius + 1, cx + radius - 1)
     upper, lower = _lid_cells(upper_curve, *span), _lid_cells(lower_curve, *span)
 
-    # HUD: identificacao da teletela e indicador de gravacao.
-    if compact:
-        put(10, 0, "1984 / TELETELA", MUTED)
-    else:
-        for x, y, text in ((0, 2, "+--"), (38, 2, "--+"), (0, 16, "+--"), (38, 16, "--+")):
-            put(x, y, text, TRACE)
-        for x in (0, 40):
-            put(x, 3, "|", TRACE)
-            put(x, 15, "|", TRACE)
-        put(2, 0, "TELETELA 01 / SETOR 1984", MUTED)
-        if openness > 0.9 and (progress >= 1 or tick % 10 < 6):
-            put(34, 0, "*", RED)
-            put(36, 0, "REC", MUTED)
+    # HUD: tela da teletela (cantos arredondados), identificacao e luz de gravacao.
+    x0, x1, y0, y1 = SCREEN_BOX_COMPACT if compact else SCREEN_BOX
+    for y, (a, b) in ((y0, "╭╮"), (y1, "╰╯")):
+        put(x0, y, a + "───", SCREEN)
+        put(x1 - 3, y, "───" + b, SCREEN)
+    for x in (x0, x1):
+        put(x, y0 + 1, "│", SCREEN)
+        put(x, y1 - 1, "│", SCREEN)
+    put(x0 + 2, y0 + 1, "TELETELA", MUTED)
+    put(x0 + 11, y0 + 1, "01", ICE)
+    if not compact:
+        put(x0 + 13, y0 + 1, " · SETOR 1984", MUTED)
+    # REC apagado enquanto o olho esta fechado; aberto, a luz vermelha pisca.
+    awake = openness > 0.9
+    lit = awake and (progress >= 1 or tick % 10 < 6)
+    put(x1 - 6, y0 + 1, "●" if lit else "○", RED if lit else TRACE)
+    put(x1 - 4, y0 + 1, "REC", INK if awake else MUTED)
 
     def visible(x, y):
         return x in upper and upper[x][0] < y < lower[x][0]
@@ -314,39 +323,49 @@ TITLE = (
 TITLE_COLORS = (231, 195, 159, 123, 87)  # branco -> gelo -> ciano, de cima para baixo
 TITLE_SHADOW = 30
 TITLE_SHINE = (0.58, 0.86)  # brilho atravessa o titulo quando o olho termina de abrir
-BAR_WIDTH = 24
+BAR_WIDTH = 27  # barra + " 100%" ocupa a mesma largura do titulo com ".net"
 BAR_GRADIENT = (30, 30, 36, 37, 43, 44, 50, 51, 87, 123, 159, 195)  # teal -> gelo
 STAGES = (
-    (0.30, "INICIANDO TELETELA"),
+    (0.30, "LIGANDO A TELETELA"),
     (0.60, "ABRINDO O OLHO"),
     (1.00, "VARRENDO O SETOR"),
 )
+COLUMN_W = len(TITLE[0]) + 4  # medida da coluna de dados: "1984" + ".net"
+LABEL_W = 12
+# Placas do gabinete: da mais longa para a mais curta (usa a que couber).
+NAMEPLATE = ("MINISTÉRIO DA VERDADE", "1984.net")
+MOTTO = ("O GRANDE IRMÃO ESTÁ DE OLHO EM VOCÊ", "DE OLHO EM VOCÊ", "1984.net")
+PREVIEW_NOTE = ("PRÉVIA LOCAL · DADOS FICTÍCIOS", "PRÉVIA · DADOS FICTÍCIOS", "PRÉVIA")
+CLIENT_NOTE = ("CONTROLE DE SERVIDORES · CLI DO DISCORD", "CLI DO DISCORD")
+COMMANDS = ("/ajuda", "/servidores", "/canais", "/sair")
+KEY_GAP = f" {CABINET}│{RESET} "  # divisoria entre os botoes do painel
 
 
-def _progress_bar(progress: float, tick: int) -> str:
+def _progress_bar(progress: float, tick: int, width: int = BAR_WIDTH) -> str:
     """Barra com meia celula de resolucao, degrade, cabeca brilhante e reflexo."""
+    width = max(1, min(BAR_WIDTH, width))  # encolhe em vez de cortar a porcentagem
     percent = f"{round(progress * 100):3d}%"
     if not USE_COLOR:
-        full = round(progress * BAR_WIDTH)
-        return f"[{'#' * full}{'.' * (BAR_WIDTH - full)}] {percent}"
-    full, half = divmod(round(progress * BAR_WIDTH * 2), 2)
+        full = round(progress * width)
+        return f"{'━' * full}{'·' * (width - full)} {percent}"
+    full, half = divmod(round(progress * width * 2), 2)
     done = progress >= 1
-    shine = -9 if done else (tick * 2) % (BAR_WIDTH + 12) - 6
+    shine = -9 if done else (tick * 2) % (width + 12) - 6
     parts = []
     for i in range(full):
-        color = BAR_GRADIENT[i * len(BAR_GRADIENT) // BAR_WIDTH]
+        color = BAR_GRADIENT[i * len(BAR_GRADIENT) // width]
         if not done and (abs(i - shine) < 2 or (i == full - 1 and not half)):
             color = 231
         parts.append(f"{fg(color)}━")
     if half:
         parts.append(f"{WHITE}╸")
-    parts.append(f"{fg(237)}{'━' * (BAR_WIDTH - full - half)}")  # trilho apagado
+    parts.append(f"{fg(237)}{'━' * (width - full - half)}")  # trilho apagado
     return "".join(parts) + f"{RESET} {BOLD + ICE if done else INK}{percent}{RESET}"
 
 
 def _title(progress: float, room: int) -> list[str]:
     """Letreiro 1984 com degrade vertical, sombra escura e um brilho que passa."""
-    if room < len(TITLE[0]) + 4:
+    if room < COLUMN_W:
         return [f"{BOLD}{ICE}1 9 8 4{RESET}{ACCENT} .net{RESET}"]
     start, end = TITLE_SHINE
     shine = -99 if not start < progress < end else -4 + (progress - start) / (end - start) * 40
@@ -360,50 +379,63 @@ def _title(progress: float, room: int) -> list[str]:
             else:
                 parts.append(ch if ch == " " else f"{fg(TITLE_SHADOW)}{ch}")
         lines.append("".join(parts) + RESET)
-    lines[4] += f"{ACCENT}.net{RESET}"
+    lines[4] += f"{BOLD}{ACCENT}.net{RESET}"
     return lines
 
 
+def _spread(left: str, right: str, width: int) -> str:
+    """Encosta `right` na margem direita; sem espaco, fica so `left`."""
+    gap = width - vlen(left) - vlen(right)
+    return f"{left}{' ' * gap}{right}" if gap >= 2 else left
+
+
 def _info_column(client=None, tick=0, progress=1.0, preview=False, room=99) -> list[str]:
+    measure = min(COLUMN_W, room)
     if preview:
         # 4 de abril de 1984, 13h: o dia em que Winston comeca o diario.
-        user, guilds, latency, session = "winston#1984", "03", "42 ms", "04/04  13:00"
-        mode = "DEMO / OFFLINE"
+        user, guilds, latency, since = "winston#1984", "03", "42 ms", "04/04/1984 13:00"
+        mode = "DEMONSTRAÇÃO"
     elif client is None:
-        user, guilds, latency, session = "--", "--", "--", "--"
-        mode = "OFFLINE"
+        user, guilds, latency, since = "—", "—", "—", "—"
+        mode = "DESCONECTADA"
     else:
-        user = _clean_label(client.user)
+        user = _clean_label(client.user, 99)
         guilds = f"{len(client.guilds):02d}"
         lat = client.latency
-        latency = f"{round(lat * 1000)} ms" if math.isfinite(lat) else "--"
-        session = datetime.now().strftime("%d/%m  %H:%M")
-        mode = "CONECTADO" if client.is_ready() else "AGUARDANDO"
+        latency = f"{round(lat * 1000)} ms" if math.isfinite(lat) else "—"
+        since = datetime.now().strftime("%d/%m/%Y %H:%M")
+        mode = "CONECTADA" if client.is_ready() else "CONECTANDO"
 
     if progress >= 1:
-        status = f"{ACCENT}[+]{RESET} {ACCENT}{'VIGILANCIA ATIVA':<20}{RESET}{MUTED}4/4{RESET}"
+        lamp, stage, step, color = f"{ACCENT}●", "VIGILÂNCIA ATIVA", 4, BOLD + ACCENT
     else:
-        step = next(i for i, (end, _) in enumerate(STAGES) if progress < end)
-        spinner = "|/-\\"[(tick // 2) % 4]
-        status = (f"{ACCENT}[{spinner}]{RESET} {INK}{STAGES[step][1]:<20}{RESET}"
-                  f"{MUTED}{step + 1}/4{RESET}")
+        step = next(i for i, (end, _) in enumerate(STAGES) if progress < end) + 1
+        lamp = f"{TEAL}{'◐◓◑◒'[(tick // 2) % 4]}"
+        stage, color = STAGES[step - 1][1], INK
+    status = _spread(f"{lamp} {RESET}{color}{stage}{RESET}", f"{MUTED}{step}/4{RESET}", measure)
 
     def kv(label, value, color=INK):
-        return f"{MUTED}{label:<10}{RESET}{color}{value}{RESET}"
+        fits = measure - LABEL_W
+        if vlen(value) > fits > 1:  # valor longo: corta e indica com reticencias
+            value = _clean_label(value, fits - 1) + "…"
+        return f"{MUTED}{label:<{LABEL_W}}{RESET}{color}{value}{RESET}"
 
+    words = ("VIGIAR", "CONECTAR", "GERENCIAR")
+    while len(words) > 1 and vlen(" · ".join(words)) > measure:
+        words = words[:-1]  # em telas estreitas a chamada perde palavras inteiras
+    tagline = f" {TEAL}·{MUTED} ".join(words)
     return [
         *_title(progress, room),
-        f"{MUTED}OBSERVAR / CONECTAR / GERENCIAR{RESET}",
-        f"{TEAL}{'-' * 30}{RESET}",
-        kv("SESSAO", mode, ACCENT),
+        f"{MUTED}{tagline}{RESET}",
+        f"{SCREEN}{'─' * measure}{RESET}",
+        kv("SESSÃO", mode, ACCENT),
         kv("BOT", user),
-        kv("GUILDS", guilds),
-        kv("LATENCIA", latency, CYAN),
-        kv("INICIO", session),
+        kv("SERVIDORES", guilds),
+        kv("LATÊNCIA", latency),
+        kv("INÍCIO", since),
         "",
-        _progress_bar(progress, tick),
+        _progress_bar(progress, tick, measure - 5),
         status,
-        f"{MUTED}DISCORD CLI {TEAL}//{MUTED} BIG BROTHER{RESET}",
     ]
 
 
@@ -411,39 +443,68 @@ def banner_frame(client=None, tick=0, progress=1.0, width=96, preview=False) -> 
     """Retorna um quadro deterministico, compartilhado pela UI e pela previa."""
     width = max(4, min(104, width))
     inner = width - 4
-    art = _cyber_art(tick, compact=width < 47, progress=progress)
-    art_width = 25 if width < 47 else ART_W
+    compact = width < 47
+    art = _cyber_art(tick, compact=compact, progress=progress)
+    art_width = 25 if compact else ART_W
     room = inner - ART_W - 2 if width >= 79 else inner  # celulas livres para a coluna de dados
     details = _info_column(client, tick, progress, preview, room)
     rows = []
 
     def row(text=""):
-        return f"{TRACE}|{RESET} {_fit(text, inner)} {TRACE}|{RESET}"
+        return f"{CABINET}║{RESET} {_fit(text, inner)} {CABINET}║{RESET}"
 
-    def edge(label=""):
-        label = f" {label} " if label else ""
-        label = label[:max(0, width - 4)]
-        return f"{TRACE}+-{label}{'-' * max(0, width - 4 - len(label))}-+{RESET}"
+    def edge(corners, fill, plates=(), ink=MUTED):
+        # Linha do gabinete com uma placa centralizada: ═══╡ TEXTO ╞═══
+        span = width - 2
+        plate = next((p for p in plates if vlen(p) + 6 <= span), "")
+        if plate:
+            plate = f"╡ {ink}{plate}{CABINET} ╞"
+        side = span - vlen(plate)
+        return (f"{CABINET}{corners[0]}{fill * (side // 2)}{plate}"
+                f"{fill * (side - side // 2)}{corners[1]}{RESET}")
 
-    rows.append(edge("1984.NET // BIG BROTHER IS WATCHING YOU"))
+    rows.append(edge("╔╗", "═", NAMEPLATE))
     if width >= 79:
-        for i in range(ART_H):
-            left = art[i]
-            right = details[i] if i < len(details) else ""
-            rows.append(row(f"{left}  {right}"))
-    elif width >= 29:
-        pad = " " * max(0, (inner - art_width) // 2)
-        rows.extend(row(pad + line) for line in art)
+        # Olho + coluna formam um bloco centralizado dentro do gabinete.
+        block = ART_W + 2 + COLUMN_W
+        margin = " " * max(0, (inner - block) // 2)
         rows.append(row())
-        rows.extend(row(line) for line in details)
+        _, _, y0, y1 = SCREEN_BOX
+        for i, left in enumerate(art[y0:y1 + 1]):
+            right = details[i] if i < len(details) else ""
+            rows.append(row(f"{margin}{left}  {right}"))
+        rows.append(row())
     else:
-        rows.extend(row(line) for line in details)
-    rows.extend([
-        edge(),
-        row(f"{ACCENT}> {INK}/ajuda{MUTED}  /servidores  /canais  /sair{RESET}"),
-        row(f"{MUTED}{'PREVIA LOCAL / DADOS FICTICIOS' if preview else 'CONTROLE DE SERVIDORES // CLI'}{RESET}"),
-        edge(),
-    ])
+        block = min(inner, COLUMN_W)
+        margin = " " * max(0, (inner - block) // 2)
+        if width >= 29:
+            pad = " " * max(0, (inner - art_width) // 2)
+            _, _, y0, y1 = SCREEN_BOX_COMPACT if compact else SCREEN_BOX
+            rows.extend(row(pad + line) for line in art[y0:y1 + 1])
+        rows.append(row())
+        rows.extend(row(margin + line) for line in details)
+        rows.append(row())
+
+    # Painel de botoes: comandos a esquerda, aviso encostado a direita.
+    keys = [f"{TEAL}/{INK if i else BOLD + ICE}{name[1:]}{RESET}" for i, name in enumerate(COMMANDS)]
+    notes = PREVIEW_NOTE if preview else CLIENT_NOTE
+    rows.append(edge("╟╢", "─"))
+    if width >= 79:
+        bar = f"{ACCENT}❯{RESET} " + KEY_GAP.join(keys)
+        note = next((n for n in notes if vlen(bar) + 2 + vlen(n) <= block), "")
+        rows.append(row(margin + _spread(bar, f"{MUTED}{note}{RESET}", block)))
+    else:
+        lines = [f"{ACCENT}❯{RESET} {keys[0]}"]
+        for key in keys[1:]:  # quebra os comandos em mais linhas quando falta espaco
+            if vlen(lines[-1]) + vlen(KEY_GAP) + vlen(key) > inner:
+                lines.append(key)
+            else:
+                lines[-1] += KEY_GAP + key
+        note = next((n for n in notes if vlen(n) <= inner), "")
+        if note:
+            lines.append(f"{MUTED}{note}{RESET}")
+        rows.extend(row(" " * max(0, (inner - vlen(line)) // 2) + line) for line in lines)
+    rows.append(edge("╚╝", "═", MOTTO, INK if progress >= 1 else MUTED))
     return rows
 
 
