@@ -82,23 +82,11 @@ ACCENT = fg(86)
 ICE = fg(159)
 WHITE = fg(231)
 
-# Iris desenhada a mao: raios em volta de uma pupila vazia (escura no terminal).
-IRIS = (
-    "    .-\"\"\"-.    ",
-    "  .' \\ | / '.  ",
-    " / '. .-. .' \\ ",
-    "| -- (   ) -- |",
-    " \\ .' '-' '. / ",
-    "  '. / | \\ .'  ",
-    "    '-...-'    ",
-)
-IRIS_SMALL = (
-    "  .-\"-.  ",
-    " .'\\|/'. ",
-    "|-(   )-|",
-    " './|\\.' ",
-    "  '-.-'  ",
-)
+# Iris sombreada: raios (colunas, linhas) e degrade das fibras (pupila -> borda).
+IRIS_SIZE = (8.6, 4.1)
+IRIS_SIZE_SMALL = (5.2, 2.6)
+IRIS_GRADIENT = (195, 159, 123, 87, 80, 44, 43, 37, 30, 30)
+CELL_ASPECT = 2.1  # altura de uma celula do terminal em larguras
 
 # Abertura das palpebras: (inicio, fim, de, para) em fracao do progresso.
 EYE_TIMELINE = (
@@ -206,6 +194,27 @@ def _lid_cells(curve, x0: int, x1: int) -> dict[int, tuple[int, str]]:
     return cells
 
 
+def _iris_cells(ix: int, iy: int, rx: float, ry: float) -> dict[tuple[int, int], tuple[str, int]]:
+    """Anel escuro (#), fibras radiais alternadas com pontilhado e anel da pupila."""
+    cells = {}
+    for y in range(math.floor(iy - ry), math.ceil(iy + ry) + 1):
+        for x in range(math.floor(ix - rx), math.ceil(ix + rx) + 1):
+            dx, dy = x - ix, (y - iy) * CELL_ASPECT
+            r = math.hypot((x - ix) / rx, (y - iy) / ry)
+            if r > 1.02 or r <= 0.3:  # fora da iris ou dentro da pupila (escura)
+                continue
+            if r > 0.86:
+                cells[x, y] = ("#", 23)
+            elif r > 0.44:
+                # Faixas espelhadas nos dois eixos para o desenho ficar simetrico.
+                fiber = int(math.degrees(math.atan2(abs(dy), abs(dx))) / 18) % 2 == 0
+                ch = "-\\|/-"[round(math.degrees(math.atan2(dy, dx)) % 180 / 45)] if fiber else ":"
+                cells[x, y] = (ch, IRIS_GRADIENT[min(9, int((r - 0.44) / 0.42 * 10))])
+            else:
+                cells[x, y] = ("o", 195)
+    return cells
+
+
 def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> list[str]:
     """Olho ASCII: fechado no inicio, desperta, pisca, abre e procura em volta."""
     grid = [[(" ", "") for _ in range(ART_W)] for _ in range(ART_H)]
@@ -213,10 +222,10 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
     openness, gaze = _eye_motion(tick, progress)
     cx, cy = 20, 10
     if compact:
-        radius, top, bottom, sag, iris, lashes = 11, 3.4, 2.6, 0.9, IRIS_SMALL, (2, 5)
+        radius, top, bottom, sag, size, lashes = 11, 3.4, 2.6, 0.9, IRIS_SIZE_SMALL, (2, 5)
         lid = 1.0
     else:
-        radius, top, bottom, sag, iris, lashes = 19, 4.7, 3.6, 1.4, IRIS, (2, 5, 8)
+        radius, top, bottom, sag, size, lashes = 19, 4.7, 3.6, 1.4, IRIS_SIZE, (2, 5, 8)
         lid = 0.8
 
     def put(x, y, text, color):
@@ -259,19 +268,12 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
         return x in upper and upper[x][0] < y < lower[x][0]
 
     # Iris (com o reflexo) so aparece no vao entre as palpebras.
-    height, width = len(iris), len(iris[0])
-    ix, iy = cx - width // 2 + gaze, cy - 1 - height // 2
-    for row, text in enumerate(iris):
-        for col, ch in enumerate(text):
-            x, y = ix + col, iy + row
-            if ch == " " or not visible(x, y):
-                continue
-            dist = math.hypot((col - width // 2) / (width / 2), (row - height // 2) / (height / 2))
-            color = CYAN if dist > 0.8 else ACCENT if dist < 0.45 else DEEP if ch in "\\|/-" else TEAL
-            put(x, y, ch, color)
-    gx, gy = ix + width // 2 - 1, iy + height // 2
-    if openness > 0.8 and visible(gx, gy):
-        put(gx, gy, "o" if compact else "*", WHITE)
+    ix, iy = cx + gaze, cy - 1
+    for (x, y), (ch, color) in _iris_cells(ix, iy, *size).items():
+        if visible(x, y):
+            put(x, y, ch, fg(color))
+    if openness > 0.8 and visible(ix - 1, iy):
+        put(ix - 1, iy, "*", WHITE)
 
     # Cilios caidos so enquanto o olho esta fechado (somem quando ele abre).
     if openness < 0.08:
@@ -282,10 +284,11 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
         # Com a fresta estreita demais, a palpebra de cima cobre a de baixo.
         if lower_curve(x) - upper_curve(x) >= 0.6:
             put(x, y, ch, TEAL)
+    lid_color = BOLD + CYAN  # palpebra de cima mais grossa que a de baixo
     for x, (y, ch) in upper.items():
-        put(x, y, ch, CYAN)
-    put(cx - radius, cy, "<", CYAN)
-    put(cx + radius, cy, ">", CYAN)
+        put(x, y, ch, lid_color)
+    put(cx - radius, cy, "<", lid_color)
+    put(cx + radius, cy, ">", lid_color)
 
     rows = []
     for row in grid:
@@ -299,14 +302,18 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
     return rows
 
 
-# Titulo em fonte "small" do figlet; ".net" entra na ultima linha.
+# Titulo em blocos com sombra (estilo "ANSI Shadow"); ".net" fica na linha de base.
 TITLE = (
-    r" _   ___   ___   _ _  ",
-    r"/ | / _ \ ( _ ) | | | ",
-    r"| | \_, / / _ \ |_  _|",
-    r"|_|  /_/  \___/   |_| ",
+    " ██╗ █████╗  █████╗ ██╗  ██╗",
+    "███║██╔══██╗██╔══██╗██║  ██║",
+    "╚██║╚██████║╚█████╔╝███████║",
+    " ██║ ╚═══██║██╔══██╗╚════██║",
+    " ██║ █████╔╝╚█████╔╝     ██║",
+    " ╚═╝ ╚════╝  ╚════╝      ╚═╝",
 )
-TITLE_COLORS = (231, 159, 123, 87)  # branco -> gelo -> ciano
+TITLE_COLORS = (231, 195, 159, 123, 87)  # branco -> gelo -> ciano, de cima para baixo
+TITLE_SHADOW = 30
+TITLE_SHINE = (0.58, 0.86)  # brilho atravessa o titulo quando o olho termina de abrir
 BAR_WIDTH = 24
 BAR_GRADIENT = (30, 30, 36, 37, 43, 44, 50, 51, 87, 123, 159, 195)  # teal -> gelo
 STAGES = (
@@ -337,7 +344,27 @@ def _progress_bar(progress: float, tick: int) -> str:
     return "".join(parts) + f"{RESET} {BOLD + ICE if done else INK}{percent}{RESET}"
 
 
-def _info_column(client=None, tick=0, progress=1.0, preview=False) -> list[str]:
+def _title(progress: float, room: int) -> list[str]:
+    """Letreiro 1984 com degrade vertical, sombra escura e um brilho que passa."""
+    if room < len(TITLE[0]) + 4:
+        return [f"{BOLD}{ICE}1 9 8 4{RESET}{ACCENT} .net{RESET}"]
+    start, end = TITLE_SHINE
+    shine = -99 if not start < progress < end else -4 + (progress - start) / (end - start) * 40
+    lines = []
+    for r, text in enumerate(TITLE):
+        parts = []
+        for c, ch in enumerate(text):
+            if ch == "█":
+                lit = abs(c + r - shine) < 1.5
+                parts.append(f"{BOLD if lit else ''}{fg(231 if lit else TITLE_COLORS[r])}{ch}{RESET}")
+            else:
+                parts.append(ch if ch == " " else f"{fg(TITLE_SHADOW)}{ch}")
+        lines.append("".join(parts) + RESET)
+    lines[4] += f"{ACCENT}.net{RESET}"
+    return lines
+
+
+def _info_column(client=None, tick=0, progress=1.0, preview=False, room=99) -> list[str]:
     if preview:
         # 4 de abril de 1984, 13h: o dia em que Winston comeca o diario.
         user, guilds, latency, session = "winston#1984", "03", "42 ms", "04/04  13:00"
@@ -364,12 +391,8 @@ def _info_column(client=None, tick=0, progress=1.0, preview=False) -> list[str]:
     def kv(label, value, color=INK):
         return f"{MUTED}{label:<10}{RESET}{color}{value}{RESET}"
 
-    title = [f"{BOLD}{fg(color)}{line}{RESET}" for line, color in zip(TITLE, TITLE_COLORS)]
-    title[-1] += f"{ACCENT}.net{RESET}"
     return [
-        f"{TEAL}S E C U R I T Y   C O N S O L E{RESET}",
-        "",
-        *title,
+        *_title(progress, room),
         f"{MUTED}OBSERVAR / CONECTAR / GERENCIAR{RESET}",
         f"{TEAL}{'-' * 30}{RESET}",
         kv("SESSAO", mode, ACCENT),
@@ -390,7 +413,8 @@ def banner_frame(client=None, tick=0, progress=1.0, width=96, preview=False) -> 
     inner = width - 4
     art = _cyber_art(tick, compact=width < 47, progress=progress)
     art_width = 25 if width < 47 else ART_W
-    details = _info_column(client, tick, progress, preview)
+    room = inner - ART_W - 2 if width >= 79 else inner  # celulas livres para a coluna de dados
+    details = _info_column(client, tick, progress, preview, room)
     rows = []
 
     def row(text=""):
@@ -406,7 +430,7 @@ def banner_frame(client=None, tick=0, progress=1.0, width=96, preview=False) -> 
         for i in range(ART_H):
             left = art[i]
             right = details[i] if i < len(details) else ""
-            rows.append(row(f"{left}   {right}"))
+            rows.append(row(f"{left}  {right}"))
     elif width >= 29:
         pad = " " * max(0, (inner - art_width) // 2)
         rows.extend(row(pad + line) for line in art)
