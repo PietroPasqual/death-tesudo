@@ -661,6 +661,29 @@ def forget_token() -> bool:
 
 
 # ----------------------------------------------------------------------------
+# Texto externo (Discord) -> terminal
+# Nomes, mensagens e URLs vêm de qualquer pessoa do servidor: passe por safe()
+# antes de imprimir. Nunca use em texto do próprio programa (as cores ANSI
+# precisam do ESC).
+# ----------------------------------------------------------------------------
+
+# Remove os controles Cc (C0, DEL e C1: ESC, CSI/OSC de 8 bits, \r, sino,
+# backspace...) e os controles bidi U+202A..U+202E e U+2066..U+2069.
+# Outros caracteres de formato (ZWJ de emojis, U+200B do @everyone) ficam.
+_SAFE_STRIP = dict.fromkeys(
+    [*range(0x20), *range(0x7F, 0xA0), *range(0x202A, 0x202F), *range(0x2066, 0x206A)]
+)
+_SAFE_STRIP[ord("\t")] = " "
+_SAFE_LINE = {**_SAFE_STRIP, ord("\n"): " "}
+_SAFE_MULTILINE = {k: v for k, v in _SAFE_STRIP.items() if k != ord("\n")}
+
+
+def safe(value, multiline=False) -> str:
+    """Texto externo sem controles de terminal. multiline=True mantém o "\\n"."""
+    return str(value).translate(_SAFE_MULTILINE if multiline else _SAFE_LINE)
+
+
+# ----------------------------------------------------------------------------
 # Cliente do bot (eventos em tempo real)
 # ----------------------------------------------------------------------------
 
@@ -706,14 +729,14 @@ class BotClient(discord.Client):
         if cli:
             icon = CHANNEL_ICONS.get(channel.type, "[?]")
             cli.channels_changed(
-                f"{GREEN}[+] canal criado{RESET} {GREEN}{icon}{RESET} {channel.name}"
+                f"{GREEN}[+] canal criado{RESET} {GREEN}{icon}{RESET} {safe(channel.name)}"
             )
 
     async def on_guild_channel_delete(self, channel):
         cli = self._active(channel.guild)
         if not cli:
             return
-        text = f"{RED}[-] canal excluído{RESET} {channel.name}"
+        text = f"{RED}[-] canal excluído{RESET} {safe(channel.name)}"
         if cli.channel and cli.channel.id == channel.id:
             cli.channel = None
             text += f"  {DIM}(era o canal ativo, voltando para a lista){RESET}"
@@ -725,27 +748,28 @@ class BotClient(discord.Client):
             return
         if before.name != after.name:
             cli.channels_changed(
-                f"{YELLOW}[~] canal renomeado{RESET} {before.name} {DIM}->{RESET} {after.name}"
+                f"{YELLOW}[~] canal renomeado{RESET} {safe(before.name)} "
+                f"{DIM}->{RESET} {safe(after.name)}"
             )
         elif before.category != after.category:
-            cat = after.category.name if after.category else "sem categoria"
+            cat = safe(after.category.name) if after.category else "sem categoria"
             cli.channels_changed(
-                f"{YELLOW}[~] canal movido{RESET} {after.name} {DIM}->{RESET} {cat}"
+                f"{YELLOW}[~] canal movido{RESET} {safe(after.name)} {DIM}->{RESET} {cat}"
             )
 
 
 def fmt_msg(m: discord.Message) -> str:
     ts = m.created_at.astimezone().strftime("%d/%m %H:%M")
-    text = m.clean_content or ""
+    text = safe(m.clean_content or "", multiline=True)
     att = ""
     if m.attachments:
-        att = " " + " ".join(f"{MAGENTA}[anexo: {a.url}]{RESET}" for a in m.attachments)
+        att = " " + " ".join(f"{MAGENTA}[anexo: {safe(a.url)}]{RESET}" for a in m.attachments)
     elif m.embeds and not text:
         text = f"{DIM}[embed]{RESET}"
     color = AUTHOR_PALETTE[m.author.id % len(AUTHOR_PALETTE)]
     bot = f" {YELLOW}[bot]{RESET}" if m.author.bot else ""
     return (
-        f"{DIM}[{ts}]{RESET} {color}{BOLD}{m.author.display_name}{RESET}{bot} "
+        f"{DIM}[{ts}]{RESET} {color}{BOLD}{safe(m.author.display_name)}{RESET}{bot} "
         f"{DIM}›{RESET} {text}{att}"
     )
 
@@ -894,9 +918,9 @@ class CLI:
     # ---------- utilidades ----------
 
     def prompt(self) -> str:
-        g = self.guild.name if self.guild else "-"
+        g = safe(self.guild.name) if self.guild else "-"
         if self.channel:
-            c = f"{CYAN}#{self.channel.name}{RESET}"
+            c = f"{CYAN}#{safe(self.channel.name)}{RESET}"
         else:
             c = f"{DIM}-{RESET}"
         return (
@@ -920,7 +944,7 @@ class CLI:
         try:
             return shlex.split(args)
         except ValueError as e:
-            raise ValueError(f"Erro nas aspas: {e}")
+            raise ValueError(f"Erro nas aspas: {e}") from None
 
     def need_guild(self) -> discord.Guild:
         if not self.guild:
@@ -961,18 +985,18 @@ class CLI:
 
     def render_channels(self) -> str:
         g = self.need_guild()
-        lines = [f"{CYAN}{BOLD}┌─[ CANAIS // {g.name.upper()} ]{RESET}"]
+        lines = [f"{CYAN}{BOLD}┌─[ CANAIS // {safe(g.name).upper()} ]{RESET}"]
         n = 0
         for cat, chans in self.channel_groups():
             if cat:
-                lines.append(f"{MAGENTA}{BOLD}▌{cat.name.upper()}{RESET}")
+                lines.append(f"{MAGENTA}{BOLD}▌{safe(cat.name).upper()}{RESET}")
             else:
                 lines.append(f"{DIM}▌(sem categoria){RESET}")
             for c in chans:
                 n += 1
                 icon = CHANNEL_ICONS.get(c.type, "[?]")
                 mark = f"  {YELLOW}◄ ativo{RESET}" if self.channel and c.id == self.channel.id else ""
-                lines.append(f"  {DIM}{n:>2}.{RESET} {GREEN}{icon}{RESET} {c.name}{mark}")
+                lines.append(f"  {DIM}{n:>2}.{RESET} {GREEN}{icon}{RESET} {safe(c.name)}{mark}")
         if n == 0:
             lines.append(f"  {DIM}(nenhum canal){RESET}")
         lines.append(
@@ -986,11 +1010,11 @@ class CLI:
     def find_channel(self, query: str):
         g = self.need_guild()
         q = query.strip().lstrip("#")
-        if q.isdigit():
+        if q.isdecimal():
             ch = g.get_channel(int(q))
             if ch:
                 return ch
-        if q.startswith("<#") and q.endswith(">") and q[2:-1].isdigit():
+        if q.startswith("<#") and q.endswith(">") and q[2:-1].isdecimal():
             ch = g.get_channel(int(q[2:-1]))
             if ch:
                 return ch
@@ -1016,7 +1040,7 @@ class CLI:
         q = query.strip()
         if q.startswith("<@") and q.endswith(">"):
             q = q.strip("<@!&>")
-        if q.isdigit():
+        if q.isdecimal():
             m = g.get_member(int(q))
             if m:
                 return m
@@ -1042,7 +1066,7 @@ class CLI:
     def find_role(self, query: str) -> discord.Role:
         g = self.need_guild()
         q = query.strip()
-        if q.isdigit():
+        if q.isdecimal():
             r = g.get_role(int(q))
             if r:
                 return r
@@ -1062,7 +1086,7 @@ class CLI:
     def select_guild(self, g: discord.Guild):
         self.guild = g
         self.channel = None
-        print(ok(f"servidor ativo: {BOLD}{g.name}{RESET}\n"))
+        print(ok(f"servidor ativo: {BOLD}{safe(g.name)}{RESET}\n"))
         print(self.render_channels())
 
     # ---------- loop principal ----------
@@ -1113,11 +1137,11 @@ class CLI:
             except discord.Forbidden:
                 print(err("O bot não tem permissão para isso (verifique cargos/permissões)."))
             except discord.HTTPException as e:
-                print(err(f"Erro da API do Discord: {e}"))
+                print(err(f"Erro da API do Discord: {safe(e)}"))
             except ValueError as e:
-                print(err(str(e)))
+                print(err(safe(e)))
             except Exception as e:  # noqa: BLE001
-                print(err(f"Erro inesperado: {type(e).__name__}: {e}"))
+                print(err(f"Erro inesperado: {type(e).__name__}: {safe(e)}"))
 
     async def handle_text(self, text: str):
         """Texto sem '/': escolhe servidor, escolhe canal ou envia mensagem."""
@@ -1137,7 +1161,7 @@ class CLI:
         for i, g in enumerate(self.client.guilds, 1):
             mark = f"{GREEN}*{RESET}" if g == self.guild else " "
             print(
-                f" {mark}{DIM}{i}.{RESET} {BOLD}{g.name}{RESET} "
+                f" {mark}{DIM}{i}.{RESET} {BOLD}{safe(g.name)}{RESET} "
                 f"{DIM}- {g.member_count} membros{RESET}"
             )
 
@@ -1146,7 +1170,7 @@ class CLI:
             return await self.cmd_servidores("")
         q = args.strip()
         guilds = self.client.guilds
-        if q.isdigit() and 1 <= int(q) <= len(guilds):
+        if q.isdecimal() and 1 <= int(q) <= len(guilds):
             return self.select_guild(guilds[int(q) - 1])
         for g in guilds:
             if str(g.id) == q or g.name.lower() == q.lower():
@@ -1162,8 +1186,8 @@ class CLI:
         def kv(k, v):
             print(f"{CYAN}{k:<10}{RESET} {v}")
 
-        kv("Nome", g.name)
-        kv("Dono", g.owner)
+        kv("Nome", safe(g.name))
+        kv("Dono", safe(g.owner))
         kv("Membros", g.member_count)
         kv("Canais", f"{len(g.text_channels)} texto, {len(g.voice_channels)} voz, "
                      f"{len(g.categories)} categorias")
@@ -1195,14 +1219,14 @@ class CLI:
         self.need_guild()
 
         lista = self.selectable_channels()
-        if q.isdigit() and 1 <= int(q) <= len(lista):
+        if q.isdecimal() and 1 <= int(q) <= len(lista):
             ch = lista[int(q) - 1]
         else:
             ch = self.find_channel(q)
 
         self.ensure_messageable(ch)
         self.channel = ch
-        print(f"\n{CYAN}{BOLD}══[ #{ch.name} ]══{RESET}")
+        print(f"\n{CYAN}{BOLD}══[ #{safe(ch.name)} ]══{RESET}")
         msgs = [m async for m in ch.history(limit=15)]
         if not msgs:
             print(f"{DIM}(sem mensagens){RESET}")
@@ -1220,19 +1244,19 @@ class CLI:
         ch = self.find_channel(parts[0])
         self.ensure_messageable(ch)
         await ch.send(parts[1])
-        print(ok(f"enviada em #{ch.name}"))
+        print(ok(f"enviada em #{safe(ch.name)}"))
 
     async def cmd_responder(self, args):
         ch = self.need_channel()
         parts = args.split(maxsplit=1)
-        if len(parts) < 2 or not parts[0].isdigit():
+        if len(parts) < 2 or not parts[0].isdecimal():
             raise ValueError("Uso: /responder <msg_id> <texto>")
         msg = await ch.fetch_message(int(parts[0]))
         await msg.reply(parts[1])
 
     async def cmd_historico(self, args):
         ch = self.need_channel()
-        n = int(args) if args.strip().isdigit() else 15
+        n = int(args) if args.strip().isdecimal() else 15
         n = max(1, min(n, 100))
         msgs = [m async for m in ch.history(limit=n)]
         if not msgs:
@@ -1242,7 +1266,7 @@ class CLI:
 
     async def cmd_apagar_msg(self, args):
         ch = self.need_channel()
-        if not args.strip().isdigit():
+        if not args.strip().isdecimal():
             raise ValueError("Uso: /apagar-msg <msg_id>")
         msg = await ch.fetch_message(int(args))
         await msg.delete()
@@ -1250,10 +1274,10 @@ class CLI:
 
     async def cmd_limpar(self, args):
         ch = self.need_channel()
-        if not args.strip().isdigit():
+        if not args.strip().isdecimal():
             raise ValueError("Uso: /limpar <n>")
         n = int(args)
-        if not await self.confirm(f"Apagar as últimas {n} mensagens de #{ch.name}?"):
+        if not await self.confirm(f"Apagar as últimas {n} mensagens de #{safe(ch.name)}?"):
             return print(warn("Cancelado."))
         deleted = await ch.purge(limit=n)
         print(ok(f"{len(deleted)} mensagens apagadas"))
@@ -1286,7 +1310,7 @@ class CLI:
         if not args.strip():
             raise ValueError("Uso: /excluir-canal <canal>")
         ch = self.find_channel(args)
-        if not await self.confirm(f"Excluir '{ch.name}' PERMANENTEMENTE?"):
+        if not await self.confirm(f"Excluir '{safe(ch.name)}' PERMANENTEMENTE?"):
             return print(warn("Cancelado."))
         await ch.delete()
 
@@ -1306,7 +1330,7 @@ class CLI:
 
     async def cmd_slowmode(self, args):
         ch = self.need_channel()
-        if not args.strip().isdigit():
+        if not args.strip().isdecimal():
             raise ValueError("Uso: /slowmode <segundos> (0 desliga)")
         if not isinstance(ch, (discord.TextChannel, discord.VoiceChannel, discord.StageChannel)):
             raise ValueError("Esse canal não tem modo lento.")
@@ -1322,14 +1346,14 @@ class CLI:
                    if not q or q in m.name.lower() or q in m.display_name.lower()]
         for m in sorted(members, key=lambda m: m.display_name.lower())[:100]:
             tag = f" {YELLOW}[bot]{RESET}" if m.bot else ""
-            print(f"  {GREEN}{m.display_name}{RESET} {DIM}(@{m.name}){RESET}{tag}")
+            print(f"  {GREEN}{safe(m.display_name)}{RESET} {DIM}(@{safe(m.name)}){RESET}{tag}")
         extra = " (mostrando 100)" if len(members) > 100 else ""
         print(f"{DIM}{len(members)} membro(s){extra}{RESET}")
 
     async def cmd_cargos(self, args):
         g = self.need_guild()
         for r in reversed(g.roles):
-            print(f"  {MAGENTA}{r.name}{RESET} {DIM}({len(r.members)} membros){RESET}")
+            print(f"  {MAGENTA}{safe(r.name)}{RESET} {DIM}({len(r.members)} membros){RESET}")
 
     async def cmd_kick(self, args):
         a = self.split(args)
@@ -1337,7 +1361,7 @@ class CLI:
             raise ValueError("Uso: /kick <membro> [motivo]")
         m = self.find_member(a[0])
         reason = " ".join(a[1:]) or None
-        if not await self.confirm(f"Expulsar {m.display_name}?"):
+        if not await self.confirm(f"Expulsar {safe(m.display_name)}?"):
             return print(warn("Cancelado."))
         await m.kick(reason=reason)
         print(ok("membro expulso"))
@@ -1351,10 +1375,10 @@ class CLI:
         try:
             target = self.find_member(a[0])
         except ValueError:
-            if not a[0].isdigit():
+            if not a[0].isdecimal():
                 raise
             target = discord.Object(id=int(a[0]))
-        nome = getattr(target, "display_name", f"usuário {target.id}")
+        nome = safe(getattr(target, "display_name", f"usuário {target.id}"))
         if not await self.confirm(f"Banir {nome}?"):
             return print(warn("Cancelado."))
         await g.ban(target, reason=reason)
@@ -1363,14 +1387,14 @@ class CLI:
     async def cmd_unban(self, args):
         g = self.need_guild()
         a = self.split(args)
-        if not a or not a[0].isdigit():
+        if not a or not a[0].isdecimal():
             raise ValueError("Uso: /unban <user_id> [motivo]")
         await g.unban(discord.Object(id=int(a[0])), reason=" ".join(a[1:]) or None)
         print(ok("banimento removido"))
 
     async def cmd_timeout(self, args):
         a = self.split(args)
-        if len(a) < 2 or not a[1].isdigit():
+        if len(a) < 2 or not a[1].isdecimal():
             raise ValueError("Uso: /timeout <membro> <minutos> [motivo]")
         m = self.find_member(a[0])
         minutos = int(a[1])
@@ -1383,7 +1407,7 @@ class CLI:
             aplicados = min(minutos, 40320)
             await m.timeout(timedelta(minutes=aplicados), reason=reason)
             aviso = " (máximo do Discord: 28 dias)" if aplicados < minutos else ""
-            print(ok(f"{m.display_name} em timeout por {aplicados} min{aviso}"))
+            print(ok(f"{safe(m.display_name)} em timeout por {aplicados} min{aviso}"))
 
     async def cmd_apelido(self, args):
         a = self.split(args)
@@ -1400,7 +1424,7 @@ class CLI:
             raise ValueError("Uso: /cargo-dar <membro> <cargo>")
         m, r = self.find_member(a[0]), self.find_role(a[1])
         await m.add_roles(r)
-        print(ok(f"cargo '{r.name}' dado a {m.display_name}"))
+        print(ok(f"cargo '{safe(r.name)}' dado a {safe(m.display_name)}"))
 
     async def cmd_cargo_tirar(self, args):
         a = self.split(args)
@@ -1408,7 +1432,7 @@ class CLI:
             raise ValueError("Uso: /cargo-tirar <membro> <cargo>")
         m, r = self.find_member(a[0]), self.find_role(a[1])
         await m.remove_roles(r)
-        print(ok(f"cargo '{r.name}' removido de {m.display_name}"))
+        print(ok(f"cargo '{safe(r.name)}' removido de {safe(m.display_name)}"))
 
 
 # ----------------------------------------------------------------------------
