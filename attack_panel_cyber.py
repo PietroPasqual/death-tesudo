@@ -1,0 +1,1348 @@
+import asyncio
+import math
+import os
+import re
+import shlex
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
+# ----------------------------------------------------------------------------
+# Tema / cores (estilo cybersec: verde neon, ciano, magenta)
+# Desative com NO_COLOR=1; force com FORCE_COLOR=1
+# ----------------------------------------------------------------------------
+
+USE_COLOR = bool(sys.stdout.isatty() or os.environ.get("FORCE_COLOR")) and not os.environ.get(
+    "NO_COLOR"
+)
+if USE_COLOR and os.name == "nt":
+    os.system("")  # habilita sequências ANSI no terminal do Windows
+
+
+def _c(code: str) -> str:
+    return f"\033[{code}m" if USE_COLOR else ""
+
+
+def fg(n: int) -> str:
+    return _c(f"38;5;{n}")
+
+
+RESET = _c("0")
+BOLD = _c("1")
+DIM = _c("38;5;244")  # cinza
+GREEN = fg(46)  # verde neon
+LIME = fg(118)
+CYAN = fg(51)
+BLUE = fg(39)
+MAGENTA = fg(201)
+ORANGE = fg(208)
+YELLOW = fg(226)
+RED = fg(196)
+CLEAR_LINE = "\r\033[K" if USE_COLOR else "\r"
+
+AUTHOR_PALETTE = [CYAN, GREEN, MAGENTA, ORANGE, BLUE, LIME]
+
+
+def ok(t: str) -> str:
+    return f"{GREEN}[+]{RESET} {t}"
+
+
+def info(t: str) -> str:
+    return f"{CYAN}[*]{RESET} {t}"
+
+
+def warn(t: str) -> str:
+    return f"{YELLOW}[~]{RESET} {YELLOW}{t}{RESET}"
+
+
+def err(t: str) -> str:
+    return f"{RED}[!]{RESET} {RED}{t}{RESET}"
+
+
+# ----------------------------------------------------------------------------
+# Banner ASCII // 1984.net
+# --preview: demonstracao offline; --loop: anima continuamente na demonstracao.
+# --no-animation ou NO_ANIMATION=1: quadro estatico. NO_COLOR=1: sem ANSI.
+# ----------------------------------------------------------------------------
+
+import shutil
+import unicodedata
+
+ANSI_RE = re.compile(r"\033\[[0-9;]*m")
+ART_W = 41
+ART_H = 17
+FRAME_TIME = 0.055
+FRAME_COUNT = 64
+INK = fg(250)
+MUTED = fg(244)
+TRACE = fg(60)
+TEAL = fg(37)
+DEEP = fg(30)
+ACCENT = fg(86)
+ICE = fg(159)
+WHITE = fg(231)
+
+# Iris desenhada a mao: raios em volta de uma pupila vazia (escura no terminal).
+IRIS = (
+    "    .-\"\"\"-.    ",
+    "  .' \\ | / '.  ",
+    " / '. .-. .' \\ ",
+    "| -- (   ) -- |",
+    " \\ .' '-' '. / ",
+    "  '. / | \\ .'  ",
+    "    '-...-'    ",
+)
+IRIS_SMALL = (
+    "  .-\"-.  ",
+    " .'\\|/'. ",
+    "|-(   )-|",
+    " './|\\.' ",
+    "  '-.-'  ",
+)
+
+# Abertura das palpebras: (inicio, fim, de, para) em fracao do progresso.
+EYE_TIMELINE = (
+    (0.08, 0.30, 0.0, 0.42),   # desperta devagar
+    (0.30, 0.37, 0.42, 0.04),  # pisca
+    (0.37, 0.56, 0.04, 1.0),   # abre de vez
+)
+# Direcao do olhar (colunas): procura em volta e termina encarando quem usa.
+GAZE_TIMELINE = ((0.64, -4), (0.76, 4), (0.88, 0))
+
+
+def _cell_width(ch: str) -> int:
+    if unicodedata.combining(ch) or unicodedata.category(ch) in ("Cf", "Cc"):
+        return 0
+    return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+
+
+def vlen(text: str) -> int:
+    return sum(_cell_width(ch) for ch in ANSI_RE.sub("", text))
+
+
+def _clean_label(value, limit=28) -> str:
+    # Nomes externos nunca podem introduzir controles de terminal no banner.
+    text = "".join(ch for ch in str(value) if not unicodedata.category(ch).startswith("C"))
+    return _fit(text, limit).rstrip()
+
+
+def _fit(text: str, width: int) -> str:
+    """Trunca/padroniza celulas visiveis preservando as cores ANSI."""
+    width = max(0, width)
+    result, cells, i = [], 0, 0
+    while i < len(text):
+        match = ANSI_RE.match(text, i)
+        if match:
+            result.append(match.group())
+            i = match.end()
+            continue
+        size = _cell_width(text[i])
+        if cells + size > width:
+            break
+        result.append(text[i])
+        cells += size
+        i += 1
+    return "".join(result) + RESET + " " * (width - cells)
+
+
+def _ease(t: float) -> float:
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def _eye_motion(tick: int, progress: float) -> tuple[float, int]:
+    """Retorna (abertura 0..1, deslocamento horizontal da iris)."""
+    openness, gaze = 0.0, 0.0
+    for start, end, a, b in EYE_TIMELINE:
+        if progress >= start:
+            openness = a + (b - a) * _ease((progress - start) / (end - start))
+    previous = 0
+    for start, target in GAZE_TIMELINE:
+        if progress >= start:
+            # Movimento rapido (sacada) em ~2 quadros, depois fixa.
+            gaze = previous + (target - previous) * _ease((progress - start) / 0.035)
+            previous = target
+    idle = tick - (FRAME_COUNT - 1)
+    if progress >= 1 and idle > 0:
+        # Modo --loop: pisca de vez em quando e vigia os lados.
+        phase = idle % 90
+        if phase < 6:
+            openness = abs(phase - 2.5) / 2.5
+        gaze = (0, -4, 0, 3, 0, 5)[(idle // 45) % 6]
+    return min(1.0, openness), round(gaze)
+
+
+def _lid_cells(curve, x0: int, x1: int) -> dict[int, tuple[int, str]]:
+    """Quantiza uma curva em quartos de linha com _ . - ' (traco continuo)."""
+    xs = range(x0, x1 + 1)
+    exact = [4 * curve(x) + 2 for x in xs]  # quartos de linha contados do topo
+    q = [round(v) for v in exact]
+    n = len(q)
+    steep = [abs(curve(x + 1) - curve(x - 1)) >= 0.9 for x in xs]
+    for i in [i for i in range(n) if steep[i]]:  # vizinhos de um degrau forte tambem
+        for j in (i - 1, i + 1):
+            if 0 <= j < n and abs(q[j] - q[i]) >= 2:
+                steep[j] = True
+    # Trechos planos de ' ou . parecem pontilhados: viram - ou _.
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and q[j + 1] == q[i] and not steep[j + 1]:
+            j += 1
+        if j > i and q[i] % 2 and not steep[i]:
+            mean = sum(exact[i:j + 1]) / (j + 1 - i)
+            q[i:j + 1] = [q[i] + (1 if mean > q[i] else -1)] * (j + 1 - i)
+        i = j + 1
+    # Degraus de meia linha ganham um glifo de transicao ("___.---'___").
+    for i in range(n - 1):
+        a, b = q[i], q[i + 1]
+        if abs(a - b) == 2 and a % 2 == 0 and not (steep[i] or steep[i + 1]):
+            mid = (a + b) // 2
+            q[i if abs(exact[i] - mid) < abs(exact[i + 1] - mid) else i + 1] = mid
+    cells = {}
+    for i, x in enumerate(xs):
+        row, level = divmod(q[i] - 1, 4)
+        cells[x] = (row, ("'" if level < 2 else ".") if steep[i] else "'-._"[level])
+    return cells
+
+
+def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> list[str]:
+    """Olho ASCII: fechado no inicio, desperta, pisca, abre e procura em volta."""
+    grid = [[(" ", "") for _ in range(ART_W)] for _ in range(ART_H)]
+    left, right = (8, 33) if compact else (0, ART_W)
+    openness, gaze = _eye_motion(tick, progress)
+    cx, cy = 20, 10
+    if compact:
+        radius, top, bottom, sag, iris, lashes = 11, 3.4, 2.6, 0.9, IRIS_SMALL, (2, 5)
+        lid = 1.0
+    else:
+        radius, top, bottom, sag, iris, lashes = 19, 4.7, 3.6, 1.4, IRIS, (2, 5, 8)
+        lid = 0.8
+
+    def put(x, y, text, color):
+        for offset, ch in enumerate(text):
+            if 0 <= x + offset < ART_W and 0 <= y < ART_H:
+                grid[y][x + offset] = (ch, color)
+
+    def shape(x, power):
+        u = (x - cx) / radius
+        return max(0.0, 1 - u * u) ** power
+
+    # Fechadas, as palpebras coincidem num arco caido; ao abrir, a de cima
+    # sobe bem mais que a de baixo (como num olho de verdade).
+    low_open = min(1.0, openness * 1.5)
+
+    def upper_curve(x):
+        return cy + shape(x, lid) * (sag - (top + sag) * openness)
+
+    def lower_curve(x):
+        return cy + shape(x, lid) * sag * (1 - low_open) + shape(x, 0.55) * bottom * low_open
+
+    span = (cx - radius + 1, cx + radius - 1)
+    upper, lower = _lid_cells(upper_curve, *span), _lid_cells(lower_curve, *span)
+
+    # HUD: identificacao da teletela e indicador de gravacao.
+    if compact:
+        put(10, 0, "1984 / TELETELA", MUTED)
+    else:
+        for x, y, text in ((0, 2, "+--"), (38, 2, "--+"), (0, 16, "+--"), (38, 16, "--+")):
+            put(x, y, text, TRACE)
+        for x in (0, 40):
+            put(x, 3, "|", TRACE)
+            put(x, 15, "|", TRACE)
+        put(2, 0, "TELETELA 01 / SETOR 1984", MUTED)
+        if openness > 0.9 and (progress >= 1 or tick % 10 < 6):
+            put(34, 0, "*", RED)
+            put(36, 0, "REC", MUTED)
+
+    def visible(x, y):
+        return x in upper and upper[x][0] < y < lower[x][0]
+
+    # Iris (com o reflexo) so aparece no vao entre as palpebras.
+    height, width = len(iris), len(iris[0])
+    ix, iy = cx - width // 2 + gaze, cy - 1 - height // 2
+    for row, text in enumerate(iris):
+        for col, ch in enumerate(text):
+            x, y = ix + col, iy + row
+            if ch == " " or not visible(x, y):
+                continue
+            dist = math.hypot((col - width // 2) / (width / 2), (row - height // 2) / (height / 2))
+            color = CYAN if dist > 0.8 else ACCENT if dist < 0.45 else DEEP if ch in "\\|/-" else TEAL
+            put(x, y, ch, color)
+    gx, gy = ix + width // 2 - 1, iy + height // 2
+    if openness > 0.8 and visible(gx, gy):
+        put(gx, gy, "o" if compact else "*", WHITE)
+
+    # Cilios caidos so enquanto o olho esta fechado (somem quando ele abre).
+    if openness < 0.08:
+        for d in lashes:
+            put(cx - d, upper[cx - d][0] + 1, "/", TRACE)
+            put(cx + d, upper[cx + d][0] + 1, "\\", TRACE)
+    for x, (y, ch) in lower.items():
+        # Com a fresta estreita demais, a palpebra de cima cobre a de baixo.
+        if lower_curve(x) - upper_curve(x) >= 0.6:
+            put(x, y, ch, TEAL)
+    for x, (y, ch) in upper.items():
+        put(x, y, ch, CYAN)
+    put(cx - radius, cy, "<", CYAN)
+    put(cx + radius, cy, ">", CYAN)
+
+    rows = []
+    for row in grid:
+        parts, previous = [], None
+        for ch, color in row[left:right]:
+            if ch != " " and color != previous:
+                parts.append(color)
+                previous = color
+            parts.append(ch)
+        rows.append("".join(parts) + RESET)
+    return rows
+
+
+# Titulo em fonte "small" do figlet; ".net" entra na ultima linha.
+TITLE = (
+    r" _   ___   ___   _ _  ",
+    r"/ | / _ \ ( _ ) | | | ",
+    r"| | \_, / / _ \ |_  _|",
+    r"|_|  /_/  \___/   |_| ",
+)
+TITLE_COLORS = (231, 159, 123, 87)  # branco -> gelo -> ciano
+BAR_WIDTH = 24
+BAR_GRADIENT = (30, 30, 36, 37, 43, 44, 50, 51, 87, 123, 159, 195)  # teal -> gelo
+STAGES = (
+    (0.30, "INICIANDO TELETELA"),
+    (0.60, "ABRINDO O OLHO"),
+    (1.00, "VARRENDO O SETOR"),
+)
+
+
+def _progress_bar(progress: float, tick: int) -> str:
+    """Barra com meia celula de resolucao, degrade, cabeca brilhante e reflexo."""
+    percent = f"{round(progress * 100):3d}%"
+    if not USE_COLOR:
+        full = round(progress * BAR_WIDTH)
+        return f"[{'#' * full}{'.' * (BAR_WIDTH - full)}] {percent}"
+    full, half = divmod(round(progress * BAR_WIDTH * 2), 2)
+    done = progress >= 1
+    shine = -9 if done else (tick * 2) % (BAR_WIDTH + 12) - 6
+    parts = []
+    for i in range(full):
+        color = BAR_GRADIENT[i * len(BAR_GRADIENT) // BAR_WIDTH]
+        if not done and (abs(i - shine) < 2 or (i == full - 1 and not half)):
+            color = 231
+        parts.append(f"{fg(color)}━")
+    if half:
+        parts.append(f"{WHITE}╸")
+    parts.append(f"{fg(237)}{'━' * (BAR_WIDTH - full - half)}")  # trilho apagado
+    return "".join(parts) + f"{RESET} {BOLD + ICE if done else INK}{percent}{RESET}"
+
+
+def _info_column(client=None, tick=0, progress=1.0, preview=False) -> list[str]:
+    if preview:
+        # 4 de abril de 1984, 13h: o dia em que Winston comeca o diario.
+        user, guilds, latency, session = "winston#1984", "03", "42 ms", "04/04  13:00"
+        mode = "DEMO / OFFLINE"
+    elif client is None:
+        user, guilds, latency, session = "--", "--", "--", "--"
+        mode = "OFFLINE"
+    else:
+        user = _clean_label(client.user)
+        guilds = f"{len(client.guilds):02d}"
+        lat = client.latency
+        latency = f"{round(lat * 1000)} ms" if math.isfinite(lat) else "--"
+        session = datetime.now().strftime("%d/%m  %H:%M")
+        mode = "CONECTADO" if client.is_ready() else "AGUARDANDO"
+
+    if progress >= 1:
+        status = f"{ACCENT}[+]{RESET} {ACCENT}{'VIGILANCIA ATIVA':<20}{RESET}{MUTED}4/4{RESET}"
+    else:
+        step = next(i for i, (end, _) in enumerate(STAGES) if progress < end)
+        spinner = "|/-\\"[(tick // 2) % 4]
+        status = (f"{ACCENT}[{spinner}]{RESET} {INK}{STAGES[step][1]:<20}{RESET}"
+                  f"{MUTED}{step + 1}/4{RESET}")
+
+    def kv(label, value, color=INK):
+        return f"{MUTED}{label:<10}{RESET}{color}{value}{RESET}"
+
+    title = [f"{BOLD}{fg(color)}{line}{RESET}" for line, color in zip(TITLE, TITLE_COLORS)]
+    title[-1] += f"{ACCENT}.net{RESET}"
+    return [
+        f"{TEAL}S E C U R I T Y   C O N S O L E{RESET}",
+        "",
+        *title,
+        f"{MUTED}OBSERVAR / CONECTAR / GERENCIAR{RESET}",
+        f"{TEAL}{'-' * 30}{RESET}",
+        kv("SESSAO", mode, ACCENT),
+        kv("BOT", user),
+        kv("GUILDS", guilds),
+        kv("LATENCIA", latency, CYAN),
+        kv("INICIO", session),
+        "",
+        _progress_bar(progress, tick),
+        status,
+        f"{MUTED}DISCORD CLI {TEAL}//{MUTED} BIG BROTHER{RESET}",
+    ]
+
+
+def banner_frame(client=None, tick=0, progress=1.0, width=96, preview=False) -> list[str]:
+    """Retorna um quadro deterministico, compartilhado pela UI e pela previa."""
+    width = max(4, min(104, width))
+    inner = width - 4
+    art = _cyber_art(tick, compact=width < 47, progress=progress)
+    art_width = 25 if width < 47 else ART_W
+    details = _info_column(client, tick, progress, preview)
+    rows = []
+
+    def row(text=""):
+        return f"{TRACE}|{RESET} {_fit(text, inner)} {TRACE}|{RESET}"
+
+    def edge(label=""):
+        label = f" {label} " if label else ""
+        label = label[:max(0, width - 4)]
+        return f"{TRACE}+-{label}{'-' * max(0, width - 4 - len(label))}-+{RESET}"
+
+    rows.append(edge("1984.NET // BIG BROTHER IS WATCHING YOU"))
+    if width >= 79:
+        for i in range(ART_H):
+            left = art[i]
+            right = details[i] if i < len(details) else ""
+            rows.append(row(f"{left}   {right}"))
+    elif width >= 29:
+        pad = " " * max(0, (inner - art_width) // 2)
+        rows.extend(row(pad + line) for line in art)
+        rows.append(row())
+        rows.extend(row(line) for line in details)
+    else:
+        rows.extend(row(line) for line in details)
+    rows.extend([
+        edge(),
+        row(f"{ACCENT}> {INK}/ajuda{MUTED}  /servidores  /canais  /sair{RESET}"),
+        row(f"{MUTED}{'PREVIA LOCAL / DADOS FICTICIOS' if preview else 'CONTROLE DE SERVIDORES // CLI'}{RESET}"),
+        edge(),
+    ])
+    return rows
+
+
+async def show_banner(client=None, *, preview=False, loop=False):
+    size = shutil.get_terminal_size((100, 40))
+    width = max(4, size.columns - 1)
+    final = banner_frame(client, FRAME_COUNT - 1, 1.0, width, preview)
+    # Sem movimento de cursor em pipes, terminais pequenos ou modo reduzido.
+    animate = (
+        USE_COLOR and sys.stdout.isatty()
+        and not os.environ.get("NO_ANIMATION")
+        and "--no-animation" not in sys.argv
+        and os.environ.get("TERM") != "dumb"
+        and size.lines > len(final) + 1
+    )
+    if not animate:
+        print("\n".join(final) + "\n")
+        return
+
+    tick, height = 0, 0
+    sys.stdout.write("\033[?25l")
+    try:
+        while True:
+            current_size = shutil.get_terminal_size((100, 40))
+            if current_size != size:
+                # Reflow do terminal pode mudar a posicao do cursor; encerra a animacao.
+                break
+            progress = min(1.0, tick / (FRAME_COUNT - 1))
+            lines = banner_frame(client, tick, progress, width, preview)
+            if height:
+                sys.stdout.write(f"\033[{height}A")
+            sys.stdout.write("\n".join(f"\r{line}\033[K" for line in lines) + "\n")
+            sys.stdout.flush()
+            height = len(lines)
+            if tick >= FRAME_COUNT - 1 and not (preview and loop):
+                break
+            tick += 1
+            await asyncio.sleep(FRAME_TIME)
+    finally:
+        sys.stdout.write(f"{RESET}\033[?25h\n")
+        sys.stdout.flush()
+
+
+# A previa usa somente a biblioteca padrao: nao importa Discord nem le tokens.
+if __name__ == "__main__" and "--preview" in sys.argv:
+    try:
+        asyncio.run(show_banner(preview=True, loop="--loop" in sys.argv))
+    except KeyboardInterrupt:
+        pass
+    raise SystemExit(0)
+
+
+import discord
+
+
+
+# ----------------------------------------------------------------------------
+# Token salvo em pasta oculta (no diretório onde o programa foi executado)
+#   <diretório atual>/.discord_cli/token
+# O arquivo guarda o token em texto puro, protegido apenas por permissões
+# (700 na pasta e 600 no arquivo em Linux/macOS). Use /esquecer-token ou
+# --esquecer-token para apagar.
+# ----------------------------------------------------------------------------
+
+DATA_DIR_NAME = ".discord_cli"  # o ponto no início esconde a pasta em Linux/macOS
+
+
+def data_dir() -> Path:
+    return Path.cwd() / DATA_DIR_NAME
+
+
+def token_file() -> Path:
+    return data_dir() / "token"
+
+
+def _hide_on_windows(path: Path):
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.kernel32.SetFileAttributesW(str(path), 0x02)  # FILE_ATTRIBUTE_HIDDEN
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def load_token() -> str | None:
+    try:
+        token = token_file().read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return token or None
+
+
+def save_token(token: str):
+    d = data_dir()
+    d.mkdir(mode=0o700, exist_ok=True)
+    # evita que o token vá parar num repositório git por acidente
+    (d / ".gitignore").write_text("*\n", encoding="utf-8")
+    _hide_on_windows(d)
+
+    f = token_file()
+    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(token)
+    try:
+        os.chmod(f, 0o600)
+    except OSError:
+        pass
+
+
+def forget_token() -> bool:
+    """Apaga o token salvo e a pasta (se ficar vazia). Retorna True se havia token."""
+    existed = token_file().exists()
+    for name in ("token", ".gitignore"):
+        try:
+            (data_dir() / name).unlink()
+        except OSError:
+            pass
+    try:
+        data_dir().rmdir()
+    except OSError:
+        pass  # pasta tem outros arquivos ou não existe
+    return existed
+
+
+# ----------------------------------------------------------------------------
+# Cliente do bot (eventos em tempo real)
+# ----------------------------------------------------------------------------
+
+
+class BotClient(discord.Client):
+    def __init__(self, cli_getter, **kwargs):
+        super().__init__(**kwargs)
+        self.cli_getter = cli_getter
+        self.ready_event = asyncio.Event()
+
+    async def on_ready(self):
+        self.ready_event.set()
+
+    def _active(self, guild):
+        """Retorna o CLI se o evento pertence ao servidor ativo."""
+        cli = self.cli_getter()
+        if cli and cli.guild and guild.id == cli.guild.id:
+            return cli
+        return None
+
+    # ---- mensagens do canal ativo ----
+
+    async def on_message(self, message: discord.Message):
+        cli = self.cli_getter()
+        if cli and cli.channel and message.channel.id == cli.channel.id:
+            cli.notify(fmt_msg(message))
+
+    async def on_message_edit(self, before: discord.Message, after: discord.Message):
+        cli = self.cli_getter()
+        if cli and cli.channel and after.channel.id == cli.channel.id:
+            if before.content != after.content:
+                cli.notify(f"{YELLOW}[editada]{RESET} {fmt_msg(after)}")
+
+    async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent):
+        cli = self.cli_getter()
+        if cli and cli.channel and payload.channel_id == cli.channel.id:
+            cli.notify(f"{RED}[apagada]{RESET} {DIM}mensagem id {payload.message_id}{RESET}")
+
+    # ---- canais do servidor ----
+
+    async def on_guild_channel_create(self, channel):
+        cli = self._active(channel.guild)
+        if cli:
+            icon = CHANNEL_ICONS.get(channel.type, "[?]")
+            cli.channels_changed(
+                f"{GREEN}[+] canal criado{RESET} {GREEN}{icon}{RESET} {channel.name}"
+            )
+
+    async def on_guild_channel_delete(self, channel):
+        cli = self._active(channel.guild)
+        if not cli:
+            return
+        text = f"{RED}[-] canal excluído{RESET} {channel.name}"
+        if cli.channel and cli.channel.id == channel.id:
+            cli.channel = None
+            text += f"  {DIM}(era o canal ativo, voltando para a lista){RESET}"
+        cli.channels_changed(text)
+
+    async def on_guild_channel_update(self, before, after):
+        cli = self._active(after.guild)
+        if not cli:
+            return
+        if before.name != after.name:
+            cli.channels_changed(
+                f"{YELLOW}[~] canal renomeado{RESET} {before.name} {DIM}->{RESET} {after.name}"
+            )
+        elif before.category != after.category:
+            cat = after.category.name if after.category else "sem categoria"
+            cli.channels_changed(
+                f"{YELLOW}[~] canal movido{RESET} {after.name} {DIM}->{RESET} {cat}"
+            )
+
+
+def fmt_msg(m: discord.Message) -> str:
+    ts = m.created_at.astimezone().strftime("%d/%m %H:%M")
+    text = m.clean_content or ""
+    att = ""
+    if m.attachments:
+        att = " " + " ".join(f"{MAGENTA}[anexo: {a.url}]{RESET}" for a in m.attachments)
+    elif m.embeds and not text:
+        text = f"{DIM}[embed]{RESET}"
+    color = AUTHOR_PALETTE[m.author.id % len(AUTHOR_PALETTE)]
+    bot = f" {YELLOW}[bot]{RESET}" if m.author.bot else ""
+    return (
+        f"{DIM}[{ts}]{RESET} {color}{BOLD}{m.author.display_name}{RESET}{bot} "
+        f"{DIM}›{RESET} {text}{att}"
+    )
+
+
+CHANNEL_ICONS = {
+    discord.ChannelType.text: "[#]",
+    discord.ChannelType.voice: "[voz]",
+    discord.ChannelType.news: "[aviso]",
+    discord.ChannelType.stage_voice: "[palco]",
+    discord.ChannelType.forum: "[forum]",
+}
+
+# ----------------------------------------------------------------------------
+# CLI
+# ----------------------------------------------------------------------------
+
+HELP = """
+COMO FUNCIONA
+  Sem canal selecionado: digite o NÚMERO ou o NOME de um canal para entrar.
+  Dentro de um canal:    tudo que você digitar é enviado como mensagem,
+                         e as mensagens novas aparecem sozinhas.
+  Comandos começam com "/" (ex.: /voltar). Para enviar uma mensagem que
+  começa com "/", digite "//".
+  A lista de canais se atualiza sozinha quando algo é criado, apagado ou
+  renomeado.
+
+GERAL
+  /ajuda                        mostra esta ajuda
+  /servidores                   lista os servidores onde o bot está
+  /servidor <n|nome|id>         seleciona o servidor ativo
+  /info                         informações do servidor ativo
+  /esquecer-token               apaga o token salvo na pasta oculta
+  /sair                         encerra o programa
+
+CANAIS E MENSAGENS
+  /canais                       mostra a lista de canais
+  /voltar                       sai do canal atual e volta para a lista
+  /usar <n|canal>               entra em outro canal (número, nome ou id)
+  /msgem <canal> <texto>        envia mensagem em outro canal (sem trocar)
+  /historico [n]                últimas n mensagens do canal ativo (padrão 15)
+  /responder <msg_id> <texto>   responde a uma mensagem
+  /apagar-msg <msg_id>          apaga uma mensagem
+  /limpar <n>                   apaga as últimas n mensagens do canal ativo
+
+ADMINISTRAÇÃO DE CANAIS
+  /criar-texto <nome> [categoria]
+  /criar-voz <nome> [categoria]
+  /criar-categoria <nome>
+  /excluir-canal <canal>
+  /renomear <canal> <novo_nome>
+  /topico <texto>               muda o tópico do canal ativo
+  /slowmode <segundos>          modo lento do canal ativo (0 desliga)
+
+MEMBROS E CARGOS
+  /membros [filtro]             lista membros
+  /cargos                       lista cargos
+  /kick <membro> [motivo]
+  /ban <membro|id> [motivo]
+  /unban <user_id> [motivo]
+  /timeout <membro> <minutos> [motivo]   (0 remove o timeout)
+  /apelido <membro> <novo_apelido>       (sem apelido = remove)
+  /cargo-dar <membro> <cargo>
+  /cargo-tirar <membro> <cargo>
+
+Dica: use aspas para nomes com espaço, ex.: /cargo-dar "Fulano" "Cargo VIP"
+"""
+
+
+def render_help() -> str:
+    out = []
+    for line in HELP.splitlines():
+        s = line.strip()
+        if s and not line.startswith(" ") and line == line.upper():
+            out.append(f"{MAGENTA}{BOLD}▌{line}{RESET}")
+            continue
+        m = re.match(r"^(\s+)(/\S.*?)(\s{2,})(\S.*)$", line)
+        if m:
+            out.append(f"{m[1]}{GREEN}{m[2]}{RESET}{m[3]}{DIM}{m[4]}{RESET}")
+        elif s.startswith("/"):
+            indent = line[: len(line) - len(line.lstrip())]
+            out.append(f"{indent}{GREEN}{s}{RESET}")
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
+ALIASES = {
+    "help": "ajuda",
+    "?": "ajuda",
+    "exit": "sair",
+    "quit": "sair",
+    "guilds": "servidores",
+    "channels": "canais",
+    "back": "voltar",
+    "history": "historico",
+    "members": "membros",
+    "roles": "cargos",
+    "purge": "limpar",
+}
+
+
+class CLI:
+    def __init__(self, client: BotClient):
+        self.client = client
+        self.guild: discord.Guild | None = None
+        self.channel: discord.abc.GuildChannel | None = None
+
+    # ---------- utilidades ----------
+
+    def prompt(self) -> str:
+        g = self.guild.name if self.guild else "-"
+        if self.channel:
+            c = f"{CYAN}#{self.channel.name}{RESET}"
+        else:
+            c = f"{DIM}-{RESET}"
+        return (
+            f"{DIM}[{RESET}{GREEN}{g}{RESET}{DIM}|{RESET}{c}{DIM}]{RESET} "
+            f"{MAGENTA}{BOLD}❯{RESET} "
+        )
+
+    def notify(self, text: str):
+        """Imprime um aviso em tempo real sem bagunçar o prompt."""
+        print(f"{CLEAR_LINE}{text}\n{self.prompt()}", end="", flush=True)
+
+    def channels_changed(self, text: str):
+        """Aviso de mudança em canais. Sem canal ativo, redesenha a lista inteira."""
+        if self.channel is None and self.guild is not None:
+            self.notify(f"{text}\n\n{self.render_channels()}")
+        else:
+            self.notify(text)
+
+    @staticmethod
+    def split(args: str) -> list[str]:
+        try:
+            return shlex.split(args)
+        except ValueError as e:
+            raise ValueError(f"Erro nas aspas: {e}")
+
+    def need_guild(self) -> discord.Guild:
+        if not self.guild:
+            raise ValueError("Nenhum servidor selecionado. Digite o número ou nome do servidor.")
+        return self.guild
+
+    def need_channel(self):
+        if not self.channel:
+            raise ValueError("Nenhum canal selecionado. Digite o número ou nome de um canal.")
+        return self.channel
+
+    # ---------- lista de canais ----------
+
+    def channel_groups(self):
+        """[(categoria|None, [canais])] na ordem em que aparecem na lista."""
+        g = self.need_guild()
+        sem_cat = sorted(
+            (c for c in g.channels
+             if c.category is None and not isinstance(c, discord.CategoryChannel)),
+            key=lambda c: c.position,
+        )
+        groups = []
+        if sem_cat:
+            groups.append((None, sem_cat))
+        for cat in g.categories:
+            groups.append((cat, list(cat.channels)))
+        return groups
+
+    def selectable_channels(self):
+        return [c for _, chans in self.channel_groups() for c in chans]
+
+    def render_channels(self) -> str:
+        g = self.need_guild()
+        lines = [f"{CYAN}{BOLD}┌─[ CANAIS // {g.name.upper()} ]{RESET}"]
+        n = 0
+        for cat, chans in self.channel_groups():
+            if cat:
+                lines.append(f"{MAGENTA}{BOLD}▌{cat.name.upper()}{RESET}")
+            else:
+                lines.append(f"{DIM}▌(sem categoria){RESET}")
+            for c in chans:
+                n += 1
+                icon = CHANNEL_ICONS.get(c.type, "[?]")
+                mark = f"  {YELLOW}◄ ativo{RESET}" if self.channel and c.id == self.channel.id else ""
+                lines.append(f"  {DIM}{n:>2}.{RESET} {GREEN}{icon}{RESET} {c.name}{mark}")
+        if n == 0:
+            lines.append(f"  {DIM}(nenhum canal){RESET}")
+        lines.append(
+            f"{CYAN}└─{RESET} {DIM}digite o número ou nome de um canal para entrar "
+            f"(/ajuda para comandos){RESET}"
+        )
+        return "\n".join(lines)
+
+    # ---------- buscas ----------
+
+    def find_channel(self, query: str):
+        g = self.need_guild()
+        q = query.strip().lstrip("#")
+        if q.isdigit():
+            ch = g.get_channel(int(q))
+            if ch:
+                return ch
+        if q.startswith("<#") and q.endswith(">"):
+            ch = g.get_channel(int(q[2:-1]))
+            if ch:
+                return ch
+        matches = [c for c in g.channels if c.name.lower() == q.lower()]
+        if not matches:
+            matches = [c for c in g.channels if q.lower() in c.name.lower()]
+        if not matches:
+            raise ValueError(f"Canal '{query}' não encontrado.")
+        if len(matches) > 1:
+            lista = ", ".join(f"{c.name} ({c.id})" for c in matches)
+            raise ValueError(f"Vários canais encontrados: {lista}. Use o número ou o id.")
+        return matches[0]
+
+    def find_category(self, query: str) -> discord.CategoryChannel:
+        g = self.need_guild()
+        for c in g.categories:
+            if c.name.lower() == query.lower() or str(c.id) == query:
+                return c
+        raise ValueError(f"Categoria '{query}' não encontrada.")
+
+    def find_member(self, query: str) -> discord.Member:
+        g = self.need_guild()
+        q = query.strip()
+        if q.startswith("<@") and q.endswith(">"):
+            q = q.strip("<@!&>")
+        if q.isdigit():
+            m = g.get_member(int(q))
+            if m:
+                return m
+        ql = q.lstrip("@").lower()
+        exact = [
+            m for m in g.members
+            if ql in (m.name.lower(), m.display_name.lower(), (m.global_name or "").lower())
+        ]
+        if not exact:
+            exact = [
+                m for m in g.members
+                if ql in m.name.lower() or ql in m.display_name.lower()
+            ]
+        if not exact:
+            raise ValueError(
+                f"Membro '{query}' não encontrado (a intent de membros está ativada?)."
+            )
+        if len(exact) > 1:
+            lista = ", ".join(f"{m.display_name} (@{m.name})" for m in exact[:10])
+            raise ValueError(f"Vários membros encontrados: {lista}. Use o @usuario exato.")
+        return exact[0]
+
+    def find_role(self, query: str) -> discord.Role:
+        g = self.need_guild()
+        q = query.strip()
+        if q.isdigit():
+            r = g.get_role(int(q))
+            if r:
+                return r
+        for r in g.roles:
+            if r.name.lower() == q.lower().lstrip("@"):
+                return r
+        raise ValueError(f"Cargo '{query}' não encontrado.")
+
+    async def confirm(self, text: str) -> bool:
+        resp = await asyncio.to_thread(
+            input, f"{YELLOW}[?] {text}{RESET} {DIM}[s/N]{RESET} "
+        )
+        return resp.strip().lower() in ("s", "sim", "y", "yes")
+
+    def select_guild(self, g: discord.Guild):
+        self.guild = g
+        self.channel = None
+        print(ok(f"servidor ativo: {BOLD}{g.name}{RESET}\n"))
+        print(self.render_channels())
+
+    # ---------- loop principal ----------
+
+    async def run(self):
+        guilds = self.client.guilds
+        await show_banner(self.client)
+        print(info(f'digite {GREEN}/ajuda{RESET} para ver os comandos\n'))
+        if not guilds:
+            print(warn("O bot não está em nenhum servidor. Convide-o primeiro."))
+        elif len(guilds) == 1:
+            self.select_guild(guilds[0])
+        else:
+            await self.cmd_servidores("")
+            print(info("digite o número ou nome do servidor para entrar."))
+
+        while True:
+            try:
+                line = await asyncio.to_thread(input, self.prompt())
+            except (EOFError, KeyboardInterrupt):
+                print()
+                return
+            line = line.strip()
+            if not line:
+                continue
+
+            try:
+                if line.startswith("/") and not line.startswith("//"):
+                    parts = line[1:].split(maxsplit=1)
+                    if not parts:
+                        continue
+                    cmd = parts[0].lower()
+                    args = parts[1] if len(parts) > 1 else ""
+                    cmd = ALIASES.get(cmd, cmd).replace("-", "_")
+
+                    if cmd == "sair":
+                        return
+
+                    handler = getattr(self, f"cmd_{cmd}", None)
+                    if handler is None:
+                        print(err(f"Comando desconhecido: /{parts[0]}. Digite /ajuda."))
+                        continue
+                    await handler(args)
+                else:
+                    if line.startswith("//"):
+                        line = line[1:]  # escape: "//texto" vira "/texto"
+                    await self.handle_text(line)
+            except discord.Forbidden:
+                print(err("O bot não tem permissão para isso (verifique cargos/permissões)."))
+            except discord.HTTPException as e:
+                print(err(f"Erro da API do Discord: {e}"))
+            except ValueError as e:
+                print(err(str(e)))
+            except Exception as e:  # noqa: BLE001
+                print(err(f"Erro inesperado: {type(e).__name__}: {e}"))
+
+    async def handle_text(self, text: str):
+        """Texto sem '/': escolhe servidor, escolhe canal ou envia mensagem."""
+        if not self.guild:
+            return await self.cmd_servidor(text)
+        if not self.channel:
+            return await self.cmd_usar(text)
+        # A própria mensagem volta pelo evento on_message e aparece na tela.
+        await self.channel.send(text)
+
+    # ---------- comandos gerais ----------
+
+    async def cmd_ajuda(self, args):
+        print(render_help())
+
+    async def cmd_servidores(self, args):
+        for i, g in enumerate(self.client.guilds, 1):
+            mark = f"{GREEN}*{RESET}" if g == self.guild else " "
+            print(
+                f" {mark}{DIM}{i}.{RESET} {BOLD}{g.name}{RESET} "
+                f"{DIM}- {g.member_count} membros{RESET}"
+            )
+
+    async def cmd_servidor(self, args):
+        if not args:
+            return await self.cmd_servidores("")
+        q = args.strip()
+        guilds = self.client.guilds
+        if q.isdigit() and 1 <= int(q) <= len(guilds):
+            return self.select_guild(guilds[int(q) - 1])
+        for g in guilds:
+            if str(g.id) == q or g.name.lower() == q.lower():
+                return self.select_guild(g)
+        for g in guilds:
+            if q.lower() in g.name.lower():
+                return self.select_guild(g)
+        raise ValueError("Servidor não encontrado.")
+
+    async def cmd_info(self, args):
+        g = self.need_guild()
+
+        def kv(k, v):
+            print(f"{CYAN}{k:<10}{RESET} {v}")
+
+        kv("Nome", g.name)
+        kv("Dono", g.owner)
+        kv("Membros", g.member_count)
+        kv("Canais", f"{len(g.text_channels)} texto, {len(g.voice_channels)} voz, "
+                     f"{len(g.categories)} categorias")
+        kv("Cargos", len(g.roles))
+        kv("Criado em", f"{g.created_at.astimezone():%d/%m/%Y %H:%M}")
+        admin = g.me.guild_permissions.administrator
+        kv("Bot", f"{RED}ADMINISTRADOR{RESET}" if admin else "permissões limitadas")
+
+    async def cmd_esquecer_token(self, args):
+        if forget_token():
+            print(ok("token salvo removido (na próxima execução ele será pedido de novo)"))
+        else:
+            print(warn("não há token salvo nesta pasta"))
+
+    # ---------- canais e mensagens ----------
+
+    async def cmd_canais(self, args):
+        print(self.render_channels())
+
+    async def cmd_voltar(self, args):
+        self.need_guild()
+        self.channel = None
+        print(self.render_channels())
+
+    async def cmd_usar(self, args):
+        q = args.strip()
+        if not q:
+            raise ValueError("Uso: /usar <número|canal>")
+        self.need_guild()
+
+        lista = self.selectable_channels()
+        if q.isdigit() and 1 <= int(q) <= len(lista):
+            ch = lista[int(q) - 1]
+        else:
+            ch = self.find_channel(q)
+
+        if isinstance(ch, discord.CategoryChannel):
+            raise ValueError("Isso é uma categoria, escolha um canal.")
+        if not isinstance(ch, discord.abc.Messageable):
+            raise ValueError("Esse tipo de canal não suporta mensagens por aqui.")
+
+        self.channel = ch
+        print(f"\n{CYAN}{BOLD}══[ #{ch.name} ]══{RESET}")
+        msgs = [m async for m in ch.history(limit=15)]
+        if not msgs:
+            print(f"{DIM}(sem mensagens){RESET}")
+        for m in reversed(msgs):
+            print(fmt_msg(m))
+        print(
+            f"{GREEN}── ao vivo ──{RESET} {DIM}tudo que você digitar será enviado. "
+            f"/voltar = lista de canais{RESET}"
+        )
+
+    async def cmd_msgem(self, args):
+        parts = args.split(maxsplit=1)
+        if len(parts) < 2:
+            raise ValueError("Uso: /msgem <canal> <texto>")
+        ch = self.find_channel(parts[0])
+        await ch.send(parts[1])
+        print(ok(f"enviada em #{ch.name}"))
+
+    async def cmd_responder(self, args):
+        ch = self.need_channel()
+        parts = args.split(maxsplit=1)
+        if len(parts) < 2 or not parts[0].isdigit():
+            raise ValueError("Uso: /responder <msg_id> <texto>")
+        msg = await ch.fetch_message(int(parts[0]))
+        await msg.reply(parts[1])
+
+    async def cmd_historico(self, args):
+        ch = self.need_channel()
+        n = int(args) if args.strip().isdigit() else 15
+        n = max(1, min(n, 100))
+        msgs = [m async for m in ch.history(limit=n)]
+        if not msgs:
+            print(f"{DIM}(sem mensagens){RESET}")
+        for m in reversed(msgs):
+            print(fmt_msg(m))
+
+    async def cmd_apagar_msg(self, args):
+        ch = self.need_channel()
+        if not args.strip().isdigit():
+            raise ValueError("Uso: /apagar-msg <msg_id>")
+        msg = await ch.fetch_message(int(args))
+        await msg.delete()
+        print(ok("mensagem apagada"))
+
+    async def cmd_limpar(self, args):
+        ch = self.need_channel()
+        if not args.strip().isdigit():
+            raise ValueError("Uso: /limpar <n>")
+        n = int(args)
+        if not await self.confirm(f"Apagar as últimas {n} mensagens de #{ch.name}?"):
+            return print(warn("Cancelado."))
+        deleted = await ch.purge(limit=n)
+        print(ok(f"{len(deleted)} mensagens apagadas"))
+
+    # ---------- administração de canais ----------
+
+    async def cmd_criar_texto(self, args):
+        g = self.need_guild()
+        a = self.split(args)
+        if not a:
+            raise ValueError("Uso: /criar-texto <nome> [categoria]")
+        cat = self.find_category(a[1]) if len(a) > 1 else None
+        await g.create_text_channel(a[0], category=cat)
+
+    async def cmd_criar_voz(self, args):
+        g = self.need_guild()
+        a = self.split(args)
+        if not a:
+            raise ValueError("Uso: /criar-voz <nome> [categoria]")
+        cat = self.find_category(a[1]) if len(a) > 1 else None
+        await g.create_voice_channel(a[0], category=cat)
+
+    async def cmd_criar_categoria(self, args):
+        g = self.need_guild()
+        if not args.strip():
+            raise ValueError("Uso: /criar-categoria <nome>")
+        await g.create_category(args.strip())
+
+    async def cmd_excluir_canal(self, args):
+        if not args.strip():
+            raise ValueError("Uso: /excluir-canal <canal>")
+        ch = self.find_channel(args)
+        if not await self.confirm(f"Excluir '{ch.name}' PERMANENTEMENTE?"):
+            return print(warn("Cancelado."))
+        await ch.delete()
+
+    async def cmd_renomear(self, args):
+        a = self.split(args)
+        if len(a) < 2:
+            raise ValueError("Uso: /renomear <canal> <novo_nome>")
+        ch = self.find_channel(a[0])
+        await ch.edit(name=a[1])
+
+    async def cmd_topico(self, args):
+        ch = self.need_channel()
+        if not isinstance(ch, discord.TextChannel):
+            raise ValueError("Só canais de texto têm tópico.")
+        await ch.edit(topic=args or None)
+        print(ok("tópico atualizado"))
+
+    async def cmd_slowmode(self, args):
+        ch = self.need_channel()
+        if not isinstance(ch, discord.TextChannel) or not args.strip().isdigit():
+            raise ValueError("Uso: /slowmode <segundos> (em canal de texto)")
+        await ch.edit(slowmode_delay=min(int(args), 21600))
+        print(ok("slowmode atualizado"))
+
+    # ---------- membros e cargos ----------
+
+    async def cmd_membros(self, args):
+        g = self.need_guild()
+        q = args.strip().lower()
+        members = [m for m in g.members
+                   if not q or q in m.name.lower() or q in m.display_name.lower()]
+        for m in sorted(members, key=lambda m: m.display_name.lower())[:100]:
+            tag = f" {YELLOW}[bot]{RESET}" if m.bot else ""
+            print(f"  {GREEN}{m.display_name}{RESET} {DIM}(@{m.name}){RESET}{tag}")
+        extra = " (mostrando 100)" if len(members) > 100 else ""
+        print(f"{DIM}{len(members)} membro(s){extra}{RESET}")
+
+    async def cmd_cargos(self, args):
+        g = self.need_guild()
+        for r in reversed(g.roles):
+            print(f"  {MAGENTA}{r.name}{RESET} {DIM}({len(r.members)} membros){RESET}")
+
+    async def cmd_kick(self, args):
+        a = self.split(args)
+        if not a:
+            raise ValueError("Uso: /kick <membro> [motivo]")
+        m = self.find_member(a[0])
+        reason = " ".join(a[1:]) or None
+        if not await self.confirm(f"Expulsar {m.display_name}?"):
+            return print(warn("Cancelado."))
+        await m.kick(reason=reason)
+        print(ok("membro expulso"))
+
+    async def cmd_ban(self, args):
+        g = self.need_guild()
+        a = self.split(args)
+        if not a:
+            raise ValueError("Uso: /ban <membro|id> [motivo]")
+        reason = " ".join(a[1:]) or None
+        try:
+            target = self.find_member(a[0])
+        except ValueError:
+            if not a[0].isdigit():
+                raise
+            target = discord.Object(id=int(a[0]))
+        nome = getattr(target, "display_name", f"usuário {target.id}")
+        if not await self.confirm(f"Banir {nome}?"):
+            return print(warn("Cancelado."))
+        await g.ban(target, reason=reason)
+        print(ok("membro banido"))
+
+    async def cmd_unban(self, args):
+        g = self.need_guild()
+        a = self.split(args)
+        if not a or not a[0].isdigit():
+            raise ValueError("Uso: /unban <user_id> [motivo]")
+        await g.unban(discord.Object(id=int(a[0])), reason=" ".join(a[1:]) or None)
+        print(ok("banimento removido"))
+
+    async def cmd_timeout(self, args):
+        a = self.split(args)
+        if len(a) < 2 or not a[1].isdigit():
+            raise ValueError("Uso: /timeout <membro> <minutos> [motivo]")
+        m = self.find_member(a[0])
+        minutos = int(a[1])
+        reason = " ".join(a[2:]) or None
+        if minutos == 0:
+            await m.timeout(None, reason=reason)
+            print(ok("timeout removido"))
+        else:
+            await m.timeout(timedelta(minutes=min(minutos, 40320)), reason=reason)
+            print(ok(f"{m.display_name} em timeout por {minutos} min"))
+
+    async def cmd_apelido(self, args):
+        a = self.split(args)
+        if not a:
+            raise ValueError("Uso: /apelido <membro> <novo_apelido>")
+        m = self.find_member(a[0])
+        await m.edit(nick=a[1] if len(a) > 1 else None)
+        print(ok("apelido atualizado"))
+
+    async def cmd_cargo_dar(self, args):
+        a = self.split(args)
+        if len(a) < 2:
+            raise ValueError("Uso: /cargo-dar <membro> <cargo>")
+        m, r = self.find_member(a[0]), self.find_role(a[1])
+        await m.add_roles(r)
+        print(ok(f"cargo '{r.name}' dado a {m.display_name}"))
+
+    async def cmd_cargo_tirar(self, args):
+        a = self.split(args)
+        if len(a) < 2:
+            raise ValueError("Uso: /cargo-tirar <membro> <cargo>")
+        m, r = self.find_member(a[0]), self.find_role(a[1])
+        await m.remove_roles(r)
+        print(ok(f"cargo '{r.name}' removido de {m.display_name}"))
+
+
+# ----------------------------------------------------------------------------
+# Main
+# ----------------------------------------------------------------------------
+
+
+async def main():
+    flags = [a for a in sys.argv[1:] if a.startswith("--")]
+    positional = [a for a in sys.argv[1:] if not a.startswith("--")]
+
+    if "--esquecer-token" in flags:
+        if forget_token():
+            print(ok("token salvo removido"))
+        else:
+            print(warn("não há token salvo nesta pasta"))
+        return
+
+    # Ordem: variável DISCORD_TOKEN > argumento > token salvo > pergunta
+    env_token = os.environ.get("DISCORD_TOKEN")
+    token = env_token or (positional[0] if positional else None)
+    save_pending = bool(token) and not env_token  # veio por argumento
+    from_saved = False
+
+    if not token:
+        token = load_token()
+        if token:
+            from_saved = True
+            print(info(f"usando token salvo em {DIM}{DATA_DIR_NAME}/token{RESET}"))
+
+    if not token:
+        token = await asyncio.to_thread(input, f"{GREEN}Token do bot:{RESET} ")
+        token = token.strip()
+        save_pending = bool(token)
+
+    if not token:
+        sys.exit("Token não informado.")
+
+    if save_pending and token != load_token():
+        resp = await asyncio.to_thread(
+            input,
+            f"{YELLOW}[?] Salvar o token na pasta oculta {DATA_DIR_NAME}/ ?{RESET} "
+            f"{DIM}[S/n]{RESET} ",
+        )
+        save_pending = resp.strip().lower() in ("", "s", "sim", "y", "yes")
+    else:
+        save_pending = False
+
+    intents = discord.Intents.default()
+    intents.message_content = True  # Privileged: ler o texto das mensagens
+    intents.members = True          # Privileged: listar/achar membros
+
+    cli_ref: dict[str, CLI | None] = {"cli": None}
+    client = BotClient(lambda: cli_ref["cli"], intents=intents)
+
+    async with client:
+        runner = asyncio.create_task(client.start(token))
+        waiter = asyncio.create_task(client.ready_event.wait())
+        done, _ = await asyncio.wait({runner, waiter}, return_when=asyncio.FIRST_COMPLETED)
+
+        if runner in done:  # falhou antes de ficar pronto
+            waiter.cancel()
+            try:
+                runner.result()
+            except discord.LoginFailure:
+                if from_saved:
+                    forget_token()
+                    sys.exit(
+                        "Erro: o token salvo é inválido e foi removido. "
+                        "Rode de novo para informar outro."
+                    )
+                sys.exit("Erro: Token inválido.")
+            except discord.PrivilegedIntentsRequired:
+                sys.exit(
+                    "Erro: Ative 'Server Members Intent' e 'Message Content Intent' em "
+                    "Developer Portal > seu app > Bot > Privileged Gateway Intents."
+                )
+            return
+
+        if save_pending:  # só salva depois que o login deu certo
+            try:
+                save_token(token)
+                print(ok(f"token salvo em {DIM}{DATA_DIR_NAME}/token{RESET}"))
+            except OSError as e:
+                print(warn(f"não foi possível salvar o token: {e}"))
+
+        cli = CLI(client)
+        cli_ref["cli"] = cli
+        try:
+            await cli.run()
+        finally:
+            await client.close()
+            runner.cancel()
+    print(f"{DIM}// sessão encerrada. até mais.{RESET}")
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass
