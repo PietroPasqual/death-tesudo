@@ -88,21 +88,51 @@ SCREEN = fg(30)  # cantos da tela em volta do olho
 # Tela em volta do olho dentro da arte: (x0, x1, y0, y1), inclusive.
 SCREEN_BOX = (0, 40, 1, 16)
 SCREEN_BOX_COMPACT = (8, 32, 3, 15)
+# Efeitos de HUD: varredura desce a tela a partir de SCAN_FROM; mira trava em LOCK_FROM.
+SCAN_FROM = 0.60
+SCAN_COLOR = fg(23)
+LOCK_FROM = 0.90
+LOCK_CORNERS = ((11, 4), (29, 4), (11, 14), (29, 14))  # cantos em volta da iris
+LOCK_CORNERS_COMPACT = ((14, 6), (26, 6), (14, 12), (26, 12))
+LOCK_GLYPHS = "┌┐└┘"
 
 # Iris sombreada: raios (colunas, linhas) e degrade das fibras (pupila -> borda).
 IRIS_SIZE = (8.6, 4.1)
 IRIS_SIZE_SMALL = (5.2, 2.6)
 IRIS_GRADIENT = (195, 159, 123, 87, 80, 44, 43, 37, 30, 30)
+IRIS_COLLAR = 0.10  # espessura do colarete (fracao do raio) logo apos o anel da pupila
+IRIS_WAVE_PERIOD = 24  # ticks entre ondas de brilho
+IRIS_WAVE_TRAVEL = 17  # ticks que a onda leva da pupila ate a borda
+IRIS_WAVE_LIFT = 3  # tons de brilho a mais no pico da onda
 CELL_ASPECT = 2.1  # altura de uma celula do terminal em larguras
 
 # Abertura das palpebras: (inicio, fim, de, para) em fracao do progresso.
 EYE_TIMELINE = (
     (0.08, 0.30, 0.0, 0.42),   # desperta devagar
     (0.30, 0.37, 0.42, 0.04),  # pisca
-    (0.37, 0.56, 0.04, 1.0),   # abre de vez
+    (0.37, 0.52, 0.04, 1.0),   # abre de vez
+    (0.52, 0.57, 1.0, 0.93),   # musculo relaxa um pouco (overshoot)
+    (0.57, 0.63, 0.93, 1.0),   # e assenta totalmente aberta
 )
-# Direcao do olhar (colunas): procura em volta e termina encarando quem usa.
-GAZE_TIMELINE = ((0.64, -4), (0.76, 4), (0.88, 0))
+# Direcao do olhar (colunas, linhas): cima-esquerda, baixo-direita e encara.
+GAZE_TIMELINE = ((0.64, -4, -1), (0.75, 4, 1), (0.87, 0, 0))
+SACCADE = 0.035  # duracao da sacada em fracao do progresso (~2 quadros)
+# Pupila: dilatada no escuro, contrai com a luz e assenta; hippus no meio.
+PUPIL_DARK, PUPIL_LIGHT, PUPIL_REST = 0.42, 0.26, 0.30
+PUPIL_CONTRACT = (0.37, 0.47)  # contracao rapida quando o olho abre de vez
+PUPIL_SETTLE = (0.47, 0.95)    # volta a 0.30 devagar
+HIPPUS = (0.012, 0.50, 0.90, 7.0)  # amplitude, janela e ciclos da oscilacao
+PUPIL_BUMP = 0.025  # dilata um pouco a cada sacada e relaxa
+# Modo --loop: ciclo de IDLE_CYCLE quadros, tudo funcao so do tick.
+IDLE_CYCLE = 360
+IDLE_BLINKS = (18, 97, 171, 180, 262)  # intervalos irregulares, com piscada dupla
+BLINK_PROFILE = (0.6, 0.14, 0.1, 0.3, 0.8)  # abertura por quadro (sem cilios)
+IDLE_GAZE = (  # (quadro, coluna, linha); ajustes de 1 coluna entre as sacadas
+    (22, -4, -1), (31, -3, -1), (70, 0, 0), (99, 4, 1), (128, 3, 1), (150, 0, 0),
+    (173, -2, -1), (206, 0, 0), (240, 4, -1), (264, 0, 0), (318, 1, 0), (332, 0, 0),
+)
+IDLE_SACCADE = 2  # quadros por sacada no loop
+PUPIL_BREATH = (0.014, 160)  # amplitude e periodo (quadros) da respiracao
 
 
 def _cell_width(ch: str) -> int:
@@ -154,24 +184,56 @@ class EyePose(NamedTuple):
 
 def _eye_motion(tick: int, progress: float) -> EyePose:
     """Pose do olho no quadro: abertura, direcao do olhar e tamanho da pupila."""
-    openness, gaze = 0.0, 0.0
+    openness = 0.0
     for start, end, a, b in EYE_TIMELINE:
         if progress >= start:
             openness = a + (b - a) * _ease((progress - start) / (end - start))
-    previous = 0
-    for start, target in GAZE_TIMELINE:
-        if progress >= start:
-            # Movimento rapido (sacada) em ~2 quadros, depois fixa.
-            gaze = previous + (target - previous) * _ease((progress - start) / 0.035)
-            previous = target
     idle = tick - (FRAME_COUNT - 1)
-    if progress >= 1 and idle > 0:
-        # Modo --loop: pisca de vez em quando e vigia os lados.
-        phase = idle % 90
-        if phase < 6:
-            openness = abs(phase - 2.5) / 2.5
-        gaze = (0, -4, 0, 3, 0, 5)[(idle // 45) % 6]
-    return EyePose(min(1.0, openness), round(gaze), 0, 0.3)
+    if progress < 1 or idle <= 0:
+        # Sequencia de abertura: cada sacada e rapida e termina fixa.
+        gx = gy = 0.0
+        previous, last = (0, 0), None
+        for start, tx, ty in GAZE_TIMELINE:
+            if progress >= start:
+                k = _ease((progress - start) / SACCADE)
+                gx = previous[0] + (tx - previous[0]) * k
+                gy = previous[1] + (ty - previous[1]) * k
+                previous, last = (tx, ty), start
+        pupil = PUPIL_DARK
+        c0, c1 = PUPIL_CONTRACT
+        if progress >= c0:
+            pupil += (PUPIL_LIGHT - PUPIL_DARK) * _ease((progress - c0) / (c1 - c0))
+        s0, s1 = PUPIL_SETTLE
+        if progress >= s0:
+            pupil += (PUPIL_REST - PUPIL_LIGHT) * _ease((progress - s0) / (s1 - s0))
+        amp, h0, h1, cycles = HIPPUS
+        if h0 < progress < h1:
+            u = (progress - h0) / (h1 - h0)
+            pupil += amp * math.sin(math.pi * u) * math.sin(2 * math.pi * cycles * u)
+        if last is not None:
+            pupil += PUPIL_BUMP * max(0.0, 1 - (progress - last) / 0.12) ** 2
+        if progress >= 1:
+            pupil, gx, gy = PUPIL_REST, 0, 0
+        return EyePose(min(1.0, openness), round(gx), round(gy), round(pupil, 3))
+    # Modo --loop: piscadas irregulares, olhares variados e pupila respirando.
+    phase = idle % IDLE_CYCLE
+    openness = 1.0
+    for begin in IDLE_BLINKS:
+        if 0 <= phase - begin < len(BLINK_PROFILE):
+            openness = BLINK_PROFILE[phase - begin]
+    gx = gy = 0.0
+    previous, last = (0, 0), None
+    for start, tx, ty in IDLE_GAZE:
+        if phase >= start:
+            k = min(1.0, (phase - start + 1) / IDLE_SACCADE)
+            gx = previous[0] + (tx - previous[0]) * k
+            gy = previous[1] + (ty - previous[1]) * k
+            previous, last = (tx, ty), start
+    amp, period = PUPIL_BREATH
+    pupil = PUPIL_REST + amp * math.sin(2 * math.pi * idle / period)
+    if last is not None:
+        pupil += PUPIL_BUMP * max(0.0, 1 - (phase - last) / 14) ** 2
+    return EyePose(openness, round(gx), round(gy), round(pupil, 3))
 
 
 def _lid_cells(curve, x0: int, x1: int) -> dict[int, tuple[int, str]]:
@@ -210,24 +272,46 @@ def _lid_cells(curve, x0: int, x1: int) -> dict[int, tuple[int, str]]:
 
 def _iris_cells(ix: int, iy: int, rx: float, ry: float, pupil: float = 0.3,
                 tick: int = 0) -> dict[tuple[int, int], tuple[str, int]]:
-    """Anel escuro (#), fibras radiais alternadas com pontilhado e anel da pupila."""
+    """Anel escuro (#), colarete, fibras radiais com pontilhado e anel da pupila."""
+    pupil = max(0.12, min(0.55, pupil))
+    if rx < 6 and pupil > 0.3:  # iris pequena: comprime a dilatacao para sobrar fibras
+        pupil = 0.3 + (pupil - 0.3) * 0.5
+    # Onda de brilho: sai da pupila rumo a borda a cada IRIS_WAVE_PERIOD ticks e
+    # descansa no fim do ciclo; no quadro final (tick 63) fica em repouso.
+    phase = (tick - (FRAME_COUNT - 1)) % IRIS_WAVE_PERIOD
+    wave = -0.25 + 1.5 * phase / IRIS_WAVE_TRAVEL if phase <= IRIS_WAVE_TRAVEL else None
+    ring = max(0.07, min(0.14, 0.14 - 0.5 * (pupil - 0.3)))  # anel mais fino se dilatada
     cells = {}
+
+    def radius(x, y):
+        return math.hypot((x - ix) / rx, (y - iy) / ry)
+
     for y in range(math.floor(iy - ry), math.ceil(iy + ry) + 1):
         for x in range(math.floor(ix - rx), math.ceil(ix + rx) + 1):
             dx, dy = x - ix, (y - iy) * CELL_ASPECT
-            r = math.hypot((x - ix) / rx, (y - iy) / ry)
+            r = radius(x, y)
             if r > 1.02 or r <= pupil:  # fora da iris ou dentro da pupila (escura)
                 continue
             if r > 0.86:
                 cells[x, y] = ("#", 23)
-            elif r > pupil + 0.14:
-                # Faixas espelhadas nos dois eixos para o desenho ficar simetrico.
-                fiber = int(math.degrees(math.atan2(abs(dy), abs(dx))) / 18) % 2 == 0
-                ch = "-\\|/-"[round(math.degrees(math.atan2(dy, dx)) % 180 / 45)] if fiber else ":"
-                band = (r - pupil - 0.14) / (0.72 - pupil)
-                cells[x, y] = (ch, IRIS_GRADIENT[max(0, min(9, int(band * 10)))])
-            else:
+                continue
+            # Anel da pupila: borda de 1 celula (vizinhos 4-conexos) => sempre continuo.
+            if r <= pupil + ring or any(radius(x + a, y + b) <= pupil
+                                        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 cells[x, y] = ("o", 195)
+                continue
+            start = pupil + ring
+            band = (r - start) / (0.86 - start)  # 0 junto a pupila .. 1 no limbo
+            collar = r - start <= IRIS_COLLAR
+            # Faixas espelhadas nos dois eixos para o desenho ficar simetrico.
+            fiber = collar or int(math.degrees(math.atan2(abs(dy), abs(dx))) / 18) % 2 == 0
+            ch = "-\\|/-"[round(math.degrees(math.atan2(dy, dx)) % 180 / 45)] if fiber else ":"
+            shade = max(0, min(9, int(band * 10)))
+            if collar:
+                shade = max(0, shade - 1)  # colarete um tom mais claro que as fibras
+            if wave is not None:
+                shade -= round(IRIS_WAVE_LIFT * math.exp(-((band - wave) / 0.2) ** 2))
+            cells[x, y] = (ch, IRIS_GRADIENT[max(0, shade)])
     return cells
 
 
@@ -284,12 +368,25 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
     lit = awake and (progress >= 1 or tick % 10 < 6)
     put(x1 - 6, y0 + 1, "●" if lit else "○", RED if lit else TRACE)
     put(x1 - 4, y0 + 1, "REC", INK if awake else MUTED)
+    # Varredura: linha fraca de pontos que desce a tela na etapa final.
+    # Vai das linhas y0+2 a y1-2, nunca toca o titulo nem o REC.
+    if SCAN_FROM <= progress < 1.0:
+        scan_y = y0 + 2 + round((progress - SCAN_FROM) / (1.0 - SCAN_FROM) * (y1 - y0 - 4))
+        for x in range(x0 + 2, x1 - 1, 2):
+            put(x, scan_y, "·", SCAN_COLOR)
+    # Mira travada: cantos em volta da iris quando o olho termina de focar.
+    if progress >= LOCK_FROM:
+        corners = LOCK_CORNERS_COMPACT if compact else LOCK_CORNERS
+        for (x, y), ch in zip(corners, LOCK_GLYPHS):
+            put(x, y, ch, SCREEN)
 
     def visible(x, y):
         return x in upper and upper[x][0] < y < lower[x][0]
 
     # Iris (com o reflexo) so aparece no vao entre as palpebras.
-    ix, iy = cx + pose.gaze_x, cy - 1 + pose.gaze_y
+    # No olho compacto o mesmo olhar anda menos (senao a iris encosta no canto).
+    gx = round(pose.gaze_x * 0.55) if compact else pose.gaze_x
+    ix, iy = cx + gx, cy - 1 + pose.gaze_y
     for (x, y), (ch, color) in _iris_cells(ix, iy, *size, pose.pupil, tick).items():
         if visible(x, y):
             put(x, y, ch, fg(color))
