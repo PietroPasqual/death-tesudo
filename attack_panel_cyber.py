@@ -74,8 +74,16 @@ import unicodedata
 ANSI_RE = re.compile(r"\033\[[0-9;]*m")
 ART_W = 41
 ART_H = 17
-FRAME_TIME = 0.055
-FRAME_COUNT = 64
+FRAME_TIME = 0.04  # 25 quadros por segundo
+FRAME_COUNT = 150
+OPEN_SECONDS = (FRAME_COUNT - 1) * FRAME_TIME  # duracao da abertura (~6 s)
+
+
+def _ticks(seconds: float) -> int:
+    """Converte segundos em quadros (minimo 1) conforme FRAME_TIME."""
+    return max(1, round(seconds / FRAME_TIME))
+
+
 INK = fg(250)
 MUTED = fg(244)
 TRACE = fg(60)
@@ -101,38 +109,40 @@ IRIS_SIZE = (8.6, 4.1)
 IRIS_SIZE_SMALL = (5.2, 2.6)
 IRIS_GRADIENT = (195, 159, 123, 87, 80, 44, 43, 37, 30, 30)
 IRIS_COLLAR = 0.10  # espessura do colarete (fracao do raio) logo apos o anel da pupila
-IRIS_WAVE_PERIOD = 24  # ticks entre ondas de brilho
-IRIS_WAVE_TRAVEL = 17  # ticks que a onda leva da pupila ate a borda
+IRIS_WAVE_PERIOD = 1.6  # segundos entre ondas de brilho
+IRIS_WAVE_TRAVEL = 1.12  # segundos que a onda leva da pupila ate a borda
 IRIS_WAVE_LIFT = 3  # tons de brilho a mais no pico da onda
 CELL_ASPECT = 2.1  # altura de uma celula do terminal em larguras
 
-# Abertura das palpebras: (inicio, fim, de, para) em fracao do progresso.
+# Abertura das palpebras: (inicio, fim, de, para) em fracao do progresso (1.0 = OPEN_SECONDS).
 EYE_TIMELINE = (
-    (0.08, 0.30, 0.0, 0.42),   # desperta devagar
-    (0.30, 0.37, 0.42, 0.04),  # pisca
-    (0.37, 0.52, 0.04, 1.0),   # abre de vez
-    (0.52, 0.57, 1.0, 0.93),   # musculo relaxa um pouco (overshoot)
-    (0.57, 0.63, 0.93, 1.0),   # e assenta totalmente aberta
+    (0.08, 0.30, 0.0, 0.42),    # desperta devagar (~1,3 s)
+    (0.30, 0.335, 0.42, 0.04),  # pisca: fecha em ~0,2 s
+    (0.345, 0.52, 0.04, 1.0),   # abre de vez (~1 s)
+    (0.52, 0.58, 1.0, 0.93),    # musculo relaxa um pouco (overshoot)
+    (0.58, 0.65, 0.93, 1.0),    # e assenta totalmente aberta
 )
 # Direcao do olhar (colunas, linhas): cima-esquerda, baixo-direita e encara.
-GAZE_TIMELINE = ((0.64, -4, -1), (0.75, 4, 1), (0.87, 0, 0))
-SACCADE = 0.035  # duracao da sacada em fracao do progresso (~2 quadros)
+GAZE_TIMELINE = ((0.66, -4, -1), (0.77, 4, 1), (0.88, 0, 0))
+SACCADE = 0.16  # duracao da sacada em segundos (4 quadros, ease-in-out)
 # Pupila: dilatada no escuro, contrai com a luz e assenta; hippus no meio.
 PUPIL_DARK, PUPIL_LIGHT, PUPIL_REST = 0.42, 0.26, 0.30
-PUPIL_CONTRACT = (0.37, 0.47)  # contracao rapida quando o olho abre de vez
-PUPIL_SETTLE = (0.47, 0.95)    # volta a 0.30 devagar
-HIPPUS = (0.012, 0.50, 0.90, 7.0)  # amplitude, janela e ciclos da oscilacao
+PUPIL_CONTRACT = (0.37, 0.50)  # contracao quando o olho abre de vez
+PUPIL_SETTLE = (0.50, 0.95)    # volta a 0.30 devagar
+HIPPUS = (0.012, 0.50, 0.90, 5.0)  # amplitude, janela e ciclos da oscilacao
 PUPIL_BUMP = 0.025  # dilata um pouco a cada sacada e relaxa
-# Modo --loop: ciclo de IDLE_CYCLE quadros, tudo funcao so do tick.
-IDLE_CYCLE = 360
-IDLE_BLINKS = (18, 97, 171, 180, 262)  # intervalos irregulares, com piscada dupla
-BLINK_PROFILE = (0.6, 0.14, 0.1, 0.3, 0.8)  # abertura por quadro (sem cilios)
-IDLE_GAZE = (  # (quadro, coluna, linha); ajustes de 1 coluna entre as sacadas
-    (22, -4, -1), (31, -3, -1), (70, 0, 0), (99, 4, 1), (128, 3, 1), (150, 0, 0),
-    (173, -2, -1), (206, 0, 0), (240, 4, -1), (264, 0, 0), (318, 1, 0), (332, 0, 0),
+PUPIL_BUMP_FALL = 0.5  # segundos para relaxar depois de subir (sobe junto da sacada)
+# Modo --loop: ciclo de IDLE_CYCLE segundos, tudo funcao so do tick.
+IDLE_CYCLE = 20.0
+IDLE_BLINKS = (1.0, 5.3, 9.4, 9.9, 14.4)  # instantes irregulares, com piscada dupla
+BLINK_TIMES = (0.14, 0.02, 0.14)  # fecha, segura e abre (piscada completa ~0,3 s)
+BLINK_DEPTH = 0.08  # abertura minima da piscada (sem cilios)
+IDLE_GAZE = (  # (segundo, coluna, linha); ajustes de 1 coluna entre as sacadas
+    (1.5, -4, -1), (2.4, -3, -1), (3.9, 0, 0), (5.6, 4, 1), (7.2, 3, 1), (8.5, 0, 0),
+    (10.4, -2, -1), (11.6, 0, 0), (13.4, 4, -1), (15.2, 0, 0), (17.6, 1, 0), (18.6, 0, 0),
 )
-IDLE_SACCADE = 2  # quadros por sacada no loop
-PUPIL_BREATH = (0.014, 160)  # amplitude e periodo (quadros) da respiracao
+PUPIL_BREATH = (0.014, 9.0)  # amplitude e periodo (segundos) da respiracao
+REC_BLINK = (1.0, 0.6)  # luz REC: periodo em segundos (1 Hz) e fracao acesa
 
 
 def _cell_width(ch: str) -> int:
@@ -182,6 +192,38 @@ class EyePose(NamedTuple):
     pupil: float  # raio da pupila em fracao do raio da iris
 
 
+def _gaze_at(timeline, now: float, duration: float):
+    """Olhar interpolado (ease-in-out) entre alvos; devolve (x, y, inicio da ultima sacada)."""
+    gx = gy = 0.0
+    previous, last = (0, 0), None
+    for start, tx, ty in timeline:
+        if now >= start:
+            k = _ease((now - start) / duration)
+            gx = previous[0] + (tx - previous[0]) * k
+            gy = previous[1] + (ty - previous[1]) * k
+            previous, last = (tx, ty), start
+    return gx, gy, last
+
+
+def _pupil_bump(since: float) -> float:
+    """Dilatacao da pupila numa sacada: sobe junto com ela e relaxa (segundos desde o inicio)."""
+    rise = _ease(since / SACCADE)
+    fall = max(0.0, 1 - max(0.0, since - SACCADE) / PUPIL_BUMP_FALL) ** 2
+    return PUPIL_BUMP * rise * fall
+
+
+def _blink_openness(since: float) -> float:
+    """Abertura durante uma piscada, `since` segundos apos o inicio (1.0 fora dela)."""
+    close, hold, reopen = BLINK_TIMES
+    if since < 0 or since >= close + hold + reopen:
+        return 1.0
+    if since < close:
+        return 1 - (1 - BLINK_DEPTH) * _ease(since / close)
+    if since < close + hold:
+        return BLINK_DEPTH
+    return BLINK_DEPTH + (1 - BLINK_DEPTH) * _ease((since - close - hold) / reopen)
+
+
 def _eye_motion(tick: int, progress: float) -> EyePose:
     """Pose do olho no quadro: abertura, direcao do olhar e tamanho da pupila."""
     openness = 0.0
@@ -190,15 +232,8 @@ def _eye_motion(tick: int, progress: float) -> EyePose:
             openness = a + (b - a) * _ease((progress - start) / (end - start))
     idle = tick - (FRAME_COUNT - 1)
     if progress < 1 or idle <= 0:
-        # Sequencia de abertura: cada sacada e rapida e termina fixa.
-        gx = gy = 0.0
-        previous, last = (0, 0), None
-        for start, tx, ty in GAZE_TIMELINE:
-            if progress >= start:
-                k = _ease((progress - start) / SACCADE)
-                gx = previous[0] + (tx - previous[0]) * k
-                gy = previous[1] + (ty - previous[1]) * k
-                previous, last = (tx, ty), start
+        # Sequencia de abertura: cada sacada e suave e termina fixa.
+        gx, gy, last = _gaze_at(GAZE_TIMELINE, progress, SACCADE / OPEN_SECONDS)
         pupil = PUPIL_DARK
         c0, c1 = PUPIL_CONTRACT
         if progress >= c0:
@@ -211,28 +246,21 @@ def _eye_motion(tick: int, progress: float) -> EyePose:
             u = (progress - h0) / (h1 - h0)
             pupil += amp * math.sin(math.pi * u) * math.sin(2 * math.pi * cycles * u)
         if last is not None:
-            pupil += PUPIL_BUMP * max(0.0, 1 - (progress - last) / 0.12) ** 2
+            pupil += _pupil_bump((progress - last) * OPEN_SECONDS)
         if progress >= 1:
             pupil, gx, gy = PUPIL_REST, 0, 0
         return EyePose(min(1.0, openness), round(gx), round(gy), round(pupil, 3))
     # Modo --loop: piscadas irregulares, olhares variados e pupila respirando.
-    phase = idle % IDLE_CYCLE
+    cycle = _ticks(IDLE_CYCLE)
+    phase = (idle % cycle) * FRAME_TIME  # segundos dentro do ciclo
     openness = 1.0
     for begin in IDLE_BLINKS:
-        if 0 <= phase - begin < len(BLINK_PROFILE):
-            openness = BLINK_PROFILE[phase - begin]
-    gx = gy = 0.0
-    previous, last = (0, 0), None
-    for start, tx, ty in IDLE_GAZE:
-        if phase >= start:
-            k = min(1.0, (phase - start + 1) / IDLE_SACCADE)
-            gx = previous[0] + (tx - previous[0]) * k
-            gy = previous[1] + (ty - previous[1]) * k
-            previous, last = (tx, ty), start
+        openness = min(openness, _blink_openness(phase - begin))
+    gx, gy, last = _gaze_at(IDLE_GAZE, phase, SACCADE)
     amp, period = PUPIL_BREATH
-    pupil = PUPIL_REST + amp * math.sin(2 * math.pi * idle / period)
+    pupil = PUPIL_REST + amp * math.sin(2 * math.pi * idle * FRAME_TIME / period)
     if last is not None:
-        pupil += PUPIL_BUMP * max(0.0, 1 - (phase - last) / 14) ** 2
+        pupil += _pupil_bump(phase - last)
     return EyePose(openness, round(gx), round(gy), round(pupil, 3))
 
 
@@ -276,9 +304,9 @@ def _iris_cells(ix: int, iy: int, rx: float, ry: float, pupil: float = 0.3,
     pupil = max(0.12, min(0.55, pupil))
     if rx < 6 and pupil > 0.3:  # iris pequena: comprime a dilatacao para sobrar fibras
         pupil = 0.3 + (pupil - 0.3) * 0.5
-    # Onda de brilho: sai da pupila rumo a borda a cada IRIS_WAVE_PERIOD ticks e
-    # descansa no fim do ciclo; no quadro final (tick 63) fica em repouso.
-    phase = (tick - (FRAME_COUNT - 1)) % IRIS_WAVE_PERIOD
+    # Onda de brilho: sai da pupila rumo a borda a cada IRIS_WAVE_PERIOD s e
+    # descansa no fim do ciclo; no quadro final (FRAME_COUNT - 1) fica em repouso.
+    phase = ((tick - (FRAME_COUNT - 1)) % _ticks(IRIS_WAVE_PERIOD)) * FRAME_TIME
     wave = -0.25 + 1.5 * phase / IRIS_WAVE_TRAVEL if phase <= IRIS_WAVE_TRAVEL else None
     ring = max(0.07, min(0.14, 0.14 - 0.5 * (pupil - 0.3)))  # anel mais fino se dilatada
     cells = {}
@@ -365,7 +393,7 @@ def _cyber_art(tick: int = 0, compact: bool = False, progress: float = 1.0) -> l
         put(x0 + 13, y0 + 1, " · SETOR 1984", MUTED)
     # REC apagado enquanto o olho esta fechado; aberto, a luz vermelha pisca.
     awake = openness > 0.9
-    lit = awake and (progress >= 1 or tick % 10 < 6)
+    lit = awake and (progress >= 1 or tick % _ticks(REC_BLINK[0]) < _ticks(REC_BLINK[0] * REC_BLINK[1]))
     put(x1 - 6, y0 + 1, "●" if lit else "○", RED if lit else TRACE)
     put(x1 - 4, y0 + 1, "REC", INK if awake else MUTED)
     # Varredura: linha fraca de pontos que desce a tela na etapa final.
@@ -434,6 +462,17 @@ TITLE_SHADOW = 30
 TITLE_SHINE = (0.58, 0.86)  # brilho atravessa o titulo quando o olho termina de abrir
 BAR_WIDTH = 27  # barra + " 100%" ocupa a mesma largura do titulo com ".net"
 BAR_GRADIENT = (30, 30, 36, 37, 43, 44, 50, 51, 87, 123, 159, 195)  # teal -> gelo
+BAR_RAMP = BAR_GRADIENT + (231,)  # mesma rampa ate o branco (o reflexo sobe nela)
+BAR_TRACK = 237  # trilho apagado
+BAR_MARK_OFF = 240  # marca de etapa ainda nao cumprida
+BAR_DONE = 86  # tom uniforme da barra cheia (igual ao status final)
+BAR_HEAD_PULSE = (159, 195, 231, 195)  # cores da cabeca ao longo do pulso
+BAR_HEAD_HZ = 0.8  # pulsos da cabeca por segundo
+BAR_EDGE = (238, 240, 242, 244, 30, 36, 43)  # 1/8..7/8 da celula da ponta: acende aos poucos
+BAR_SHINE_SPEED = 7.0  # celulas por segundo do reflexo
+BAR_SHINE_REACH = 3.0  # raio do reflexo em celulas
+BAR_SHINE_LIFT = 3  # degraus da rampa no pico do reflexo
+BAR_MARK_FLASH = 0.7  # segundos de flash na marca recem-cumprida
 STAGES = (
     (0.30, "LIGANDO A TELETELA"),
     (0.60, "ABRINDO O OLHO"),
@@ -451,27 +490,57 @@ KEY_GAP = f" {CABINET}│{RESET} "  # divisoria entre os botoes do painel
 
 
 def _progress_bar(progress: float, tick: int, width: int = BAR_WIDTH) -> str:
-    """Barra com meia celula de resolucao, degrade, cabeca brilhante e reflexo."""
+    """Barra com 1/8 de celula de resolucao, marcas de etapa, cabeca pulsante e reflexo."""
     width = min(BAR_WIDTH, width)  # encolhe em vez de cortar a porcentagem
-    percent = f"{round(progress * 100):3d}%"
+    done = progress >= 1
+    # Nunca mostra 100% antes da barra cheia.
+    percent = f"{100 if done else min(99, int(progress * 100)):3d}%"
     if width < 1:
         return f"{INK}{percent}{RESET}"
+    eighths = width * 8 if done else int(progress * width * 8)
+    full, frac = divmod(eighths, 8)
+    # Marcas no fim de cada etapa (menos a ultima, que e o fim da barra).
+    marks = {}
+    if width >= 9:
+        for end, _ in STAGES[:-1]:
+            marks[max(0, min(width - 2, round(end * width) - 1))] = end
     if not USE_COLOR:
-        full = round(progress * width)
-        return f"{'━' * full}{'·' * (width - full)} {percent}"
-    full, half = divmod(round(progress * width * 2), 2)
-    done = progress >= 1
-    shine = -9 if done else (tick * 2) % (width + 12) - 6
+        cells = ["━" if i < full else ("╸" if i == full and frac >= 4 else "·")
+                 for i in range(width)]
+        for i, end in marks.items():
+            cells[i] = "┿" if progress >= end else "┼"
+        return "".join(cells) + f" {percent}"
+    secs = tick * FRAME_TIME  # tudo em segundos reais, independente do ritmo dos quadros
+    head = full - 1 if frac == 0 else full  # celula da ponta (parcial ou ultima cheia)
+    pulse = BAR_HEAD_PULSE[int(secs * BAR_HEAD_HZ * len(BAR_HEAD_PULSE)) % len(BAR_HEAD_PULSE)]
+    shine = -99.0 if done else (secs * BAR_SHINE_SPEED) % (width + 4 * BAR_SHINE_REACH) - 2 * BAR_SHINE_REACH
     parts = []
-    for i in range(full):
-        color = BAR_GRADIENT[i * len(BAR_GRADIENT) // width]
-        if not done and (abs(i - shine) < 2 or (i == full - 1 and not half)):
-            color = 231
-        parts.append(f"{fg(color)}━")
-    if half:
-        parts.append(f"{WHITE}╸")
-    parts.append(f"{fg(237)}{'━' * (width - full - half)}")  # trilho apagado
-    return "".join(parts) + f"{RESET} {BOLD + ICE if done else INK}{percent}{RESET}"
+    for i in range(width):
+        if i in marks:
+            end = marks[i]
+            if done:
+                color = BAR_DONE
+            elif progress >= end:  # etapa cumprida: flash e assenta no gelo
+                age = (progress - end) * (FRAME_COUNT - 1) * FRAME_TIME
+                color = 231 if age < BAR_MARK_FLASH else 159
+            else:
+                color = BAR_MARK_OFF
+            parts.append(f"{fg(color)}┿")
+        elif i < full:
+            if done:
+                color = BAR_DONE
+            else:
+                base = i * len(BAR_GRADIENT) // width
+                lift = max(0.0, 1 - abs(i - shine) / BAR_SHINE_REACH) * BAR_SHINE_LIFT
+                color = BAR_RAMP[min(len(BAR_RAMP) - 1, base + round(lift))]
+                if i == head:
+                    color = pulse
+            parts.append(f"{fg(color)}━")
+        elif i == full and frac:
+            parts.append(f"{fg(pulse if frac == 7 else BAR_EDGE[frac - 1])}{'╸' if frac >= 4 else '╴'}")
+        else:
+            parts.append(f"{fg(BAR_TRACK)}━")  # trilho apagado
+    return "".join(parts) + f"{RESET} {BOLD + ACCENT if done else INK}{percent}{RESET}"
 
 
 def _title(progress: float, room: int) -> list[str]:
@@ -521,7 +590,7 @@ def _info_column(client=None, tick=0, progress=1.0, preview=False, room=99) -> l
         lamp, stage, step, color = f"{ACCENT}●", "VIGILÂNCIA ATIVA", 4, BOLD + ACCENT
     else:
         step = next(i for i, (end, _) in enumerate(STAGES) if progress < end) + 1
-        lamp = f"{TEAL}{'◐◓◑◒'[(tick // 2) % 4]}"
+        lamp = f"{TEAL}{'◐◓◑◒'[int(tick * FRAME_TIME * 8) % 4]}"  # ~8 Hz em tempo real
         stage, color = STAGES[step - 1][1], INK
     status = _spread(f"{lamp} {RESET}{color}{stage}{RESET}", f"{MUTED}{step}/4{RESET}", measure)
 
