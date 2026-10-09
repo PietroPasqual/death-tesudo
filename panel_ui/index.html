@@ -13,43 +13,13 @@
 </head>
 <body>
   <section id="desktopIntro" class="desktop-intro" role="dialog" aria-modal="true" aria-label="Iniciando a Central 1984.net" hidden>
-    <div class="intro-ambient" aria-hidden="true"></div>
     <div class="desktop-intro-frame">
-      <div class="intro-topline"><span class="intro-signal" aria-hidden="true"></span><span>CENTRAL DO DISCORD</span></div>
-      <div class="intro-eye-stage" aria-hidden="true">
-        <svg id="desktopIntroEye" class="intro-eye" viewBox="0 0 560 260" focusable="false">
-          <defs>
-            <radialGradient id="introIrisGradient"><stop offset="0" stop-color="#091b1b"/><stop offset=".5" stop-color="#1c7569"/><stop offset=".85" stop-color="#37e6c1"/><stop offset="1" stop-color="#103b36"/></radialGradient>
-            <radialGradient id="introHaloGradient"><stop stop-color="#38e5c0" stop-opacity=".16"/><stop offset="1" stop-color="#38e5c0" stop-opacity="0"/></radialGradient>
-            <linearGradient id="introLidGradient"><stop stop-color="#258d7e"/><stop offset=".5" stop-color="#a7ffe8"/><stop offset="1" stop-color="#258d7e"/></linearGradient>
-            <clipPath id="introEyeClip"><path id="introEyeMask" d="M100 130H460Z"/></clipPath>
-          </defs>
-          <ellipse cx="280" cy="130" rx="245" ry="125" fill="url(#introHaloGradient)"/>
-          <g class="intro-orbit"><circle cx="280" cy="130" r="104"/><circle cx="280" cy="130" r="115" stroke-dasharray="1 12"/></g>
-          <path class="intro-guides" d="M50 112V94H68 M492 94H510V112 M50 148V166H68 M492 166H510V148 M75 130H90 M470 130H485"/>
-          <g clip-path="url(#introEyeClip)">
-            <rect x="90" y="30" width="380" height="200" fill="#071716"/>
-            <g id="introIris">
-              <circle cx="280" cy="130" r="65" fill="url(#introIrisGradient)"/>
-              <circle class="intro-iris-rim" cx="280" cy="130" r="66"/>
-              <g id="introIrisFibers" class="intro-iris-fibers"></g>
-              <circle id="introPupil" cx="280" cy="130" r="27" fill="#061313"/>
-              <circle class="intro-pupil-ring" cx="280" cy="130" r="32"/>
-              <ellipse cx="263" cy="108" rx="7" ry="4" fill="#d7fff2" opacity=".8"/>
-              <circle cx="294" cy="148" r="2.5" fill="#9dffe4" opacity=".55"/>
-            </g>
-          </g>
-          <path id="introEyeOutline" class="intro-eye-outline" d="M100 130H460Z"/>
-          <path class="intro-eye-crease" d="M112 98Q280 -12 448 98 M146 176Q280 246 414 176"/>
-        </svg>
-      </div>
-      <h1 id="desktopIntroTitle" class="intro-wordmark" aria-label="1984.net"><span aria-hidden="true">1</span><span aria-hidden="true">9</span><span aria-hidden="true">8</span><span aria-hidden="true">4</span><span class="intro-domain" aria-hidden="true">.net</span></h1>
-      <p class="intro-tagline">Seu espaço. Sob seu controle.</p>
-      <div class="intro-loading">
-        <div class="intro-loading-label"><p id="desktopIntroStatus" role="status">Preparando sua central…</p><span id="desktopIntroPercent" aria-hidden="true">00</span></div>
-        <progress id="desktopIntroProgress" max="100" value="0" aria-label="Progresso da abertura"></progress>
-      </div>
-      <button id="desktopIntroSkip" class="intro-skip" type="button">Pular abertura <kbd>Esc</kbd></button>
+      <span class="eyebrow">1984.NET · CENTRAL DO DISCORD</span>
+      <pre id="desktopIntroEye" class="desktop-intro-eye" aria-hidden="true"></pre>
+      <pre id="desktopIntroTitle" class="desktop-intro-title" aria-hidden="true"></pre>
+      <p id="desktopIntroStatus" role="status">Preparando sua central…</p>
+      <progress id="desktopIntroProgress" max="100" value="0" aria-label="Progresso da abertura"></progress>
+      <button id="desktopIntroSkip" class="text-button" type="button">Pular abertura</button>
     </div>
   </section>
   <a class="skip-link" href="#mainContent">Pular para o conteúdo</a>

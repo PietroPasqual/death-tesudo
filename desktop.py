@@ -20,15 +20,16 @@ from dashboard import CONTROLLER, create_app
 
 @lru_cache(maxsize=1)
 def intro_frames():
-    """Reuse the original eye choreography as poses for smooth vector rendering."""
+    """Reuse the original eye and title animation without terminal escape codes."""
     frames = []
     for tick in range(terminal.FRAME_COUNT):
         progress = tick / (terminal.FRAME_COUNT - 1)
         frames.append({
-            "pose": terminal._eye_motion(tick, progress)._asdict(),
+            "eye": terminal.ANSI_RE.sub("", "\n".join(terminal._cyber_art(tick, progress=progress))),
+            "title": terminal.ANSI_RE.sub("", "\n".join(terminal._title(progress, 46, tick))),
             "progress": round(progress * 100),
         })
-    return {"frames": frames, "duration_ms": 4800}
+    return {"frames": frames, "frame_ms": round(terminal.FRAME_TIME * 1000)}
 
 
 async def intro(request):
