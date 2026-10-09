@@ -5,8 +5,10 @@ from collections import deque
 from datetime import datetime, timezone
 import hmac
 import json
+import os
 from pathlib import Path
 import secrets
+import sys
 import webbrowser
 from urllib.parse import urlsplit
 
@@ -353,6 +355,20 @@ def create_app(*, demo=False, controller=None):
     return app
 
 
+def open_browser(url):
+    """Ask the desktop to open the authenticated URL without stopping the server."""
+    if sys.platform == "win32":
+        try:
+            os.startfile(url)
+            return True
+        except OSError:
+            pass
+    try:
+        return bool(webbrowser.open(url, new=2, autoraise=True))
+    except (OSError, webbrowser.Error):
+        return False
+
+
 async def serve(args):
     app = create_app(demo=args.demo)
     runner = web.AppRunner(app, access_log=None, shutdown_timeout=5)
@@ -367,7 +383,9 @@ async def serve(args):
         print(f"Abra este link privado no navegador: {url}", flush=True)
         print("Use Ctrl+C para encerrar o painel e desconectar o bot.", flush=True)
         if not args.no_browser:
-            await asyncio.to_thread(webbrowser.open, url)
+            if not await asyncio.to_thread(open_browser, url):
+                print("Não foi possível abrir o navegador automaticamente. "
+                      "O painel continua funcionando: copie o link acima para o navegador.", flush=True)
         await asyncio.Event().wait()
     finally:
         await runner.cleanup()
