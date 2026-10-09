@@ -6,9 +6,11 @@ from functools import lru_cache
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import threading
 import time
+import traceback
 
 from aiohttp import web
 
@@ -63,7 +65,7 @@ class DesktopServer:
         try:
             asyncio.run(self._serve())
         except Exception as exc:
-            self.error = type(exc).__name__
+            self.error = exc
             if not self._ready.done():
                 self._ready.set_exception(exc)
         finally:
@@ -109,8 +111,31 @@ def show_error(message):
         print(message, file=sys.stderr)
 
 
+def diagnostic_text(exc):
+    """Keep loader exception chains, without session links or bot credentials."""
+    detail = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+    token = os.environ.get("DISCORD_TOKEN")
+    if token:
+        detail = detail.replace(token, "[token removido]")
+    detail = re.sub(r"([#?&]session=)[^\s&]+", r"\1[removido]", detail)
+    detail = re.sub(r"\b(?:mfa\.[\w-]{20,}|[\w-]{20,}\.[\w-]{6}\.[\w-]{20,})\b", "[token removido]", detail)
+    return detail
+
+
+def save_diagnostic(detail):
+    local = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") if sys.platform == "win32" else Path.home() / ".local" / "state"
+    path = local / "1984.net" / "desktop-error.log"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(detail, encoding="utf-8")
+        return path
+    except OSError:
+        return None
+
+
 def run_client(args, webview):
-    server = DesktopServer(demo=args.demo or args.smoke_test,
+    demo = args.demo or (args.smoke_test and args.smoke_mode == "demo")
+    server = DesktopServer(demo=demo,
                            animate=not args.no_animation and not args.smoke_test and not os.environ.get("NO_ANIMATION"),
                            port=args.port)
     report = {"ok": False}
@@ -133,9 +158,10 @@ def run_client(args, webview):
                     if not window.events.loaded.wait(20):
                         raise RuntimeError("A janela não carregou.")
                     while time.monotonic() < deadline:
-                        rendered = window.evaluate_js("Boolean(typeof app !== 'undefined' && app.authenticated && app.state?.status === 'ready' && document.querySelectorAll('.message-row').length > 0)")
+                        ready = "app.state?.status === 'ready' && document.querySelectorAll('.message-row').length > 0" if demo else "app.state?.status === 'disconnected' && !document.querySelector('#setupView').hidden"
+                        rendered = window.evaluate_js(f"Boolean(typeof app !== 'undefined' && app.authenticated && {ready})")
                         if rendered:
-                            report.update(ok=True, mode="demo", renderer=str(webview.renderer))
+                            report.update(ok=True, mode="demo" if demo else "setup", renderer=str(webview.renderer))
                             break
                         if closed.wait(0.1):
                             break
@@ -143,6 +169,7 @@ def run_client(args, webview):
                         report["error"] = "A interface não ficou pronta no tempo esperado."
                 except Exception as exc:
                     report["error"] = type(exc).__name__
+                    report["detail"] = diagnostic_text(exc)
                 finally:
                     window.destroy()
             else:
@@ -154,7 +181,7 @@ def run_client(args, webview):
         webview.start(supervise, gui="edgechromium" if sys.platform == "win32" else None,
                       debug=False, private_mode=True)
         if server.error:
-            raise RuntimeError("O serviço local do painel foi interrompido.")
+            raise RuntimeError("O serviço local do painel foi interrompido.") from server.error
         return 0 if not args.smoke_test or report["ok"] else 1
     finally:
         closed.set()
@@ -169,6 +196,7 @@ def main(argv=None):
     parser.add_argument("--no-animation", action="store_true", help="Abrir sem animação")
     parser.add_argument("--port", type=int, default=0, help="Porta local; 0 escolhe uma porta livre")
     parser.add_argument("--smoke-test", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--smoke-mode", choices=("demo", "setup"), default="demo", help=argparse.SUPPRESS)
     parser.add_argument("--smoke-report", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
@@ -184,13 +212,14 @@ def main(argv=None):
     except KeyboardInterrupt:
         return 0
     except Exception as exc:
+        detail = diagnostic_text(exc)
+        log = save_diagnostic(detail)
         if args.smoke_report:
-            Path(args.smoke_report).write_text(json.dumps({"ok": False, "error": type(exc).__name__}), encoding="utf-8")
+            Path(args.smoke_report).write_text(json.dumps({"ok": False, "error": type(exc).__name__, "detail": detail}), encoding="utf-8")
         if not args.smoke_test:
-            show_error("Não foi possível abrir o cliente desktop.\n\n"
-                       "No Windows, confira se o Microsoft Edge WebView2 Runtime está instalado:\n"
-                       "https://developer.microsoft.com/microsoft-edge/webview2/\n\n"
-                       f"Detalhe: {type(exc).__name__}")
+            summary = detail.strip().splitlines()[-1][:700]
+            show_error(f"Não foi possível abrir o cliente desktop.\n\n{summary}\n\n"
+                       + (f"Diagnóstico salvo em:\n{log}" if log else "Não foi possível salvar o diagnóstico. Copie esta mensagem."))
         return 1
 
 

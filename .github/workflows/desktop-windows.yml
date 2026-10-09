@@ -22,20 +22,27 @@ jobs:
       - run: python -m pip install -r requirements-build.txt
       - run: python -m unittest discover -s tests -p test_desktop.py -v
       - name: Build standalone client
-        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name 1984-Central --add-data "panel_ui;panel_ui" desktop.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name 1984-Central --distpath dist/1984-Central --add-data "panel_ui;panel_ui" desktop.py
       - name: Validate the actual desktop window
         shell: pwsh
         run: |
-          $report = Join-Path $env:RUNNER_TEMP 'desktop-smoke.json'
-          $client = Start-Process -FilePath 'dist/1984-Central/1984-Central.exe' -ArgumentList @('--smoke-test', '--smoke-report', "`"$report`"") -PassThru
-          if (-not $client.WaitForExit(60000)) {
-            Stop-Process -Id $client.Id -Force
-            throw 'O cliente desktop não terminou a validação em 60 segundos.'
+          # Reproduce the Internet mark applied by browsers and Windows ZIP extraction.
+          # NoNewWindow uses CreateProcess so CI does not require a shell launch dialog.
+          Get-ChildItem dist/1984-Central -File -Recurse | ForEach-Object {
+            Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
           }
-          if (Test-Path $report) { Get-Content $report }
-          if ($client.ExitCode -ne 0) { throw "O cliente encerrou com código $($client.ExitCode)." }
-          $result = Get-Content $report | ConvertFrom-Json
-          if (-not $result.ok) { throw 'A janela não carregou a conversa de demonstração.' }
+          foreach ($mode in @('setup', 'demo')) {
+            $report = Join-Path $env:RUNNER_TEMP "desktop-$mode.json"
+            $client = Start-Process -FilePath 'dist/1984-Central/1984-Central.exe' -ArgumentList @('--smoke-test', '--smoke-mode', $mode, '--smoke-report', "`"$report`"") -NoNewWindow -PassThru
+            if (-not $client.WaitForExit(60000)) {
+              Stop-Process -Id $client.Id -Force
+              throw 'O cliente desktop não terminou a validação em 60 segundos.'
+            }
+            if (Test-Path $report) { Get-Content $report }
+            if ($client.ExitCode -ne 0) { throw "O cliente encerrou com código $($client.ExitCode)." }
+            $result = Get-Content $report | ConvertFrom-Json
+            if (-not $result.ok) { throw "A janela não carregou o modo $mode." }
+          }
       - name: Include instructions
         shell: pwsh
         run: |

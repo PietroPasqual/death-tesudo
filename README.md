@@ -14,8 +14,16 @@ Para usar o executável, sem instalar Python:
 
 1. Abra a última execução concluída de [Desktop Windows](https://github.com/PietroPasqual/death-tesudo/actions/workflows/desktop-windows.yml).
 2. Baixe **1984-Central-Windows** na seção **Artifacts** (é necessário estar conectado ao GitHub).
-3. Extraia **todo o ZIP**, mantendo a pasta `_internal` ao lado de `1984-Central.exe`.
+3. Extraia o ZIP para uma pasta do seu computador.
 4. Dê dois cliques em **1984-Central.exe** e escolha **Conectar meu bot** ou **Explorar demonstração**.
+
+O executável atual inclui suas bibliotecas em um único arquivo; a pasta
+`_internal` das versões anteriores deixou de ser necessária. Esse formato
+corrige a falha `RuntimeError` no carregamento de `Python.Runtime.dll` quando
+as bibliotecas extraídas do ZIP recebem a marca de download do Windows.
+Ao atualizar, extraia o novo pacote em uma pasta separada e abra o novo executável.
+Se ainda ocorrer um erro, a mensagem mostra o detalhe e indica o diagnóstico em
+`%LOCALAPPDATA%\1984.net\desktop-error.log`.
 
 A interface usa o Microsoft Edge WebView2 integrado ao Windows. Se o aplicativo
 informar que esse componente está ausente, instale o
@@ -214,6 +222,8 @@ pode indicar o executável Python; `PANEL_CHROMIUM` pode indicar um Chromium
 instalado e `PANEL_SCREENSHOTS` uma pasta para salvar capturas dos testes.
 A CI também executa os fluxos de navegador em Chromium.
 
-O workflow **Desktop Windows** gera o executável com PyInstaller e abre a janela
-compilada com dados fictícios para conferir se a sessão e a conversa carregam.
+O workflow **Desktop Windows** gera o executável único com PyInstaller, aplica
+a marca de arquivo baixado da Internet e abre a janela compilada tanto na tela
+de conexão quanto na demonstração. Assim, confere o início da sessão e o
+carregamento da interface nas condições de um download no Windows.
 As dependências de empacotamento estão em `requirements-build.txt`.
