@@ -1,5 +1,41 @@
 'use strict';
 
+function renderIntroAscii(target, text, kind) {
+  const fragment = document.createDocumentFragment();
+  const lines = text.split('\n');
+  for (let row = 0; row < lines.length; row++) {
+    let group = '';
+    let previous = null;
+    function flush() {
+      if (!group) return;
+      if (previous) {
+        const span = document.createElement('span');
+        span.className = previous;
+        span.textContent = group;
+        fragment.append(span);
+      } else fragment.append(document.createTextNode(group));
+      group = '';
+    }
+    for (const char of lines[row]) {
+      let tone = null;
+      if (kind === 'title') {
+        if ('░▒▓'.includes(char)) tone = 'ascii-noise';
+        else if ('╔╗╚╝╠╣╦╩╬═║─│┐┌└┘'.includes(char)) tone = 'ascii-shadow';
+        else if ('.net▌'.includes(char)) tone = 'ascii-suffix';
+      } else if (row === 2 || row === lines.length - 2) {
+        tone = char === '●' ? 'ascii-rec' : 'ascii-hud';
+      } else if ('#oO0@'.includes(char)) tone = 'ascii-iris';
+      else if (char === '*') tone = 'ascii-glint';
+      else if ('[┼]'.includes(char)) tone = 'ascii-target';
+      if (tone !== previous) { flush(); previous = tone; }
+      group += char;
+    }
+    flush();
+    if (row < lines.length - 1) fragment.append(document.createTextNode('\n'));
+  }
+  target.replaceChildren(fragment);
+}
+
 window.PanelDesktopIntro = {
   prepare(animate) {
     const overlay = document.getElementById('desktopIntro');
@@ -86,8 +122,8 @@ window.PanelDesktopIntro = {
             const elapsed = Math.max(0, Math.min(1, (now - started) / duration));
             const index = Math.floor(elapsed * (data.frames.length - 1));
             if (index !== previousFrame) {
-              eye.textContent = data.frames[index].eye;
-              title.textContent = data.frames[index].title;
+              renderIntroAscii(eye, data.frames[index].eye, 'eye');
+              renderIntroAscii(title, data.frames[index].title, 'title');
               progress.value = Math.round(elapsed * 96);
               previousFrame = index;
             }

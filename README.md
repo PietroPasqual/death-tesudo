@@ -7,7 +7,8 @@ ações de moderação.
 ## Cliente próprio para Windows
 
 O **1984 Central** abre em uma janela própria, com o olho e o letreiro originais
-em ASCII. A abertura tem entrada suave, brilho discreto e transição para o
+em ASCII, com a íris em destaque, sombras no letreiro e uma varredura sutil
+de tela. A abertura tem entrada suave, brilho discreto e transição para o
 painel depois que os dados iniciais estão prontos. Ao fechar a janela, o cliente desconecta o bot e encerra o serviço
 local. A janela abre em tamanho compacto (960 × 680), e você pode minimizar,
 maximizar ou redimensionar normalmente, até o mínimo de 640 × 480.

@@ -79,6 +79,10 @@ let browser;
       assert.equal(await page.evaluate(() => document.activeElement.id), 'mainContent');
     }
     if (mode === 'complete') {
+      const frames = await (await context.request.get(new URL('/api/desktop-intro', url).href)).json();
+      const last = frames.frames[frames.frames.length - 1];
+      assert.equal(await page.locator('#desktopIntroEye').textContent(), last.eye, 'As cores devem preservar cada caractere do olho original');
+      assert.equal(await page.locator('#desktopIntroTitle').textContent(), last.title, 'As cores devem preservar cada caractere do letreiro original');
       await page.reload();
       await page.locator('.message-row').first().waitFor();
       assert.equal(await overlay.isHidden(), true, 'Recarregar não deve repetir a abertura');
