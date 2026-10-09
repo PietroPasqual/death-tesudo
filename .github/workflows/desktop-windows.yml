@@ -22,7 +22,30 @@ jobs:
       - run: python -m pip install -r requirements-build.txt
       - run: python -m unittest discover -s tests -p test_desktop.py -v
       - name: Build standalone client
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name 1984-Central --distpath dist/1984-Central --add-data "panel_ui;panel_ui" desktop.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name 1984-Central --icon panel_ui/app-icon.ico --distpath dist/1984-Central --add-data "panel_ui;panel_ui" desktop.py
+      - name: Validate executable icon
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $embedded = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path 'dist/1984-Central/1984-Central.exe').Path)
+          $expected = [System.Drawing.Icon]::new((Resolve-Path 'panel_ui/app-icon.ico').Path, $embedded.Size)
+          $actualPixels = $embedded.ToBitmap()
+          $expectedPixels = $expected.ToBitmap()
+          try {
+            for ($x = 0; $x -lt $actualPixels.Width; $x++) {
+              for ($y = 0; $y -lt $actualPixels.Height; $y++) {
+                if ($actualPixels.GetPixel($x, $y).ToArgb() -ne $expectedPixels.GetPixel($x, $y).ToArgb()) {
+                  throw 'O ícone do executável não corresponde ao ícone 1984.'
+                }
+              }
+            }
+            Write-Output 'Ícone 1984 incorporado ao executável.'
+          } finally {
+            $actualPixels.Dispose()
+            $expectedPixels.Dispose()
+            $embedded.Dispose()
+            $expected.Dispose()
+          }
       - name: Validate the actual desktop window
         shell: pwsh
         run: |

@@ -320,7 +320,8 @@ async def events(request):
 
 async def asset(request):
     name = request.match_info.get("name", "index.html")
-    if name not in {"index.html", "app.js", "desktop.js", "styles.css", "favicon.svg"}:
+    if name not in {"index.html", "app.js", "desktop.js", "styles.css", "favicon.svg",
+                    "app-icon.png", "app-icon.ico", "SpaceGrotesk.ttf", "IBMPlexMono.ttf"}:
         raise web.HTTPNotFound()
     return web.FileResponse(UI_DIR / name)
 

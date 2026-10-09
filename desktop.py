@@ -188,8 +188,9 @@ def run_client(args, webview):
                         window.destroy()
                         break
 
+        icon_path = Path(__file__).resolve().parent / "panel_ui" / ("app-icon.ico" if sys.platform == "win32" else "app-icon.png")
         webview.start(supervise, gui="edgechromium" if sys.platform == "win32" else None,
-                      debug=False, private_mode=True)
+                      debug=False, private_mode=True, icon=str(icon_path))
         if server.error:
             raise RuntimeError("O serviço local do painel foi interrompido.") from server.error
         return 0 if not args.smoke_test or report["ok"] else 1

@@ -162,8 +162,8 @@ function applyState(state) {
     app.guild = null; app.guildId = null; app.channelId = null; app.channels = []; app.roles = []; app.messages.clear();
     renderChannels(); renderHeader(); renderContext(); renderComposer();
     $('serverName').textContent = 'Escolha um servidor';
-    $('setupTitle').textContent = state.status === 'connecting' ? 'Conectando seu bot…' : 'Menos comandos. Mais controle.';
-    $('setupDescription').textContent = state.error || (state.status === 'connecting' ? 'Estamos estabelecendo a conexão com o Discord. Os servidores aparecerão assim que o bot estiver pronto.' : 'Converse, organize canais e cuide da sua comunidade em um só lugar, com o bot que você já usa.');
+    $('setupTitle').textContent = state.status === 'connecting' ? 'Conectando seu bot…' : 'Assuma o controle.';
+    $('setupDescription').textContent = state.error || (state.status === 'connecting' ? 'Estamos estabelecendo a conexão com o Discord. Os servidores aparecerão assim que o bot estiver pronto.' : 'Conversas, canais e comunidade. Tudo à vista, com o seu bot e no seu ritmo.');
   } else if (!state.guilds.length) {
     app.guild = null; app.guildId = null; app.channelId = null; app.channels = []; app.roles = []; app.messages.clear();
     renderChannels(); renderHeader(); renderContext(); renderComposer();
