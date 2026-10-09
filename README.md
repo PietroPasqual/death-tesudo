@@ -8,7 +8,8 @@ ações de moderação.
 
 O **1984 Central** abre em uma janela própria, com a animação original dentro
 do aplicativo. Ao fechar a janela, o cliente desconecta o bot e encerra o serviço
-local. Você pode minimizar, maximizar e redimensionar a janela normalmente.
+local. A janela abre em tamanho compacto (960 × 680), e você pode minimizar,
+maximizar ou redimensionar normalmente, até o mínimo de 640 × 480.
 
 Para usar o executável, sem instalar Python:
 
