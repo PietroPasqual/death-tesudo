@@ -22,10 +22,12 @@ jobs:
       - run: python -m pip install -r requirements-build.txt
       - run: python -m unittest discover -s tests -p test_desktop.py -v
       - name: Build standalone client
-        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name 1984-Central --add-data "panel_ui;panel_ui" desktop.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name 1984-Central --distpath dist/1984-Central --add-data "panel_ui;panel_ui" desktop.py
       - name: Validate the actual desktop window
         shell: pwsh
         run: |
+          # Reproduce the Internet mark applied by browsers and Windows ZIP extraction.
+          # NoNewWindow uses CreateProcess so CI does not require a shell launch dialog.
           Get-ChildItem dist/1984-Central -File -Recurse | ForEach-Object {
             Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
           }
