@@ -18,6 +18,18 @@ import desktop
 
 
 class DesktopRuntimeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_default_startup_shows_disconnected_bot_without_network_login(self):
+        server = desktop.DesktopServer()
+        url = await asyncio.to_thread(server.start)
+        self.addAsyncCleanup(asyncio.to_thread, server.stop)
+        parsed = urlsplit(url)
+        async with aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar(unsafe=True)) as client:
+            await client.post(f'http://{parsed.netloc}/api/session', json={'key': parse_qs(parsed.fragment)['session'][0]})
+            async with client.get(f'http://{parsed.netloc}/api/state') as response:
+                state = await response.json()
+                self.assertEqual(state['mode'], 'live')
+                self.assertEqual(state['status'], 'disconnected')
+
     async def test_window_session_and_authenticated_intro_use_the_existing_api(self):
         server = desktop.DesktopServer(demo=True)
         url = await asyncio.to_thread(server.start)
@@ -77,6 +89,29 @@ class DesktopRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
 
 class DesktopExecutableTests(unittest.TestCase):
+    def test_diagnostics_preserve_loader_cause_and_remove_credentials(self):
+        token = 'A' * 24 + '.' + 'B' * 6 + '.' + 'C' * 27
+        with patch.dict(os.environ, {'DISCORD_TOKEN': 'another-secret'}):
+            try:
+                try:
+                    raise OSError('Assembly blocked: 0x80131515')
+                except OSError as cause:
+                    raise RuntimeError(f'Loader failed {token} another-secret http://127.0.0.1/#session=secret-key&desktop=1') from cause
+            except RuntimeError as exc:
+                detail = desktop.diagnostic_text(exc)
+        self.assertIn('Assembly blocked: 0x80131515', detail)
+        self.assertIn('Loader failed', detail)
+        for secret in (token, 'another-secret', 'secret-key'):
+            self.assertNotIn(secret, detail)
+
+    def test_diagnostics_write_to_user_data_and_tolerate_unwritable_storage(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(sys, 'platform', 'win32'), patch.dict(os.environ, {'LOCALAPPDATA': temporary}):
+            path = desktop.save_diagnostic('Falha no carregamento da janela')
+            self.assertEqual(path, Path(temporary) / '1984.net' / 'desktop-error.log')
+            self.assertEqual(path.read_text(encoding='utf-8'), 'Falha no carregamento da janela')
+            with patch.object(Path, 'write_text', side_effect=PermissionError):
+                self.assertIsNone(desktop.save_diagnostic('Falha'))
+
     def test_import_works_without_console_streams(self):
         result = subprocess.run([sys.executable, '-c', 'import sys; sys.stdout=None; sys.stderr=None; import desktop'],
                                 cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=15)

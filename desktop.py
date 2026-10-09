@@ -65,7 +65,7 @@ class DesktopServer:
         try:
             asyncio.run(self._serve())
         except Exception as exc:
-            self.error = type(exc).__name__
+            self.error = exc
             if not self._ready.done():
                 self._ready.set_exception(exc)
         finally:
@@ -181,7 +181,7 @@ def run_client(args, webview):
         webview.start(supervise, gui="edgechromium" if sys.platform == "win32" else None,
                       debug=False, private_mode=True)
         if server.error:
-            raise RuntimeError("O serviço local do painel foi interrompido.")
+            raise RuntimeError("O serviço local do painel foi interrompido.") from server.error
         return 0 if not args.smoke_test or report["ok"] else 1
     finally:
         closed.set()

@@ -31,7 +31,7 @@ jobs:
           }
           foreach ($mode in @('setup', 'demo')) {
             $report = Join-Path $env:RUNNER_TEMP "desktop-$mode.json"
-            $client = Start-Process -FilePath 'dist/1984-Central/1984-Central.exe' -ArgumentList @('--smoke-test', '--smoke-mode', $mode, '--smoke-report', "`"$report`"") -PassThru
+            $client = Start-Process -FilePath 'dist/1984-Central/1984-Central.exe' -ArgumentList @('--smoke-test', '--smoke-mode', $mode, '--smoke-report', "`"$report`"") -NoNewWindow -PassThru
             if (-not $client.WaitForExit(60000)) {
               Stop-Process -Id $client.Id -Force
               throw 'O cliente desktop não terminou a validação em 60 segundos.'
