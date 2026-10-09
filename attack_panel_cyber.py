@@ -15,7 +15,7 @@ from pathlib import Path
 # Desative com NO_COLOR=1; force com FORCE_COLOR=1
 # ----------------------------------------------------------------------------
 
-USE_COLOR = bool(sys.stdout.isatty() or os.environ.get("FORCE_COLOR")) and not os.environ.get(
+USE_COLOR = bool(getattr(sys.stdout, "isatty", lambda: False)() or os.environ.get("FORCE_COLOR")) and not os.environ.get(
     "NO_COLOR"
 )
 if USE_COLOR and os.name == "nt":
@@ -901,6 +901,8 @@ def banner_frame(client=None, tick=0, progress=1.0, width=96, preview=False) -> 
 
 
 async def show_banner(client=None, *, preview=False, loop=False):
+    if sys.stdout is None:
+        return
     size = shutil.get_terminal_size((100, 40))
     width = max(4, size.columns - 1)
     final = banner_frame(client, FRAME_COUNT - 1, 1.0, width, preview)
@@ -970,6 +972,9 @@ DATA_DIR_NAME = ".discord_cli"  # o ponto no início esconde a pasta em Linux/ma
 
 
 def data_dir() -> Path:
+    if getattr(sys, "frozen", False) and sys.platform == "win32":
+        local = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+        return local / "1984.net" / ".discord_cli"
     return Path.cwd() / DATA_DIR_NAME
 
 
@@ -1043,7 +1048,7 @@ def save_token(token: str):
     d = data_dir()
     if _is_link(d):
         raise OSError(f"{d} é um link simbólico; recusando salvar o token por segurança")
-    d.mkdir(mode=0o700, exist_ok=True)
+    d.mkdir(mode=0o700, parents=True, exist_ok=True)
     if hasattr(os, "getuid"):  # POSIX: a pasta tem de ser do usuário atual e privada
         if os.lstat(d).st_uid != os.getuid():
             raise OSError(f"a pasta {d} pertence a outro usuário; recusando salvar o token")

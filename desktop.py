@@ -1,0 +1,198 @@
+"""Standalone desktop window for the Discord panel (Windows: WebView2)."""
+import argparse
+import asyncio
+from concurrent.futures import Future, TimeoutError as FutureTimeout
+from functools import lru_cache
+import json
+import os
+from pathlib import Path
+import sys
+import threading
+import time
+
+from aiohttp import web
+
+import attack_panel_cyber as terminal
+from dashboard import CONTROLLER, create_app
+
+
+@lru_cache(maxsize=1)
+def intro_frames():
+    """Reuse the original eye and title animation without terminal escape codes."""
+    frames = []
+    for tick in range(terminal.FRAME_COUNT):
+        progress = tick / (terminal.FRAME_COUNT - 1)
+        frames.append({
+            "eye": terminal.ANSI_RE.sub("", "\n".join(terminal._cyber_art(tick, progress=progress))),
+            "title": terminal.ANSI_RE.sub("", "\n".join(terminal._title(progress, 46, tick))),
+            "progress": round(progress * 100),
+        })
+    return {"frames": frames, "frame_ms": round(terminal.FRAME_TIME * 1000)}
+
+
+async def intro(request):
+    return web.json_response(await asyncio.to_thread(intro_frames))
+
+
+class DesktopServer:
+    """Own the asyncio server in a worker; the native UI keeps the main thread."""
+    def __init__(self, *, demo=False, animate=True, port=0):
+        self.demo = demo
+        self.animate = animate
+        self.port = port
+        self._ready = Future()
+        self._stop_requested = threading.Event()
+        self.finished = threading.Event()
+        self._loop = None
+        self._stop_event = None
+        self._thread = None
+        self.error = None
+
+    def start(self, timeout=15):
+        if self._thread is not None:
+            raise RuntimeError("O serviço desktop já foi iniciado.")
+        self._thread = threading.Thread(target=self._run, name="discord-desktop-server", daemon=True)
+        self._thread.start()
+        try:
+            return self._ready.result(timeout=timeout)
+        except FutureTimeout:
+            self.stop()
+            raise RuntimeError("O painel demorou demais para iniciar.") from None
+
+    def _run(self):
+        try:
+            asyncio.run(self._serve())
+        except Exception as exc:
+            self.error = type(exc).__name__
+            if not self._ready.done():
+                self._ready.set_exception(exc)
+        finally:
+            self.finished.set()
+
+    async def _serve(self):
+        self._loop = asyncio.get_running_loop()
+        self._stop_event = asyncio.Event()
+        app = create_app(demo=self.demo)
+        app.router.add_get("/api/desktop-intro", intro)
+        runner = web.AppRunner(app, access_log=None, shutdown_timeout=3)
+        try:
+            await runner.setup()
+            await web.TCPSite(runner, "127.0.0.1", self.port).start()
+            port = runner.addresses[0][1]
+            url = (f"http://127.0.0.1:{port}/#session={app[CONTROLLER].access_key}"
+                   f"&desktop=1&intro={int(self.animate)}")
+            self._ready.set_result(url)
+            if self._stop_requested.is_set():
+                self._stop_event.set()
+            await self._stop_event.wait()
+        finally:
+            await runner.cleanup()
+
+    def stop(self, timeout=10):
+        self._stop_requested.set()
+        if self._loop and self._stop_event:
+            try:
+                self._loop.call_soon_threadsafe(self._stop_event.set)
+            except RuntimeError:  # The loop has already finished cleanup.
+                pass
+        if self._thread and self._thread is not threading.current_thread():
+            self._thread.join(timeout)
+            if self._thread.is_alive():
+                raise RuntimeError("A conexão do bot não encerrou no tempo esperado.")
+
+
+def show_error(message):
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(0, message, "1984.net · Central do Discord", 0x10)
+    elif sys.stderr is not None:
+        print(message, file=sys.stderr)
+
+
+def run_client(args, webview):
+    server = DesktopServer(demo=args.demo or args.smoke_test,
+                           animate=not args.no_animation and not args.smoke_test and not os.environ.get("NO_ANIMATION"),
+                           port=args.port)
+    report = {"ok": False}
+    window = None
+    closed = threading.Event()
+    try:
+        url = server.start()
+        webview.settings["ALLOW_DOWNLOADS"] = False
+        webview.settings["ALLOW_FILE_URLS"] = False
+        webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+        window = webview.create_window("1984.net · Central do Discord", url, width=1440, height=920,
+                                       min_size=(800, 560), background_color="#0b0f13", text_select=True)
+        window.events.closed += closed.set
+
+        def supervise():
+            # start() runs this callback in a worker once the native loop starts.
+            if args.smoke_test:
+                try:
+                    deadline = time.monotonic() + 35
+                    if not window.events.loaded.wait(20):
+                        raise RuntimeError("A janela não carregou.")
+                    while time.monotonic() < deadline:
+                        rendered = window.evaluate_js("Boolean(typeof app !== 'undefined' && app.authenticated && app.state?.status === 'ready' && document.querySelectorAll('.message-row').length > 0)")
+                        if rendered:
+                            report.update(ok=True, mode="demo", renderer=str(webview.renderer))
+                            break
+                        if closed.wait(0.1):
+                            break
+                    if not report["ok"]:
+                        report["error"] = "A interface não ficou pronta no tempo esperado."
+                except Exception as exc:
+                    report["error"] = type(exc).__name__
+                finally:
+                    window.destroy()
+            else:
+                while not closed.wait(0.2):
+                    if server.finished.is_set():
+                        window.destroy()
+                        break
+
+        webview.start(supervise, gui="edgechromium" if sys.platform == "win32" else None,
+                      debug=False, private_mode=True)
+        if server.error:
+            raise RuntimeError("O serviço local do painel foi interrompido.")
+        return 0 if not args.smoke_test or report["ok"] else 1
+    finally:
+        closed.set()
+        server.stop()
+        if args.smoke_report:
+            Path(args.smoke_report).write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Cliente desktop do Discord · 1984.net")
+    parser.add_argument("--demo", action="store_true", help="Experimentar com dados fictícios")
+    parser.add_argument("--no-animation", action="store_true", help="Abrir sem animação")
+    parser.add_argument("--port", type=int, default=0, help="Porta local; 0 escolhe uma porta livre")
+    parser.add_argument("--smoke-test", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--smoke-report", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    if not 0 <= args.port <= 65535:
+        parser.error("a porta deve estar entre 0 e 65535")
+    try:
+        import webview
+    except ImportError:
+        if not args.smoke_test:
+            show_error("Instale o cliente desktop com:\npython -m pip install -r requirements-desktop.txt")
+        return 1
+    try:
+        return run_client(args, webview)
+    except KeyboardInterrupt:
+        return 0
+    except Exception as exc:
+        if args.smoke_report:
+            Path(args.smoke_report).write_text(json.dumps({"ok": False, "error": type(exc).__name__}), encoding="utf-8")
+        if not args.smoke_test:
+            show_error("Não foi possível abrir o cliente desktop.\n\n"
+                       "No Windows, confira se o Microsoft Edge WebView2 Runtime está instalado:\n"
+                       "https://developer.microsoft.com/microsoft-edge/webview2/\n\n"
+                       f"Detalhe: {type(exc).__name__}")
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,8 +1,37 @@
 # death-tesudo · 1984.net
 
-Painel visual e cliente de terminal para gerenciar servidores Discord com um
+Cliente desktop, painel no navegador e terminal para gerenciar servidores Discord com um
 **token de bot**. Permite acompanhar mensagens, organizar canais e executar
 ações de moderação.
+
+## Cliente próprio para Windows
+
+O **1984 Central** abre em uma janela própria, com a animação original dentro
+do aplicativo. Ao fechar a janela, o cliente desconecta o bot e encerra o serviço
+local. Você pode minimizar, maximizar e redimensionar a janela normalmente.
+
+Para usar o executável, sem instalar Python:
+
+1. Abra a última execução concluída de [Desktop Windows](https://github.com/PietroPasqual/death-tesudo/actions/workflows/desktop-windows.yml).
+2. Baixe **1984-Central-Windows** na seção **Artifacts** (é necessário estar conectado ao GitHub).
+3. Extraia **todo o ZIP**, mantendo a pasta `_internal` ao lado de `1984-Central.exe`.
+4. Dê dois cliques em **1984-Central.exe** e escolha **Conectar meu bot** ou **Explorar demonstração**.
+
+A interface usa o Microsoft Edge WebView2 integrado ao Windows. Se o aplicativo
+informar que esse componente está ausente, instale o
+[WebView2 Runtime oficial](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+Para executar o cliente a partir do código, com Python:
+
+```sh
+python -m pip install -r requirements-desktop.txt
+python desktop.py
+```
+
+No Windows, também existe **`abrir_cliente.bat`**. A opção `--demo` abre dados
+fictícios e `--no-animation` pula a introdução. Durante a animação, use
+**Pular abertura** ou **Esc**; o app também respeita a preferência do sistema
+por movimento reduzido.
 
 ## Instalação
 
@@ -145,6 +174,11 @@ Em POSIX, a pasta usa permissões `0700` e os arquivos `0600`; no Windows,
 a proteção depende das permissões da conta e do diretório. Ocultar a pasta
 não é criptografia.
 
+No executável Windows, o token fica em
+`%LOCALAPPDATA%\1984.net\.discord_cli\token`, permitindo atualizar ou mover a
+pasta do aplicativo. Para apagá-lo, use **Conexão → Esquecer token salvo**.
+As credenciais de sessão da janela são temporárias.
+
 ```sh
 python attack_panel_cyber.py --esquecer-token
 ```
@@ -179,3 +213,7 @@ Ative o ambiente Python antes de executar. Alternativamente, `PANEL_PYTHON`
 pode indicar o executável Python; `PANEL_CHROMIUM` pode indicar um Chromium
 instalado e `PANEL_SCREENSHOTS` uma pasta para salvar capturas dos testes.
 A CI também executa os fluxos de navegador em Chromium.
+
+O workflow **Desktop Windows** gera o executável com PyInstaller e abre a janela
+compilada com dados fictícios para conferir se a sessão e a conversa carregam.
+As dependências de empacotamento estão em `requirements-build.txt`.
