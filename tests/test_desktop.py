@@ -53,6 +53,9 @@ class DesktopRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(len(frames['frames']), terminal.FRAME_COUNT)
                 self.assertEqual(frames['frames'][0]['progress'], 0)
                 self.assertEqual(frames['frames'][-1]['progress'], 100)
+                self.assertEqual(frames['frames'][-1]['pose'], terminal._eye_motion(terminal.FRAME_COUNT - 1, 1)._asdict())
+                self.assertTrue(all(0 <= frame['pose']['openness'] <= 1 for frame in frames['frames']))
+                self.assertEqual(frames['duration_ms'], 4800)
                 self.assertNotIn('\x1b', json.dumps(frames, ensure_ascii=False))
             async with client.get(base + '/desktop.js') as response:
                 self.assertEqual(response.status, 200)

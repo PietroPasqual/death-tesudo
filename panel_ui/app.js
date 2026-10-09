@@ -927,6 +927,7 @@ async function initialize() {
     app.authenticated = true;
     desktopIntro?.play();
     await refreshState();
+    desktopIntro?.ready();
     startEvents();
   } catch (error) {
     desktopIntro?.close();

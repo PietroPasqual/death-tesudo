@@ -31,7 +31,7 @@ jobs:
           Get-ChildItem dist/1984-Central -File -Recurse | ForEach-Object {
             Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
           }
-          foreach ($mode in @('setup', 'demo')) {
+          foreach ($mode in @('setup', 'demo', 'intro')) {
             $report = Join-Path $env:RUNNER_TEMP "desktop-$mode.json"
             $client = Start-Process -FilePath 'dist/1984-Central/1984-Central.exe' -ArgumentList @('--smoke-test', '--smoke-mode', $mode, '--smoke-report', "`"$report`"") -NoNewWindow -PassThru
             if (-not $client.WaitForExit(60000)) {

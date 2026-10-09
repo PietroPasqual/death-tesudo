@@ -24,28 +24,61 @@ let browser;
 (async () => {
   const url = await ready;
   browser = await chromium.launch({ headless: true, ...(process.env.PANEL_CHROMIUM ? { executablePath: process.env.PANEL_CHROMIUM } : {}), args: ['--no-sandbox'] });
-  for (const mode of ['complete', 'skip', 'escape', 'reduced-motion', 'disabled', 'failed-intro']) {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 920 }, reducedMotion: mode === 'reduced-motion' ? 'reduce' : 'no-preference' });
+  for (const mode of ['complete', 'compact', 'skip', 'escape', 'reduced-motion', 'motion-change', 'disabled', 'failed-intro', 'invalid-intro', 'slow-panel', 'skip-pending', 'early-frame']) {
+    const viewport = mode === 'compact' ? { width: 624, height: 441 } : { width: 944, height: 641 };
+    const context = await browser.newContext({ viewport, reducedMotion: mode === 'reduced-motion' ? 'reduce' : 'no-preference' });
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     const scriptErrors = [];
-    page.on('pageerror', error => scriptErrors.push(error.message));
+    page.on('pageerror', error => { scriptErrors.push(error.message); console.error(error.message); });
+    if (mode === 'early-frame') await page.addInitScript(() => {
+      // A frame timestamp can precede the time the fetch callback starts playback.
+      const original = window.requestAnimationFrame;
+      window.requestAnimationFrame = callback => original.call(window, timestamp => callback(timestamp - 100));
+    });
     if (mode === 'failed-intro') await page.route('**/api/desktop-intro', route => route.fulfill({ status: 503, body: '{}' }));
+    if (mode === 'invalid-intro') await page.route('**/api/desktop-intro', route => route.fulfill({ json: { frames: [], duration_ms: 0 } }));
+    let release;
+    if (['slow-panel', 'skip-pending'].includes(mode)) {
+      const held = new Promise(resolve => { release = resolve; });
+      await page.route(mode === 'slow-panel' ? '**/api/state' : '**/api/desktop-intro', async route => {
+        const response = await route.fetch();
+        await held;
+        await route.fulfill({ response }).catch(() => {}); // Skipping aborts the pending intro request.
+      });
+    }
     await page.goto(mode === 'disabled' ? url.replace('intro=1', 'intro=0') : url);
     const overlay = page.locator('#desktopIntro');
-    if (['complete', 'skip', 'escape'].includes(mode)) {
+    if (['complete', 'compact', 'skip', 'escape', 'motion-change', 'slow-panel', 'early-frame'].includes(mode)) {
       await overlay.waitFor({ state: 'visible' });
       assert.equal(await page.locator('#appShell').evaluate(el => el.inert), true);
       await page.waitForFunction(() => document.querySelector('#desktopIntroProgress').value > 0);
+      const skipBounds = await page.locator('#desktopIntroSkip').boundingBox();
+      assert.ok(skipBounds.y >= 0 && skipBounds.y + skipBounds.height <= viewport.height, 'Pular deve caber na janela');
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'desktopIntroSkip');
       if (mode === 'skip') await page.locator('#desktopIntroSkip').click();
       if (mode === 'escape') await page.keyboard.press('Escape');
+      if (mode === 'motion-change') await page.emulateMedia({ reducedMotion: 'reduce' });
+      if (mode === 'slow-panel') {
+        await page.waitForFunction(() => document.querySelector('#desktopIntroStatus').textContent === 'Carregando o painel…');
+        assert.equal(await overlay.isVisible(), true, 'A transição deve aguardar os dados do painel');
+        assert.ok(await page.locator('#desktopIntroProgress').evaluate(el => el.value < 100));
+        release();
+      }
     }
+    if (mode === 'skip-pending') { await page.locator('#desktopIntroSkip').click(); release(); }
     await overlay.waitFor({ state: 'hidden' });
     await page.locator('.message-row').first().waitFor();
     assert.equal(await page.locator('#appShell').evaluate(el => el.inert), false);
+    assert.equal(await page.locator('#appShell').evaluate(el => getComputedStyle(el).opacity), '1');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.equal(new URL(page.url()).hash, '');
-    if (mode === 'complete') {
+    if (['complete', 'compact', 'early-frame', 'slow-panel'].includes(mode)) {
       assert.equal(await page.locator('#desktopIntroProgress').evaluate(el => el.value), 100);
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'mainContent');
+    }
+    if (mode === 'complete') {
       await page.reload();
       await page.locator('.message-row').first().waitFor();
       assert.equal(await overlay.isHidden(), true, 'Recarregar não deve repetir a abertura');
