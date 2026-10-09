@@ -8,6 +8,9 @@ ações de moderação.
 
 Requer **Python 3.10 ou mais recente**.
 
+Extraia o ZIP e abra a pasta que contém `dashboard.py` e `requirements.txt`.
+No Windows, a extração pode criar outra pasta com o mesmo nome dentro da primeira.
+
 ```sh
 python -m venv .venv
 ```
@@ -34,6 +37,12 @@ No Discord Developer Portal, habilite
 **Server Members Intent** e **Message Content Intent** na configuração do bot.
 Convide o bot ao servidor com as permissões necessárias às ações desejadas;
 a API do Discord aplica as permissões e a hierarquia de cargos.
+
+Depois da instalação, no Windows, dê dois cliques em **`abrir_painel.bat`**
+para iniciar a animação e abrir o painel no navegador padrão. O atalho usa o
+Python da pasta `.venv`, quando disponível, e funciona mesmo quando aberto de
+outra pasta. Mantenha a janela do terminal aberta enquanto usa o painel.
+Você também pode iniciá-lo no PowerShell com `.\abrir_painel.bat`.
 
 ## Painel no navegador
 
