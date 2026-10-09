@@ -50,6 +50,15 @@ class PanelHTTPTests(unittest.IsolatedAsyncioTestCase):
         response = await self.client.post("/api/session", json={"key": "wrong"})
         self.assertEqual(response.status, 401)
 
+    async def test_local_brand_assets_are_served_without_exposing_other_files(self):
+        for name, signature in (("app-icon.png", b"\x89PNG"), ("app-icon.ico", b"\x00\x00\x01\x00"),
+                                ("SpaceGrotesk.ttf", b"\x00\x01\x00\x00"), ("IBMPlexMono.ttf", b"\x00\x01\x00\x00")):
+            response = await self.client.get("/" + name)
+            self.assertEqual(response.status, 200, name)
+            self.assertTrue((await response.read()).startswith(signature), name)
+        for name in ("desktop.py", "README.md", "requirements.txt"):
+            self.assertEqual((await self.client.get("/" + name)).status, 404, name)
+
     async def test_csrf_and_cross_origin_block_mutations(self):
         initial = self.controller.backend.state()["status"]
         response = await self.client.post("/api/disconnect", json={})

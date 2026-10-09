@@ -45,6 +45,11 @@ async function screenshot(page, name) {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto(url);
   await page.locator('.message-row').first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(await page.locator('#homeButton img').evaluate(img => img.complete && img.naturalWidth > 0), true, 'O ícone local deve carregar');
+  for (const family of ['Space Grotesk', 'IBM Plex Mono']) {
+    assert.equal(await page.evaluate(name => [...document.fonts].some(font => font.family.replaceAll('"', '') === name && font.status === 'loaded'), family), true, `A fonte local ${family} deve carregar`);
+  }
   assert.equal(new URL(page.url()).hash, '', 'Link de acesso deve sair da barra de endereço');
   assert.equal(await page.locator('.server-button').count(), 3);
   await visibleText(page, '#channelName', 'geral');

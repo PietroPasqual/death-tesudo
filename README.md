@@ -10,7 +10,10 @@ O **1984 Central** abre em uma janela própria, com o olho e o letreiro originai
 em ASCII, com a íris em destaque, sombras no letreiro e uma varredura sutil
 de tela. A abertura tem entrada suave, brilho discreto e transição para o
 painel depois que os dados iniciais estão prontos. Ao fechar a janela, o cliente desconecta o bot e encerra o serviço
-local. A janela abre em tamanho compacto (960 × 680), e você pode minimizar,
+local. O painel usa a identidade visual 1984: tipografia própria, tons de verde,
+contraste nas ações e um ícone de olho no aplicativo e no executável. As fontes
+e os ícones acompanham o programa e não precisam de serviços externos.
+A janela abre em tamanho compacto (960 × 680), e você pode minimizar,
 maximizar ou redimensionar normalmente, até o mínimo de 640 × 480.
 
 Para usar o executável, sem instalar Python:
