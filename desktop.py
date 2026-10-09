@@ -146,8 +146,8 @@ def run_client(args, webview):
         webview.settings["ALLOW_DOWNLOADS"] = False
         webview.settings["ALLOW_FILE_URLS"] = False
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
-        window = webview.create_window("1984.net · Central do Discord", url, width=1440, height=920,
-                                       min_size=(800, 560), background_color="#0b0f13", text_select=True)
+        window = webview.create_window("1984.net · Central do Discord", url, width=960, height=680,
+                                       min_size=(640, 480), background_color="#0b0f13", text_select=True)
         window.events.closed += closed.set
 
         def supervise():

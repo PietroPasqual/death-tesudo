@@ -560,3 +560,10 @@ textarea { resize: vertical; }
 .desktop-intro-frame progress::-webkit-progress-value { background: #38e5c0; border-radius: 4px; }
 .desktop-intro-frame progress::-moz-progress-bar { background: #38e5c0; border-radius: 4px; }
 .desktop-intro-frame .text-button { margin: auto; }
+@media (max-height: 700px) {
+  .setup-view { align-items: safe center; }
+  .desktop-intro { padding: 12px; }
+  .desktop-intro-frame { padding: 18px; }
+  .desktop-intro-eye, .desktop-intro-title { min-height: 0; margin: 12px auto; font-size: 9px; line-height: 1.15; }
+  .desktop-intro-frame progress { margin: 12px 0; }
+}
