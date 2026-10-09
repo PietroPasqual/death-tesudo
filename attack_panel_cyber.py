@@ -72,6 +72,14 @@ import functools
 import shutil
 import unicodedata
 
+try:
+    from wcwidth import iter_graphemes, wcswidth
+except ImportError as exc:
+    raise SystemExit(
+        "Instale a dependência de renderização: "
+        "python -m pip install 'wcwidth>=0.8.2,<0.9'"
+    ) from exc
+
 ANSI_RE = re.compile(r"\033\[[0-9;]*m")
 ART_W = 41
 ART_H = 17
@@ -155,37 +163,50 @@ PUPIL_BREATH = (0.014, 9.0)  # amplitude e periodo (segundos) da respiracao
 REC_BLINK = (1.0, 0.6)  # luz REC: periodo em segundos (1 Hz) e fracao acesa
 
 
-def _cell_width(ch: str) -> int:
-    if unicodedata.combining(ch) or unicodedata.category(ch) in ("Cf", "Cc"):
-        return 0
-    return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+@functools.lru_cache(maxsize=4096)
+def _cell_width(grapheme: str) -> int:
+    """Largura de um grafema completo, inclusive sequencias de emoji."""
+    return max(0, wcswidth(grapheme))
 
 
 def vlen(text: str) -> int:
-    return sum(_cell_width(ch) for ch in ANSI_RE.sub("", text))
+    return sum(_cell_width(part) for part in iter_graphemes(ANSI_RE.sub("", text)))
 
 
 def _clean_label(value, limit=28) -> str:
     # Nomes externos nunca podem introduzir controles de terminal no banner.
-    text = "".join(ch for ch in str(value) if not unicodedata.category(ch).startswith("C"))
+    # Joiners e tags de emoji sao formadores de grafemas, nao controles de terminal.
+    text = "".join(
+        ch for ch in str(value)
+        if not unicodedata.category(ch).startswith("C")
+        or ch in ("\u200c", "\u200d") or "\U000e0020" <= ch <= "\U000e007f"
+    )
     return ANSI_RE.sub("", _fit(text, limit)).rstrip()  # sem o RESET final do _fit
 
 
 def _fit(text: str, width: int) -> str:
-    """Trunca/padroniza celulas visiveis preservando as cores ANSI."""
+    """Trunca por grafemas completos e preserva as cores ANSI."""
     width = max(0, width)
-    result, cells, i = [], 0, 0
+    cells, keep = 0, 0
+    for part in iter_graphemes(ANSI_RE.sub("", text)):
+        size = _cell_width(part)
+        if cells + size > width:
+            break
+        cells += size
+        keep += len(part)
+
+    # O corte usa o texto sem cor; isso tambem preserva grafemas com SGR no meio.
+    result, chars, i = [], 0, 0
     while i < len(text):
         match = ANSI_RE.match(text, i)
         if match:
             result.append(match.group())
             i = match.end()
             continue
-        size = _cell_width(text[i])
-        if cells + size > width:
+        if chars >= keep:
             break
         result.append(text[i])
-        cells += size
+        chars += 1
         i += 1
     return "".join(result) + RESET + " " * (width - cells)
 
@@ -901,7 +922,12 @@ async def show_banner(client=None, *, preview=False, loop=False):
         while True:
             current_size = shutil.get_terminal_size((100, 40))
             if current_size != size:
-                # Reflow do terminal pode mudar a posicao do cursor; encerra a animacao.
+                # O reflow invalida a posicao anterior. Imprime um quadro completo
+                # abaixo da animacao, sem tentar subir ate as linhas antigas.
+                width = max(4, current_size.columns - 1)
+                lines = banner_frame(client, FRAME_COUNT - 1, 1.0, width, preview)
+                sys.stdout.write("\n".join(f"\r{line}\033[K" for line in lines) + "\n")
+                sys.stdout.flush()
                 break
             progress = min(1.0, tick / (FRAME_COUNT - 1))
             lines = banner_frame(client, tick, progress, width, preview)
@@ -919,7 +945,7 @@ async def show_banner(client=None, *, preview=False, loop=False):
         sys.stdout.flush()
 
 
-# A previa usa somente a biblioteca padrao: nao importa Discord nem le tokens.
+# A previa requer wcwidth, mas nao importa Discord nem le tokens.
 if __name__ == "__main__" and "--preview" in sys.argv:
     try:
         asyncio.run(show_banner(preview=True, loop="--loop" in sys.argv))
@@ -964,24 +990,56 @@ def _hide_on_windows(path: Path):
 
 def _is_link(caminho: Path) -> bool:
     """True se for link simbólico (ou junction no Windows). Não segue o link."""
+    import stat
+
     junction = getattr(caminho, "is_junction", None)  # Python 3.12+
-    return caminho.is_symlink() or bool(junction and junction())
+    if caminho.is_symlink() or bool(junction and junction()):
+        return True
+    # Python anterior a 3.12 também precisa rejeitar junctions/reparse points.
+    if os.name == "nt":
+        try:
+            attributes = getattr(caminho.lstat(), "st_file_attributes", 0)
+        except FileNotFoundError:
+            return False
+        return bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    return False
 
 
 def load_token() -> str | None:
-    f = token_file()
-    if _is_link(data_dir()) or _is_link(f):  # nunca lê através de link simbólico
-        return None
+    import stat
+
     try:
-        fd = os.open(f, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        d, f = data_dir(), token_file()
+        if _is_link(d) or _is_link(f):
+            return None
+        directory = d.lstat()
+        if not stat.S_ISDIR(directory.st_mode):
+            raise OSError(f"{d} não é uma pasta; recusando ler o token")
+        if hasattr(os, "getuid"):
+            if directory.st_uid != os.getuid():
+                raise OSError(f"a pasta {d} pertence a outro usuário; recusando ler o token")
+            if stat.S_IMODE(directory.st_mode) != 0o700:
+                os.chmod(d, 0o700)
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        fd = os.open(f, flags)
         with os.fdopen(fd, "r", encoding="utf-8") as fh:
+            stored = os.fstat(fd)
+            if not stat.S_ISREG(stored.st_mode) or stored.st_nlink != 1:
+                raise OSError(f"{f} não é um arquivo regular exclusivo; recusando ler o token")
+            if hasattr(os, "getuid"):
+                if stored.st_uid != os.getuid():
+                    raise OSError(f"o arquivo {f} pertence a outro usuário; recusando ler o token")
+                if stat.S_IMODE(stored.st_mode) != 0o600:
+                    os.fchmod(fd, 0o600)
             token = fh.read().strip()
-    except OSError:
+    except (FileNotFoundError, UnicodeError):
         return None
     return token or None
 
 
 def save_token(token: str):
+    import tempfile
+
     d = data_dir()
     if _is_link(d):
         raise OSError(f"{d} é um link simbólico; recusando salvar o token por segurança")
@@ -989,40 +1047,51 @@ def save_token(token: str):
     if hasattr(os, "getuid"):  # POSIX: a pasta tem de ser do usuário atual e privada
         if os.lstat(d).st_uid != os.getuid():
             raise OSError(f"a pasta {d} pertence a outro usuário; recusando salvar o token")
-        try:
-            os.chmod(d, 0o700)
-        except OSError:
-            pass
+        os.chmod(d, 0o700)
     _hide_on_windows(d)
 
     # .gitignore evita que o token vá parar num repositório git por acidente
-    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    # Trocar um arquivo temporário privado preserva o token anterior em caso de
+    # falha de escrita e nunca trunca o alvo de um hardlink existente.
     for nome, conteudo in ((".gitignore", "*\n"), ("token", token)):
         f = d / nome
-        if _is_link(f):  # sem O_NOFOLLOW (Windows) esta checagem é a barreira
+        if _is_link(f):
             raise OSError(f"{f} é um link simbólico; recusando gravar por segurança")
-        fd = os.open(f, flags, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            if hasattr(os, "fchmod"):  # fchmod age no arquivo aberto, não segue link
-                try:
+        fd, temporary = tempfile.mkstemp(prefix=f".{nome}.", dir=d)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                if hasattr(os, "fchmod"):
                     os.fchmod(fd, 0o600)
-                except OSError:
-                    pass
-            fh.write(conteudo)
+                fh.write(conteudo)
+                fh.flush()
+                os.fsync(fd)
+            os.replace(temporary, f)
+        finally:
+            try:
+                os.unlink(temporary)
+            except FileNotFoundError:
+                pass
 
 
 def forget_token() -> bool:
     """Apaga o token salvo e a pasta (se ficar vazia). Retorna True se havia token."""
-    if _is_link(data_dir()):
-        return False  # não mexe em nada através de link simbólico
-    existed = os.path.lexists(token_file())  # inclui link simbólico (mesmo quebrado)
-    for name in ("token", ".gitignore"):
-        try:
-            (data_dir() / name).unlink()  # unlink remove só o link, nunca o alvo
-        except OSError:
-            pass
+    d = data_dir()
+    if _is_link(d):
+        raise OSError(f"{d} é um link simbólico; recusando apagar o token por segurança")
     try:
-        data_dir().rmdir()
+        token_file().unlink()  # remove só o link, nunca o alvo
+    except FileNotFoundError:
+        existed = False
+    else:
+        existed = True
+    # Só a limpeza auxiliar é opcional. Uma falha em remover o token deve
+    # chegar ao chamador para impedir uma confirmação falsa de sucesso.
+    try:
+        (d / ".gitignore").unlink()
+    except OSError:
+        pass
+    try:
+        d.rmdir()
     except OSError:
         pass  # pasta tem outros arquivos ou não existe
     return existed
@@ -1063,6 +1132,23 @@ class BotClient(discord.Client):
         self.ready_event = asyncio.Event()
 
     async def on_ready(self):
+        # Um novo READY recria o cache do discord.py. Preserve a seleção pelos
+        # IDs, sem continuar usando objetos do servidor/canal da conexão antiga.
+        cli = self.cli_getter()
+        if cli is not None:
+            previous_guild, previous_channel = cli.guild, cli.channel
+            cli.guild = self.get_guild(previous_guild.id) if previous_guild else None
+            cli.channel = (
+                cli.guild.get_channel_or_thread(previous_channel.id)
+                if cli.guild and previous_channel else None
+            )
+            if previous_guild is not cli.guild:
+                if cli.guild is None:
+                    cli.notify(warn("o servidor ativo não está mais disponível; selecione outro servidor"))
+                elif previous_channel is not None and cli.channel is None:
+                    cli.channels_changed(warn("o canal ativo não está mais disponível; selecione outro canal"))
+                else:
+                    cli.channels_changed(info("conexão restabelecida; dados do servidor atualizados"))
         self.ready_event.set()
 
     def _active(self, guild):
@@ -1357,18 +1443,23 @@ class CLI:
         n = 0
         for cat, chans in self.channel_groups():
             if cat:
-                lines.append(f"{MAGENTA}{BOLD}▌{safe(cat.name).upper()}{RESET}")
+                lines.append(
+                    f"{MAGENTA}{BOLD}▌{safe(cat.name).upper()}{RESET} {DIM}(id: {cat.id}){RESET}"
+                )
             else:
                 lines.append(f"{DIM}▌(sem categoria){RESET}")
             for c in chans:
                 n += 1
                 icon = CHANNEL_ICONS.get(c.type, "[?]")
                 mark = f"  {YELLOW}◄ ativo{RESET}" if self.channel and c.id == self.channel.id else ""
-                lines.append(f"  {DIM}{n:>2}.{RESET} {GREEN}{icon}{RESET} {safe(c.name)}{mark}")
+                lines.append(
+                    f"  {DIM}{n:>2}.{RESET} {GREEN}{icon}{RESET} {safe(c.name)} "
+                    f"{DIM}(id: {c.id}){RESET}{mark}"
+                )
         if n == 0:
             lines.append(f"  {DIM}(nenhum canal){RESET}")
         lines.append(
-            f"{CYAN}└─{RESET} {DIM}digite o número ou nome de um canal para entrar "
+            f"{CYAN}└─{RESET} {DIM}digite o número, nome ou id de um canal para entrar "
             f"(/ajuda para comandos){RESET}"
         )
         return "\n".join(lines)
@@ -1378,14 +1469,16 @@ class CLI:
     def find_channel(self, query: str):
         g = self.need_guild()
         q = query.strip().lstrip("#")
+        mention = re.fullmatch(r"<#(\d+)>", q)
+        if mention:
+            q = mention.group(1)
         if q.isdecimal():
             ch = g.get_channel(int(q))
             if ch:
                 return ch
-        if q.startswith("<#") and q.endswith(">") and q[2:-1].isdecimal():
-            ch = g.get_channel(int(q[2:-1]))
-            if ch:
-                return ch
+            raise ValueError(f"Canal com id {q} não encontrado.")
+        if not q:
+            raise ValueError("Informe o nome ou id do canal.")
         matches = [c for c in g.channels if c.name.lower() == q.lower()]
         if not matches:
             matches = [c for c in g.channels if q.lower() in c.name.lower()]
@@ -1393,26 +1486,42 @@ class CLI:
             raise ValueError(f"Canal '{query}' não encontrado.")
         if len(matches) > 1:
             lista = ", ".join(f"{c.name} ({c.id})" for c in matches)
-            raise ValueError(f"Vários canais encontrados: {lista}. Use o número ou o id.")
+            raise ValueError(f"Vários canais encontrados: {lista}. Use o id.")
         return matches[0]
 
     def find_category(self, query: str) -> discord.CategoryChannel:
         g = self.need_guild()
-        for c in g.categories:
-            if c.name.lower() == query.lower() or str(c.id) == query:
-                return c
-        raise ValueError(f"Categoria '{query}' não encontrada.")
+        q = query.strip()
+        if q.isdecimal():
+            category = next((c for c in g.categories if c.id == int(q)), None)
+            if category:
+                return category
+            raise ValueError(f"Categoria com id {q} não encontrada.")
+        matches = [c for c in g.categories if c.name.lower() == q.lower()]
+        if not matches:
+            raise ValueError(f"Categoria '{query}' não encontrada.")
+        if len(matches) > 1:
+            lista = ", ".join(f"{c.name} ({c.id})" for c in matches)
+            raise ValueError(f"Várias categorias encontradas: {lista}. Use o id.")
+        return matches[0]
 
     def find_member(self, query: str) -> discord.Member:
         g = self.need_guild()
         q = query.strip()
-        if q.startswith("<@") and q.endswith(">"):
-            q = q.strip("<@!&>")
+        mention = re.fullmatch(r"<@!?(\d+)>", q)
+        if mention:
+            q = mention.group(1)
+        q = q.lstrip("@")
         if q.isdecimal():
             m = g.get_member(int(q))
             if m:
                 return m
-        ql = q.lstrip("@").lower()
+            raise ValueError(
+                f"Membro com id {q} não encontrado (a intent de membros está ativada?)."
+            )
+        if not q:
+            raise ValueError("Informe o nome ou id do membro.")
+        ql = q.lower()
         exact = [
             m for m in g.members
             if ql in (m.name.lower(), m.display_name.lower(), (m.global_name or "").lower())
@@ -1427,21 +1536,29 @@ class CLI:
                 f"Membro '{query}' não encontrado (a intent de membros está ativada?)."
             )
         if len(exact) > 1:
-            lista = ", ".join(f"{m.display_name} (@{m.name})" for m in exact[:10])
-            raise ValueError(f"Vários membros encontrados: {lista}. Use o @usuario exato.")
+            lista = ", ".join(f"{m.display_name} (@{m.name}, id: {m.id})" for m in exact[:10])
+            raise ValueError(f"Vários membros encontrados: {lista}. Use o id ou @usuario exato.")
         return exact[0]
 
     def find_role(self, query: str) -> discord.Role:
         g = self.need_guild()
         q = query.strip()
+        mention = re.fullmatch(r"<@&(\d+)>", q)
+        if mention:
+            q = mention.group(1)
+        q = q.lstrip("@")
         if q.isdecimal():
             r = g.get_role(int(q))
             if r:
                 return r
-        for r in g.roles:
-            if r.name.lower() == q.lower().lstrip("@"):
-                return r
-        raise ValueError(f"Cargo '{query}' não encontrado.")
+            raise ValueError(f"Cargo com id {q} não encontrado.")
+        matches = [r for r in g.roles if r.name.lower() == q.lower()]
+        if not matches:
+            raise ValueError(f"Cargo '{query}' não encontrado.")
+        if len(matches) > 1:
+            lista = ", ".join(f"{r.name} ({r.id})" for r in matches)
+            raise ValueError(f"Vários cargos encontrados: {lista}. Use o id.")
+        return matches[0]
 
     async def confirm(self, text: str) -> bool:
         try:
@@ -1460,8 +1577,8 @@ class CLI:
     # ---------- loop principal ----------
 
     async def run(self):
-        guilds = self.client.guilds
         await show_banner(self.client)
+        guilds = self.client.guilds
         print(info(f'digite {GREEN}/ajuda{RESET} para ver os comandos\n'))
         if not guilds:
             print(warn("O bot não está em nenhum servidor. Convide-o primeiro."))
@@ -1530,23 +1647,30 @@ class CLI:
             mark = f"{GREEN}*{RESET}" if g == self.guild else " "
             print(
                 f" {mark}{DIM}{i}.{RESET} {BOLD}{safe(g.name)}{RESET} "
-                f"{DIM}- {g.member_count} membros{RESET}"
+                f"{DIM}(id: {g.id}) - {g.member_count} membros{RESET}"
             )
 
     async def cmd_servidor(self, args):
-        if not args:
+        if not args.strip():
             return await self.cmd_servidores("")
         q = args.strip()
         guilds = self.client.guilds
-        if q.isdecimal() and 1 <= int(q) <= len(guilds):
-            return self.select_guild(guilds[int(q) - 1])
-        for g in guilds:
-            if str(g.id) == q or g.name.lower() == q.lower():
-                return self.select_guild(g)
-        for g in guilds:
-            if q.lower() in g.name.lower():
-                return self.select_guild(g)
-        raise ValueError("Servidor não encontrado.")
+        if q.isdecimal():
+            guild = next((g for g in guilds if g.id == int(q)), None)
+            if guild:
+                return self.select_guild(guild)
+            if 1 <= int(q) <= len(guilds):
+                return self.select_guild(guilds[int(q) - 1])
+            raise ValueError(f"Servidor com id ou número {q} não encontrado.")
+        matches = [g for g in guilds if g.name.lower() == q.lower()]
+        if not matches:
+            matches = [g for g in guilds if q.lower() in g.name.lower()]
+        if not matches:
+            raise ValueError("Servidor não encontrado.")
+        if len(matches) > 1:
+            lista = ", ".join(f"{g.name} ({g.id})" for g in matches)
+            raise ValueError(f"Vários servidores encontrados: {lista}. Use o número ou o id.")
+        return self.select_guild(matches[0])
 
     async def cmd_info(self, args):
         g = self.need_guild()
@@ -1584,13 +1708,15 @@ class CLI:
         q = args.strip()
         if not q:
             raise ValueError("Uso: /usar <número|canal>")
-        self.need_guild()
+        g = self.need_guild()
 
         lista = self.selectable_channels()
-        if q.isdecimal() and 1 <= int(q) <= len(lista):
-            ch = lista[int(q) - 1]
-        else:
-            ch = self.find_channel(q)
+        ch = g.get_channel(int(q)) if q.isdecimal() else None
+        if ch is None:
+            if q.isdecimal() and 1 <= int(q) <= len(lista):
+                ch = lista[int(q) - 1]
+            else:
+                ch = self.find_channel(q)
 
         self.ensure_messageable(ch)
         self.channel = ch
@@ -1606,12 +1732,20 @@ class CLI:
         )
 
     async def cmd_msgem(self, args):
-        parts = args.split(maxsplit=1)
-        if len(parts) < 2:
+        # Interpreta as aspas só no canal; o corpo da mensagem permanece literal.
+        lexer = shlex.shlex(args, posix=True)
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        try:
+            target = next(lexer, None)
+        except ValueError as e:
+            raise ValueError(f"Erro nas aspas: {e}") from None
+        message = args[lexer.instream.tell():].lstrip()
+        if not target or not message:
             raise ValueError("Uso: /msgem <canal> <texto>")
-        ch = self.find_channel(parts[0])
+        ch = self.find_channel(target)
         self.ensure_messageable(ch)
-        await ch.send(parts[1])
+        await ch.send(message)
         print(ok(f"enviada em #{safe(ch.name)}"))
 
     async def cmd_responder(self, args):
@@ -1714,14 +1848,20 @@ class CLI:
                    if not q or q in m.name.lower() or q in m.display_name.lower()]
         for m in sorted(members, key=lambda m: m.display_name.lower())[:100]:
             tag = f" {YELLOW}[bot]{RESET}" if m.bot else ""
-            print(f"  {GREEN}{safe(m.display_name)}{RESET} {DIM}(@{safe(m.name)}){RESET}{tag}")
+            print(
+                f"  {GREEN}{safe(m.display_name)}{RESET} "
+                f"{DIM}(@{safe(m.name)}, id: {m.id}){RESET}{tag}"
+            )
         extra = " (mostrando 100)" if len(members) > 100 else ""
         print(f"{DIM}{len(members)} membro(s){extra}{RESET}")
 
     async def cmd_cargos(self, args):
         g = self.need_guild()
         for r in reversed(g.roles):
-            print(f"  {MAGENTA}{safe(r.name)}{RESET} {DIM}({len(r.members)} membros){RESET}")
+            print(
+                f"  {MAGENTA}{safe(r.name)}{RESET} "
+                f"{DIM}(id: {r.id}; {len(r.members)} membros){RESET}"
+            )
 
     async def cmd_kick(self, args):
         a = self.split(args)
@@ -1740,16 +1880,14 @@ class CLI:
         if not a:
             raise ValueError("Uso: /ban <membro|id> [motivo]")
         reason = " ".join(a[1:]) or None
-        try:
+        if a[0].isdecimal():
+            target = g.get_member(int(a[0])) or discord.Object(id=int(a[0]))
+        else:
             target = self.find_member(a[0])
-        except ValueError:
-            if not a[0].isdecimal():
-                raise
-            target = discord.Object(id=int(a[0]))
         nome = safe(getattr(target, "display_name", f"usuário {target.id}"))
-        if not await self.confirm(f"Banir {nome}?"):
+        if not await self.confirm(f"Banir {nome} (id: {target.id}), preservando as mensagens?"):
             return print(warn("Cancelado."))
-        await g.ban(target, reason=reason)
+        await g.ban(target, reason=reason, delete_message_seconds=0)
         print(ok("membro banido"))
 
     async def cmd_unban(self, args):
@@ -1819,7 +1957,11 @@ def prepare_session() -> tuple[str, bool, bool] | None:
     positional = [a for a in sys.argv[1:] if not a.startswith("--")]
 
     if "--esquecer-token" in flags:
-        if forget_token():
+        try:
+            removed = forget_token()
+        except OSError as e:
+            sys.exit(f"Erro: não foi possível remover o token salvo: {safe(e)}")
+        if removed:
             print(ok("token salvo removido"))
         else:
             print(warn("não há token salvo nesta pasta"))
@@ -1834,8 +1976,19 @@ def prepare_session() -> tuple[str, bool, bool] | None:
         print(warn("token passado como argumento fica no histórico do shell e visível no 'ps'; "
                    "prefira a variável DISCORD_TOKEN ou o token salvo"))
 
+    saved_token = None
+    if not token or save_pending:
+        try:
+            saved_token = load_token()
+        except OSError as e:
+            if not token:
+                sys.exit(f"Erro: não foi possível ler o token salvo: {safe(e)}")
+            print(warn(
+                f"não foi possível ler o token salvo: {safe(e)}; usando o token informado"
+            ))
+
     if not token:
-        token = load_token()
+        token = saved_token
         if token:
             from_saved = True
             print(info(f"usando token salvo em {DIM}{DATA_DIR_NAME}/token{RESET}"))
@@ -1852,7 +2005,7 @@ def prepare_session() -> tuple[str, bool, bool] | None:
     if not token:
         sys.exit("Token não informado.")
 
-    if save_pending and token != load_token():
+    if save_pending and token != saved_token:
         try:
             resp = input(
                 f"{YELLOW}[?] Salvar o token na pasta oculta {DATA_DIR_NAME}/ ?{RESET} "
@@ -1874,44 +2027,65 @@ async def main(token: str, save_pending: bool, from_saved: bool):
     cli_ref: dict[str, CLI | None] = {"cli": None}
     client = BotClient(lambda: cli_ref["cli"], intents=intents)
 
-    async with client:
-        runner = asyncio.create_task(client.start(token))
-        waiter = asyncio.create_task(client.ready_event.wait())
-        done, _ = await asyncio.wait({runner, waiter}, return_when=asyncio.FIRST_COMPLETED)
-
-        if runner in done:  # falhou antes de ficar pronto
-            waiter.cancel()
+    try:
+        async with client:
+            runner = asyncio.create_task(client.start(token))
+            waiter = asyncio.create_task(client.ready_event.wait())
+            tasks = [runner, waiter]
             try:
-                runner.result()
-            except discord.LoginFailure:
-                if from_saved:
-                    forget_token()
-                    sys.exit(
-                        "Erro: o token salvo é inválido e foi removido. "
-                        "Rode de novo para informar outro."
-                    )
-                sys.exit("Erro: Token inválido.")
-            except discord.PrivilegedIntentsRequired:
-                sys.exit(
-                    "Erro: Ative 'Server Members Intent' e 'Message Content Intent' em "
-                    "Developer Portal > seu app > Bot > Privileged Gateway Intents."
+                done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                if runner in done:
+                    runner.result()
+                    raise RuntimeError("a conexão foi encerrada antes de ficar pronta")
+
+                if save_pending:  # só salva depois que o login deu certo
+                    try:
+                        save_token(token)
+                        print(ok(f"token salvo em {DIM}{DATA_DIR_NAME}/token{RESET}"))
+                    except OSError as e:
+                        print(warn(f"não foi possível salvar o token: {safe(e)}"))
+
+                cli = CLI(client)
+                cli_ref["cli"] = cli
+                cli_runner = asyncio.create_task(cli.run())
+                tasks.append(cli_runner)
+                done, _ = await asyncio.wait(
+                    {runner, cli_runner}, return_when=asyncio.FIRST_COMPLETED
                 )
-            return
-
-        if save_pending:  # só salva depois que o login deu certo
+                if runner in done:
+                    runner.result()
+                    raise RuntimeError("a conexão com o Discord foi encerrada")
+                await cli_runner
+            finally:
+                # Inclui o waiter inicial e o CLI: não deixa tarefas pendentes
+                # nem exceções sem leitura quando qualquer parte da sessão acaba.
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+    except discord.LoginFailure:
+        if from_saved:
             try:
-                save_token(token)
-                print(ok(f"token salvo em {DIM}{DATA_DIR_NAME}/token{RESET}"))
+                removed = forget_token()
             except OSError as e:
-                print(warn(f"não foi possível salvar o token: {e}"))
-
-        cli = CLI(client)
-        cli_ref["cli"] = cli
-        try:
-            await cli.run()
-        finally:
-            await client.close()
-            runner.cancel()
+                sys.exit(
+                    "Erro: o token salvo é inválido. "
+                    f"Não foi possível remover o token salvo: {safe(e)}"
+                )
+            if removed:
+                sys.exit(
+                    "Erro: o token salvo é inválido e foi removido. "
+                    "Rode de novo para informar outro."
+                )
+            sys.exit("Erro: o token usado é inválido; não há mais token salvo nesta pasta.")
+        sys.exit("Erro: Token inválido.")
+    except discord.PrivilegedIntentsRequired:
+        sys.exit(
+            "Erro: Ative 'Server Members Intent' e 'Message Content Intent' em "
+            "Developer Portal > seu app > Bot > Privileged Gateway Intents."
+        )
+    except Exception as e:
+        sys.exit(f"Erro: a sessão foi interrompida: {safe(e)}")
     print(f"{DIM}// sessão encerrada. até mais.{RESET}")
 
 
