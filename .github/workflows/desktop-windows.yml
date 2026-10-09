@@ -26,6 +26,20 @@ jobs:
       - name: Validate the actual desktop window
         shell: pwsh
         run: |
+          # Windows Server runners may disable animations by default. Enable them
+          # in this test session so the native intro is exercised, not skipped.
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class DesktopAnimationSettings {
+            [DllImport("user32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            public static extern bool SystemParametersInfo(uint action, uint param, IntPtr value, uint flags);
+          }
+          '@
+          if (-not [DesktopAnimationSettings]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 2)) {
+            throw 'Não foi possível habilitar animações na sessão de teste.'
+          }
           # Reproduce the Internet mark applied by browsers and Windows ZIP extraction.
           # NoNewWindow uses CreateProcess so CI does not require a shell launch dialog.
           Get-ChildItem dist/1984-Central -File -Recurse | ForEach-Object {

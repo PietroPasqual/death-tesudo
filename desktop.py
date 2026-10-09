@@ -158,6 +158,8 @@ def run_client(args, webview):
                     animation_seen = False
                     if not window.events.loaded.wait(20):
                         raise RuntimeError("A janela não carregou.")
+                    if args.smoke_mode == "intro":
+                        report["reduced_motion"] = bool(window.evaluate_js("matchMedia('(prefers-reduced-motion: reduce)').matches"))
                     while time.monotonic() < deadline:
                         if args.smoke_mode == "intro":
                             animation_seen = animation_seen or bool(window.evaluate_js("!document.querySelector('#desktopIntro').hidden && document.querySelector('#desktopIntroProgress').value > 0"))

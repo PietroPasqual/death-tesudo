@@ -554,7 +554,7 @@ textarea { resize: vertical; }
 .desktop-intro-frame::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1; background: repeating-linear-gradient(transparent 0 4px, #98f5b905 4px 5px); }
 .desktop-intro-frame::after { content: ''; position: absolute; top: -100px; left: 0; right: 0; height: 100px; pointer-events: none; background: linear-gradient(transparent, #76eabc09, transparent); }
 .desktop-intro-frame > .eyebrow { color: #8aa69a; letter-spacing: 1.8px; }
-.desktop-intro-eye, .desktop-intro-title { color: #49eac6; font-family: Consolas, 'Courier New', monospace; font-size: clamp(8px, 1.4vw, 13px); line-height: 1.2; white-space: pre; margin: 24px auto; overflow: hidden; font-variant-ligatures: none; }
+.desktop-intro-eye, .desktop-intro-title { width: max-content; max-width: 100%; text-align: left; color: #49eac6; font-family: Consolas, 'Courier New', monospace; font-size: clamp(8px, 1.4vw, 13px); line-height: 1.2; white-space: pre; margin: 24px auto; overflow: hidden; font-variant-ligatures: none; }
 .desktop-intro-eye { min-height: 276px; }
 .desktop-intro-title { color: #c5f36a; min-height: 92px; }
 .desktop-intro-eye .ascii-hud { color: #80a89b; text-shadow: none; }
