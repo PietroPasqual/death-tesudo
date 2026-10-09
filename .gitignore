@@ -1,0 +1,6 @@
+.discord_cli/
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+node_modules/

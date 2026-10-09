@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0f13">
+  <title>1984.net · Central do Discord</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2338e5c0'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='sans-serif' font-size='34' font-weight='800' fill='%230b0f13'%3E84%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Pular para o conteúdo</a>
+  <div class="app-shell" id="appShell">
+    <button class="mobile-backdrop" id="mobileBackdrop" aria-label="Fechar navegação" hidden></button>
+    <div class="navigation" id="navigation">
+      <nav class="server-rail" aria-label="Servidores">
+        <button class="brand-mark" id="homeButton" aria-label="Central 1984.net" title="Central 1984.net">84<span>•</span></button>
+        <div class="rail-divider"></div>
+        <div class="server-list" id="serverList"></div>
+        <button class="rail-button rail-add" id="railConnect" title="Conexão do bot" aria-label="Conexão do bot"></button>
+        <div class="rail-spacer"></div>
+        <span class="rail-local" title="Painel executado localmente" aria-label="Painel local"></span>
+      </nav>
+      <aside class="channel-sidebar" aria-label="Canais do servidor">
+        <div class="sidebar-brand"><span>1984<span class="brand-dot">.net</span></span><span class="eyebrow">CENTRAL</span><button class="icon-button mobile-close" id="closeNavigation" aria-label="Fechar navegação"></button></div>
+        <div class="server-heading"><div><span class="eyebrow">SEU ESPAÇO</span><h2 id="serverName">Escolha um servidor</h2></div><span class="server-check" id="serverCheck" hidden></span></div>
+        <label class="search-field sidebar-search"><span data-icon="search"></span><input id="channelSearch" type="search" placeholder="Buscar canal" aria-label="Buscar canal" autocomplete="off"><kbd>/</kbd></label>
+        <div class="sidebar-section-title"><span>CANAIS DO SERVIDOR</span><button class="icon-button" id="createChannel" aria-label="Criar canal" title="Criar canal" disabled></button></div>
+        <div class="channel-list" id="channelList"><p class="sidebar-empty">Conecte seu bot para ver os canais.</p></div>
+        <div class="sidebar-note"><span data-icon="shield"></span><p>Seu bot. Seus servidores.<br><strong>Você no controle.</strong></p></div>
+        <button class="bot-profile" id="botProfile" title="Gerenciar conexão"><span class="avatar bot-avatar" id="botAvatar">84</span><span class="bot-profile-copy"><strong id="botName">Seu bot</strong><span id="botStatus">Aguardando conexão</span></span><span class="profile-settings" data-icon="settings"></span></button>
+      </aside>
+    </div>
+    <main class="workspace" id="mainContent" tabindex="-1">
+      <header class="workspace-header">
+        <button class="icon-button mobile-menu" id="openNavigation" aria-label="Abrir servidores e canais" aria-expanded="false"></button>
+        <div class="channel-heading"><span class="channel-heading-icon" id="headingIcon"></span><div><div class="heading-title"><h1 id="channelName">Central do Discord</h1><span class="channel-kind" id="channelKind" hidden></span></div><p id="channelTopic">Uma visão clara de tudo que acontece.</p></div></div>
+        <div class="header-actions"><span class="demo-badge" id="demoBadge" hidden>DEMONSTRAÇÃO</span><span class="connection-badge" id="connectionBadge"><span></span><span id="connectionLabel">Iniciando</span></span><button class="icon-button" id="channelSettings" aria-label="Configurações do canal" title="Configurações do canal" disabled></button><button class="button button-small button-outline" id="connectionButton" aria-label="Conexão do bot" title="Conexão do bot"><span data-icon="plug"></span><span class="connection-button-label">Conexão</span></button></div>
+      </header>
+      <div class="notice-bar" id="noticeBar" role="status" hidden></div>
+      <div class="workspace-body">
+        <div class="main-column">
+          <div class="view-tabs" id="viewTabs" role="tablist" aria-label="Visualização" hidden>
+            <button class="view-tab active" id="chatTab" role="tab" aria-selected="true" aria-controls="chatView" data-tab="chat"><span data-icon="message"></span>Conversa<span class="tab-dot"></span></button>
+            <button class="view-tab" id="membersTab" role="tab" aria-selected="false" aria-controls="membersView" data-tab="members"><span data-icon="users"></span>Membros<span class="tab-count" id="memberTabCount">0</span></button>
+            <button class="view-tab" id="activityTab" role="tab" aria-selected="false" aria-controls="activityView" data-tab="activity"><span data-icon="activity"></span>Atividade</button>
+            <span class="tabs-spacer"></span><span class="live-label"><i></i>EM TEMPO REAL</span>
+          </div>
+          <section class="setup-view" id="setupView" aria-labelledby="setupTitle">
+            <div class="setup-grid-decoration" aria-hidden="true"></div>
+            <div class="setup-card"><span class="setup-symbol" data-icon="command"></span><span class="eyebrow">BEM-VINDO À SUA CENTRAL</span><h2 id="setupTitle">Menos comandos.<br>Mais controle.</h2><p id="setupDescription">Converse, organize canais e cuide da sua comunidade em um só lugar, com o bot que você já usa.</p><div class="setup-actions"><button class="button button-primary" id="setupConnect"><span data-icon="plug"></span>Conectar meu bot</button><button class="button button-outline" id="setupDemo">Explorar demonstração<span data-icon="arrow-right"></span></button></div><div class="setup-features"><span><span data-icon="message"></span>Conversas ao vivo</span><span><span data-icon="shield"></span>Moderação com clareza</span><span><span data-icon="layers"></span>Canais organizados</span></div><p class="setup-footnote"><span data-icon="lock"></span>Executado no seu computador. O token fica no servidor local.</p></div>
+          </section>
+          <section class="chat-view" id="chatView" role="tabpanel" aria-labelledby="chatTab" hidden>
+            <div class="chat-toolbar"><span id="messageScope">MENSAGENS DO CANAL</span><div><button class="text-button" id="copyChannelId" title="Copiar ID do canal"><span data-icon="copy"></span>Copiar ID</button><button class="text-button" id="purgeMessages" disabled><span data-icon="sweep"></span>Limpar mensagens</button></div></div>
+            <div class="message-scroll" id="messageScroll" tabindex="0" aria-label="Mensagens do canal"><button class="button button-small button-outline history-button" id="loadHistory" hidden>Carregar anteriores</button><div class="channel-welcome" id="channelWelcome"></div><div class="message-list" id="messageList" role="log" aria-live="polite" aria-relevant="additions text"></div><div class="chat-placeholder" id="chatPlaceholder" hidden></div></div>
+            <div class="composer-area"><div class="reply-bar" id="replyBar" hidden><span data-icon="reply"></span><span id="replyLabel"></span><button class="icon-button" id="cancelReply" aria-label="Cancelar resposta"></button></div><form class="composer" id="messageForm"><label class="sr-only" for="messageInput">Mensagem</label><textarea id="messageInput" placeholder="Escreva uma mensagem…" rows="1" maxlength="2000" disabled></textarea><button class="send-button" id="sendMessage" type="submit" title="Enviar mensagem" aria-label="Enviar mensagem" disabled></button></form><div class="composer-footer"><span id="composerHint"><kbd>Enter</kbd> para enviar · <kbd>Shift + Enter</kbd> para nova linha</span><span id="messageCounter">0 / 2.000</span></div></div>
+          </section>
+          <section class="members-view" id="membersView" role="tabpanel" aria-labelledby="membersTab" hidden><div class="section-heading"><div><span class="eyebrow">SUA COMUNIDADE</span><h2>Membros do servidor</h2><p>Encontre pessoas e gerencie o acesso ao seu espaço.</p></div><button class="button button-small button-outline" id="unbanMember"><span data-icon="unlock"></span>Remover banimento</button></div><label class="search-field member-search"><span data-icon="search"></span><input id="memberSearch" type="search" placeholder="Buscar por nome ou ID do membro" aria-label="Buscar membro" autocomplete="off"></label><p class="results-count" id="memberResults"></p><div class="member-table"><div class="member-table-heading"><span>MEMBRO</span><span>CARGOS</span><span>ENTROU EM</span><span></span></div><div id="memberList"></div></div><div class="empty-state" id="memberEmpty" hidden></div></section>
+          <section class="activity-view" id="activityView" role="tabpanel" aria-labelledby="activityTab" hidden><div class="section-heading"><div><span class="eyebrow">TUDO À VISTA</span><h2>Atividade do painel</h2><p>Ações realizadas nesta sessão, em todos os servidores.</p></div><button class="icon-button" id="refreshActivity" aria-label="Atualizar atividade" title="Atualizar atividade"></button></div><div class="activity-list" id="activityList"></div></section>
+        </div>
+        <aside class="context-sidebar" id="contextSidebar" aria-label="Resumo do servidor" hidden><div class="context-topline"><span class="eyebrow">VISÃO DO SERVIDOR</span><span data-icon="chart"></span></div><div class="context-server"><span class="server-avatar" id="contextAvatar"></span><h2 id="contextServerName"></h2><span class="context-subtitle">Seu espaço, conectado.</span></div><div class="server-stats"><div><strong id="statMembers">0</strong><span>Membros</span></div><div><strong id="statChannels">0</strong><span>Canais</span></div><div><strong id="statRoles">0</strong><span>Cargos</span></div></div><div class="context-section"><h3>NESTE CANAL</h3><div class="detail-row"><span>Tipo</span><strong id="detailType">—</strong></div><div class="detail-row"><span>Modo lento</span><strong id="detailSlowmode">Desativado</strong></div><div class="detail-row"><span>Envio pelo bot</span><span class="permission-pill" id="detailSend">—</span></div></div><div class="context-section"><h3>AÇÕES RÁPIDAS</h3><button class="quick-action" id="quickMembers"><span class="quick-icon" data-icon="users"></span><span><strong>Gerenciar membros</strong><small>Permissões e moderação</small></span><span data-icon="chevron-right"></span></button><button class="quick-action" id="quickChannel"><span class="quick-icon" data-icon="plus"></span><span><strong>Criar um canal</strong><small>Organize a conversa</small></span><span data-icon="chevron-right"></span></button></div><div class="context-tip"><span data-icon="sparkles"></span><div><strong>Mais contexto. Menos esforço.</strong><p>Selecione um membro para moderar ou um canal para ajustar suas configurações.</p></div></div><div class="context-footer"><span class="connection-dot"></span><span id="latencyLabel">Bot conectado</span><span>LOCAL</span></div></aside>
+      </div>
+    </main>
+  </div>
+  <dialog class="panel-dialog connection-dialog" id="connectionDialog" aria-labelledby="connectionTitle"><div class="dialog-heading"><div><span class="eyebrow">CONEXÃO SEGURA</span><h2 id="connectionTitle">Seu bot, na central</h2></div><button class="icon-button" id="closeConnection" aria-label="Fechar conexão"></button></div><p class="dialog-description" id="connectionDescription">Use o token de um bot do Discord para acessar os servidores em que ele participa.</p><div class="dialog-status" id="dialogConnectionStatus" hidden></div><form id="connectForm"><label class="form-field"><span>Token do bot</span><input type="password" id="botToken" name="token" placeholder="Cole o token do seu bot" autocomplete="off" spellcheck="false"><small>O token não é armazenado no navegador.</small></label><label class="checkbox-field" id="savedTokenOption" hidden><input type="checkbox" id="useSavedToken"><span>Usar token já salvo neste computador</span></label><label class="checkbox-field"><input type="checkbox" id="saveToken"><span>Salvar token neste computador</span></label><p class="form-error" id="connectionError" role="alert" hidden></p><div class="dialog-actions"><button class="button button-primary" type="submit" id="connectSubmit"><span data-icon="plug"></span>Conectar bot</button><button class="button button-outline" type="button" id="dialogDemo">Usar demonstração</button></div></form><div class="connection-options"><button class="text-button danger-text" id="disconnectBot">Desconectar bot</button><button class="text-button" id="forgetToken" hidden>Esquecer token salvo</button></div><p class="dialog-footnote"><span data-icon="shield"></span>As ações respeitam as permissões e a posição do bot no Discord. Ative o acesso ao conteúdo de mensagens e aos membros nas configurações do bot.</p></dialog>
+  <dialog class="panel-dialog action-dialog" id="actionDialog" aria-labelledby="actionTitle"><form id="actionForm"><div class="dialog-heading"><div><span class="eyebrow" id="actionEyebrow">GERENCIAR SERVIDOR</span><h2 id="actionTitle"></h2></div><button class="icon-button" type="button" id="closeAction" aria-label="Fechar"></button></div><p class="dialog-description" id="actionDescription"></p><div class="action-fields" id="actionFields"></div><p class="form-error" id="actionError" role="alert" hidden></p><div class="dialog-actions"><button class="button button-outline" type="button" id="cancelAction">Cancelar</button><button class="button button-primary" type="submit" id="actionSubmit">Salvar</button></div></form></dialog>
+  <div class="toast-stack" id="toastStack" role="status" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>
