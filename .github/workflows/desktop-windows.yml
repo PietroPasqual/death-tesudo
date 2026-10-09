@@ -1,0 +1,48 @@
+name: Desktop Windows
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: ["claude/clever-fermat-tlgtuu"]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install -r requirements-build.txt
+      - run: python -m unittest discover -s tests -p test_desktop.py -v
+      - name: Build standalone client
+        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name 1984-Central --add-data "panel_ui;panel_ui" desktop.py
+      - name: Validate the actual desktop window
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'desktop-smoke.json'
+          $client = Start-Process -FilePath 'dist/1984-Central/1984-Central.exe' -ArgumentList @('--smoke-test', '--smoke-report', "`"$report`"") -PassThru
+          if (-not $client.WaitForExit(60000)) {
+            Stop-Process -Id $client.Id -Force
+            throw 'O cliente desktop não terminou a validação em 60 segundos.'
+          }
+          if (Test-Path $report) { Get-Content $report }
+          if ($client.ExitCode -ne 0) { throw "O cliente encerrou com código $($client.ExitCode)." }
+          $result = Get-Content $report | ConvertFrom-Json
+          if (-not $result.ok) { throw 'A janela não carregou a conversa de demonstração.' }
+      - name: Include instructions
+        shell: pwsh
+        run: |
+          Copy-Item README.md dist/1984-Central/LEIA-ME.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 1984-Central-Windows
+          path: dist/1984-Central/
+          retention-days: 90
+          if-no-files-found: error

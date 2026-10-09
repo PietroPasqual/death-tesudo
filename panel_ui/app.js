@@ -911,8 +911,13 @@ async function initialize() {
     }
   });
   window.addEventListener('beforeunload', () => app.stream?.close());
+  let desktopIntro = null;
   try {
     const fragment = new URLSearchParams(location.hash.slice(1));
+    if (fragment.get('desktop') === '1') {
+      document.body.classList.add('desktop-client');
+      desktopIntro = window.PanelDesktopIntro.prepare(fragment.get('intro') !== '0');
+    }
     const key = fragment.get('session');
     if (key) {
       history.replaceState(null, '', location.pathname + location.search);
@@ -920,9 +925,11 @@ async function initialize() {
       app.csrf = session.csrf;
     } else { app.csrf = (await api('/session')).csrf; }
     app.authenticated = true;
+    desktopIntro?.play();
     await refreshState();
     startEvents();
   } catch (error) {
+    desktopIntro?.close();
     $('connectionLabel').textContent = 'Acesso necessário';
     $('setupTitle').textContent = 'Abra sua central pelo link local';
     $('setupDescription').textContent = `Use o endereço completo exibido ao iniciar o painel no seu computador. ${error.message}`;

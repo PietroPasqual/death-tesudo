@@ -8,9 +8,20 @@
   <title>1984.net · Central do Discord</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2338e5c0'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='sans-serif' font-size='34' font-weight='800' fill='%230b0f13'%3E84%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
+  <script src="/desktop.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
+  <section id="desktopIntro" class="desktop-intro" role="dialog" aria-modal="true" aria-label="Iniciando a Central 1984.net" hidden>
+    <div class="desktop-intro-frame">
+      <span class="eyebrow">1984.NET · CENTRAL DO DISCORD</span>
+      <pre id="desktopIntroEye" class="desktop-intro-eye" aria-hidden="true"></pre>
+      <pre id="desktopIntroTitle" class="desktop-intro-title" aria-hidden="true"></pre>
+      <p id="desktopIntroStatus" role="status">Preparando sua central…</p>
+      <progress id="desktopIntroProgress" max="100" value="0" aria-label="Progresso da abertura"></progress>
+      <button id="desktopIntroSkip" class="text-button" type="button">Pular abertura</button>
+    </div>
+  </section>
   <a class="skip-link" href="#mainContent">Pular para o conteúdo</a>
   <div class="app-shell" id="appShell">
     <button class="mobile-backdrop" id="mobileBackdrop" aria-label="Fechar navegação" hidden></button>
