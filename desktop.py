@@ -134,9 +134,9 @@ def save_diagnostic(detail):
 
 
 def run_client(args, webview):
-    demo = args.demo or (args.smoke_test and args.smoke_mode == "demo")
+    demo = args.demo or (args.smoke_test and args.smoke_mode in {"demo", "intro"})
     server = DesktopServer(demo=demo,
-                           animate=not args.no_animation and not args.smoke_test and not os.environ.get("NO_ANIMATION"),
+                           animate=not args.no_animation and (not args.smoke_test or args.smoke_mode == "intro") and not os.environ.get("NO_ANIMATION"),
                            port=args.port)
     report = {"ok": False}
     window = None
@@ -155,13 +155,23 @@ def run_client(args, webview):
             if args.smoke_test:
                 try:
                     deadline = time.monotonic() + 35
+                    animation_seen = False
                     if not window.events.loaded.wait(20):
                         raise RuntimeError("A janela não carregou.")
+                    if args.smoke_mode == "intro":
+                        report["reduced_motion"] = bool(window.evaluate_js("matchMedia('(prefers-reduced-motion: reduce)').matches"))
                     while time.monotonic() < deadline:
+                        if args.smoke_mode == "intro":
+                            animation_seen = animation_seen or bool(window.evaluate_js("!document.querySelector('#desktopIntro').hidden && document.querySelector('#desktopIntroProgress').value > 0"))
                         ready = "app.state?.status === 'ready' && document.querySelectorAll('.message-row').length > 0" if demo else "app.state?.status === 'disconnected' && !document.querySelector('#setupView').hidden"
+                        if args.smoke_mode == "intro":
+                            ready += " && document.querySelector('#desktopIntro').hidden && !document.querySelector('#appShell').inert"
                         rendered = window.evaluate_js(f"Boolean(typeof app !== 'undefined' && app.authenticated && {ready})")
                         if rendered:
-                            report.update(ok=True, mode="demo" if demo else "setup", renderer=str(webview.renderer))
+                            report.update(ok=args.smoke_mode != "intro" or animation_seen,
+                                          mode=args.smoke_mode, renderer=str(webview.renderer))
+                            if args.smoke_mode == "intro":
+                                report["animation_seen"] = animation_seen
                             break
                         if closed.wait(0.1):
                             break
@@ -196,7 +206,7 @@ def main(argv=None):
     parser.add_argument("--no-animation", action="store_true", help="Abrir sem animação")
     parser.add_argument("--port", type=int, default=0, help="Porta local; 0 escolhe uma porta livre")
     parser.add_argument("--smoke-test", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--smoke-mode", choices=("demo", "setup"), default="demo", help=argparse.SUPPRESS)
+    parser.add_argument("--smoke-mode", choices=("demo", "setup", "intro"), default="demo", help=argparse.SUPPRESS)
     parser.add_argument("--smoke-report", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:

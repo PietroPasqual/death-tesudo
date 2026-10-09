@@ -6,8 +6,10 @@ ações de moderação.
 
 ## Cliente próprio para Windows
 
-O **1984 Central** abre em uma janela própria, com a animação original dentro
-do aplicativo. Ao fechar a janela, o cliente desconecta o bot e encerra o serviço
+O **1984 Central** abre em uma janela própria, com o olho e o letreiro originais
+em ASCII, com a íris em destaque, sombras no letreiro e uma varredura sutil
+de tela. A abertura tem entrada suave, brilho discreto e transição para o
+painel depois que os dados iniciais estão prontos. Ao fechar a janela, o cliente desconecta o bot e encerra o serviço
 local. A janela abre em tamanho compacto (960 × 680), e você pode minimizar,
 maximizar ou redimensionar normalmente, até o mínimo de 640 × 480.
 
@@ -224,7 +226,7 @@ instalado e `PANEL_SCREENSHOTS` uma pasta para salvar capturas dos testes.
 A CI também executa os fluxos de navegador em Chromium.
 
 O workflow **Desktop Windows** gera o executável único com PyInstaller, aplica
-a marca de arquivo baixado da Internet e abre a janela compilada tanto na tela
-de conexão quanto na demonstração. Assim, confere o início da sessão e o
+a marca de arquivo baixado da Internet e abre a janela compilada na tela
+de conexão, na demonstração e com a animação completa. Assim, confere o início da sessão e o
 carregamento da interface nas condições de um download no Windows.
 As dependências de empacotamento estão em `requirements-build.txt`.
