@@ -319,6 +319,7 @@ A primeira fase aplicou a paleta. Esta dá forma ao objeto: o hub é um arquivo 
 - **Pasta entreabre** com o cursor ou o foco e fecha ao clicar. É o único movimento decorativo.
 - **Ícones da interface próprios** (`src/components/ui/icons.tsx`): grade de 24, contorno reto de 2 px e uma única peça cheia. Sem biblioteca de ícones; os símbolos das marcas continuam vindo do `simple-icons`.
 - **Ambientes** são um seletor (só um vale por vez); **sub-rotas** são links (na interface, “atalhos”). Antes os dois tinham o mesmo desenho.
+- **Adicionar no celular**: botão no rodapé, sem entrar na edição. O formulário sobe de baixo com endereço, nome e grupo; o resto fica em “Mais opções”. Dá para colar o link ou digitar o nome de um app conhecido.
 - **Rodapé único**: estado dos dados e Dock, no lugar de duas barras sobrepostas ao conteúdo.
 - **Edição**: renomear, rotina e excluir ficam no menu ⋯ do grupo e do workspace. Excluir workspace confirma na própria barra (RN-04).
 - IBM Plex Sans Condensed nas etiquetas, guias, títulos e números. Plex Mono continua só nos endereços.

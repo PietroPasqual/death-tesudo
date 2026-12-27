@@ -72,7 +72,7 @@
   .panel { background: var(--s2); border: 1px solid var(--line); border-radius: calc(var(--radius) * .6); }
   .muted { color: var(--muted); }
   .tap { min-height: 36px; }
-  .touch-only, .narrow-only { display: none; }
+  .touch-only, .narrow-only, .add-app { display: none; }
   @media (pointer: coarse) { .touch-only { display: inline; } .fine-only { display: none; } }
 
   .wallpaper, .wallpaper > div { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center; }
@@ -205,6 +205,14 @@
   .tile-tool:hover { background: var(--s3); color: var(--text); }
 
   .editor { display: grid; gap: 14px; padding: 4px 20px 0; }
+  .address { display: flex; align-items: flex-end; gap: 8px; }
+  .named { display: flex; align-items: flex-end; gap: 12px; }
+  .address .label, .named .label { flex: 1; min-width: 0; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+  .more summary { display: flex; align-items: center; min-height: 36px; width: fit-content; padding-right: 8px; color: var(--muted); font-size: .875rem; cursor: pointer; }
+  .more summary::before { content: ''; width: 7px; height: 7px; margin: 0 12px 0 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate var(--fast) var(--ease); }
+  .more[open] summary::before { rotate: 45deg; }
+  .more-fields { display: grid; gap: 14px; padding-top: 6px; }
   .form-end { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; margin: 0 -20px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--s1); }
   .editor > .panel:last-child { margin-bottom: 14px; }
   .icon, .folder { flex-shrink: 0; }
@@ -253,6 +261,7 @@
   /* Diálogos */
   dialog.modal { margin: auto; width: min(560px, calc(100vw - 24px)); max-height: min(85dvh, 800px); padding: 0; background: var(--s1); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; scroll-padding: 64px 0 72px; animation: pop var(--swap) var(--ease); }
   dialog.drawer { margin: 0 0 0 auto; width: min(440px, 100vw); max-width: none; max-height: 100dvh; height: 100dvh; border-width: 0 0 0 1px; border-radius: 0; animation-name: slide; animation-duration: var(--slide); }
+  @keyframes sheet { from { translate: 0 100%; } }
   @keyframes slide { from { translate: 100% 0; } }
   @keyframes pop { from { translate: 0 -10px; scale: .98; opacity: 0; } }
   @keyframes appear { from { opacity: 0; } }
@@ -346,12 +355,23 @@
     .card, .card[data-size='2x2'] { grid-column: auto; grid-row: auto; min-height: 120px; }
     .welcome .count { display: none; }
     .welcome input { margin-left: auto; }
-    .base { grid-template-columns: minmax(0, 1fr) auto; }
+    .add-app { display: inline-flex; grid-row: 1; grid-column: 3; }
+    .base:has(.dock) .add-app { width: 44px; padding: 0; & span { display: none; } }
+    .page:has([data-editing='true']) ~ .base .add-app { display: none; }
+    .front-title { flex-basis: 110px; }
+    [data-editing='true'] .count { display: none; }
+    .more summary { min-height: 44px; }
+    /* Perto do polegar e acima do teclado. */
+    dialog.sheet { margin: auto 0 0; width: 100vw; max-width: none; max-height: 92dvh; border-width: 1px 0 0; border-radius: var(--radius) var(--radius) 0 0; animation-name: sheet; animation-duration: var(--slide); }
+    .sheet .form-end { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    .sheet .form-end .btn { flex: 1; }
+    .base { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
     .dock { grid-row: 1; grid-column: 1; max-width: 100%; margin-left: -8px; }
     .plate { grid-column: 2; margin: 0 -8px 0 0; }
-    .base:has(.dock) .plate { max-width: 44vw; }
+    .base:has(.dock) .plate { max-width: 35vw; }
     .base:has(.dock) .plate-saved { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .base:not(:has(.dock)) { grid-template-columns: minmax(0, 1fr); }
+    .base:not(:has(.dock)) { grid-template-columns: minmax(0, 1fr) auto; }
+    .base:not(:has(.dock)) .add-app { grid-column: 2; }
     .base:not(:has(.dock)) .plate { grid-column: 1; }
     .toasts { left: 12px; right: 12px; }
     .toast { justify-content: space-between; }
@@ -376,8 +396,11 @@
 ::view-transition-old(gavetas) { animation: board-out var(--fast) var(--leave) both; }
 ::view-transition-new(gavetas) { animation: board-in var(--slide) var(--ease) 60ms both; }
 ::view-transition-old(tela):only-child { animation: dialog-out var(--fast) var(--leave) both; }
+@media (max-width: 640px) { [data-move] dialog.sheet { view-transition-name: tela-baixo; } }
+::view-transition-old(tela-baixo):only-child { animation: sheet-out 200ms var(--leave) both; }
 ::view-transition-old(tela-lateral):only-child { animation: drawer-out 200ms var(--leave) both; }
 @keyframes board-out { to { translate: calc(var(--dir) * -24px) 0; opacity: 0; } }
 @keyframes board-in { from { translate: calc(var(--dir) * 40px) 0; opacity: 0; } }
 @keyframes dialog-out { to { translate: 0 -8px; scale: .98; opacity: 0; } }
+@keyframes sheet-out { to { translate: 0 100%; } }
 @keyframes drawer-out { to { translate: 100% 0; } }

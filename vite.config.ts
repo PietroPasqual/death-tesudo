@@ -32,7 +32,8 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['share.png'], navigateFallback: 'index.html' },
+      // Sem skipWaiting a versão nova espera fechar todas as abas do Hub, o que no celular quase nunca acontece.
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['share.png'], navigateFallback: 'index.html' },
     }),
   ],
   build: { target: 'es2022', modulePreload: { polyfill: false } },

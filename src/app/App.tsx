@@ -1,4 +1,4 @@
-import { EditIcon, SearchIcon, SettingsIcon, ToolsIcon } from '../components/ui/icons';
+import { EditIcon, PlusIcon, SearchIcon, SettingsIcon, ToolsIcon } from '../components/ui/icons';
 import { lazy, Suspense, useEffect } from 'react';
 import { ContextMenu, ToastStack } from '../components/ui';
 import { Boundary } from '../components/ui/Boundary';
@@ -13,9 +13,10 @@ import { effectiveTheme } from '../lib/model';
 import { tabColor } from '../lib/ops';
 import { setDialog, toast, toggleEditing, useHub } from '../state/store';
 import { Clock } from './Clock';
-import { Onboarding } from './Onboarding';
 import { useShortcuts } from './shortcuts';
 
+// Só aparece uma vez na vida do hub: fica fora da carga de todo dia.
+const Onboarding = lazy(() => import('./Onboarding'));
 const Palette = lazy(() => import('../features/command-palette/Palette'));
 const ItemEditor = lazy(() => import('../features/grid/ItemEditor'));
 const SettingsDialog = lazy(() => import('./SettingsDialog'));
@@ -62,7 +63,7 @@ export function App() {
     );
   }
   if (!ready) return null;
-  if (!snapshot || !workspace || !theme) return (<><Onboarding /><ToastStack /></>);
+  if (!snapshot || !workspace || !theme) return (<><Boundary onError={loadFailed}><Suspense><Onboarding /></Suspense></Boundary><ToastStack /></>);
 
   return (
     <>
@@ -91,6 +92,7 @@ export function App() {
       <footer className="base">
         <Plate />
         <Dock iconStyle={theme.iconStyle} />
+        <button className="btn btn-primary add-app" aria-label="Novo app" onClick={() => setDialog({ type: 'item' })}><PlusIcon size={20} /> <span>App</span></button>
       </footer>
       <Dialogs />
       <ContextMenu />
