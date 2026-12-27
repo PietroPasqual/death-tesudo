@@ -1,4 +1,4 @@
-/** Arrastar e soltar: carregado só no modo de edição (mantém o bundle inicial pequeno). */
+/** Arrastar e soltar: carregado depois da primeira tela (mantém o bundle inicial pequeno). */
 import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';

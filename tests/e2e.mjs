@@ -333,6 +333,7 @@ try {
     const at = await notice.boundingBox();
     must(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.toasts'), [at.x + 3, at.y + 3]), 'aviso escondido');
     await p.keyboard.press('Escape');
+    await settled(p);
     await p.getByRole('button', { name: 'Menu de MDN' }).focus();
     await p.keyboard.press('Enter');
     await p.keyboard.press('Escape');
@@ -407,7 +408,7 @@ try {
     await p.getByLabel('Nome do workspace').fill('Casa');
     await p.keyboard.press('Enter');
     await guide('Casa');
-    must(await p.evaluate(() => document.activeElement.textContent === 'Casa'), 'foco perdido ao criar workspace');
+    await p.waitForFunction(() => document.activeElement.textContent === 'Casa', null, { timeout: 2000 });
     await p.keyboard.press('Home');
     await settled(p);
     must(!(await p.getByRole('tab', { name: 'Casa' }).getAttribute('aria-selected')).includes('true'), 'Home não trocou a guia');
@@ -436,17 +437,18 @@ try {
 
   await step('clique no meio da troca de tela não se perde; movimento reduzido troca na hora', async () => {
     const [c, p] = await second();
+    // Uma ida e volta garante que o módulo de arraste já carregou.
+    await p.keyboard.press('e');
+    await p.locator('.tile[aria-roledescription]').first().waitFor();
+    await p.keyboard.press('Escape');
+    await p.locator('[data-editing="false"]').waitFor();
+    await settled(p);
     const box = await p.getByRole('button', { name: 'Widgets' }).boundingBox();
-    await p.evaluate(() => { dispatchEvent(new KeyboardEvent('keydown', { key: 'e' })); });
-    // Congela a animação no meio, para o clique cair nela em qualquer máquina.
-    await p.evaluate(() => new Promise((done) => {
-      const freeze = () => {
-        const moving = document.getAnimations().filter((a) => a.effect.pseudoElement?.startsWith('::view-transition'));
-        moving.forEach((a) => a.pause());
-        if (moving.length) done(); else requestAnimationFrame(freeze);
-      };
-      freeze();
-    }));
+    // Animação esticada, para o clique cair no meio dela em qualquer máquina.
+    await p.addStyleTag({ content: '::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 3s !important; }' });
+    await p.keyboard.press('e');
+    await p.locator('[data-editing="true"]').waitFor();
+    must(await p.evaluate(() => !!document.documentElement.dataset.move), 'a troca de tela não animou');
     await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await p.locator('dialog[open]').waitFor({ timeout: 2000 });
     await c.close();

@@ -12,6 +12,8 @@ import { Tile } from './Tile';
 const patchGroup = (id: string, changes: Partial<Group>) => apply((s) => ({ ...s, groups: ops.patch(s.groups, id, changes) }));
 
 type Dnd = typeof import('./dnd');
+// Fica pronto antes da edição: chegar no meio recriaria os apps e cancelaria a animação de entrada.
+let cached: Dnd | null = null;
 
 function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyle: IconStyle; first: boolean; last: boolean; dnd: Dnd | null }) {
   const snapshot = useHub((s) => s.snapshot!);
@@ -83,8 +85,14 @@ export function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyl
   const editing = useHub((s) => s.editing);
   const [adding, setAdding] = useState(false);
   const groups = ops.groupsOf(snapshot, workspaceId);
-  const [loaded, setLoaded] = useState<Dnd | null>(null);
-  useEffect(() => { if (editing && !loaded) void import('./dnd').then(setLoaded, () => toast('Não foi possível carregar o arraste. Recarregue a página.')); }, [editing, loaded]);
+  const [loaded, setLoaded] = useState(cached);
+  useEffect(() => {
+    if (loaded) return;
+    void import('./dnd').then(
+      (m) => setLoaded((cached = m)),
+      () => { if (editing) toast('Não foi possível carregar o arraste. Recarregue a página.'); },
+    );
+  }, [editing, loaded]);
   const dnd = editing ? loaded : null;
   const content = (
     <div data-editing={editing} className={`drawers ${view}`}>

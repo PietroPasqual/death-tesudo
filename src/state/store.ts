@@ -121,8 +121,10 @@ export function setDialog(dialog: Dialog): void {
     closing = false;
     useHub.setState({ dialog, menu: null });
   };
-  if (dialog || !useHub.getState().dialog) commit();
-  else void move('dialog', commit);
+  if (dialog || !useHub.getState().dialog) return commit();
+  // A tela que sai solta o teclado; ao terminar, o foco volta para quem a abriu.
+  (document.activeElement as HTMLElement | null)?.blur();
+  void move('dialog', commit);
 }
 
 export function setWorkspace(workspaceId: string): void {
