@@ -10,6 +10,7 @@ import { Wallpaper } from '../features/theming/Wallpaper';
 import { applyTheme } from '../features/theming/apply';
 import { WorkspaceTabs, WorkspaceTools } from '../features/workspaces/WorkspaceBar';
 import { effectiveTheme } from '../lib/model';
+import { tabColor } from '../lib/ops';
 import { setDialog, toast, toggleEditing, useHub } from '../state/store';
 import { Clock } from './Clock';
 import { Onboarding } from './Onboarding';
@@ -71,7 +72,7 @@ export function App() {
         <header className="top">
           <Clock />
           <button className="search" aria-label="Buscar" onClick={() => setDialog({ type: 'palette' })} aria-keyshortcuts="Control+K">
-            <SearchIcon size={18} /> <span className="search-hint">Buscar apps, notas e na web</span> <kbd>{MOD} K</kbd>
+            <SearchIcon size={18} /> <span className="search-hint wide-only">Buscar apps, notas e na web</span><span className="search-hint narrow-only">Buscar apps e notas</span> <kbd>{MOD} K</kbd>
           </button>
           <div className="tools">
             <button className="btn btn-quiet btn-icon" aria-label="Widgets" title="Widgets" onClick={() => setDialog({ type: 'widgets' })}><ToolsIcon size={20} /></button>
@@ -79,7 +80,7 @@ export function App() {
             <button className="btn btn-quiet btn-icon" aria-label="Configurações" title="Configurações" onClick={() => setDialog({ type: 'settings' })}><SettingsIcon size={20} /></button>
           </div>
         </header>
-        <main className="arquivo" data-view={workspace.viewMode}>
+        <main className="arquivo" data-view={workspace.viewMode} data-tab={tabColor(workspace)}>
           <WorkspaceTabs />
           <div className="movel" id="movel" role="tabpanel" aria-label={workspace.name}>
             {editing && <WorkspaceTools key={`edicao-${workspace.id}`} />}

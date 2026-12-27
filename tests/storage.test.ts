@@ -116,6 +116,14 @@ describe('backup', () => {
     expect(report.skipped).toHaveLength(2);
   });
 
+  it('keeps the workspace color and ignores one it does not know', async () => {
+    const s = buildSnapshot(['dev', 'study']);
+    const raw = JSON.parse(await serializeSnapshot({ ...s, workspaces: s.workspaces.map((w) => ({ ...w, color: 'rosa' as const })) }, { includeAssets: false }));
+    raw.workspaces[1].color = 'neon';
+    const { snapshot, report } = parseBackup(raw);
+    expect(snapshot.workspaces.map((w) => w.color)).toEqual(['rosa', undefined]);
+    expect(report.skipped).toEqual([]);
+  });
   it('rejects a file that is not a hub backup', () => {
     expect(() => parseBackup('{"a":1}')).toThrow(/backup/);
   });

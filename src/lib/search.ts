@@ -26,7 +26,7 @@ export function buildDocs(s: HubSnapshot): Doc[] {
     const base = { itemId: i.id, clicks: i.clickCount, last: i.lastOpenedAt ?? 0 };
     const alias = aliasesFor(i.url);
     docs.push({ ...base, key: i.id, kind: 'app', label: i.title, detail: hostOf(i.url), url: i.url, terms: `${alias} ${hostOf(i.url)} ${i.tags.join(' ')} ${i.note}` });
-    for (const l of i.subLinks) docs.push({ ...base, key: `${i.id}/${l.id}`, kind: 'sub', label: `${i.title} › ${l.label}`, detail: 'sub-rota', url: l.url, terms: alias });
+    for (const l of i.subLinks) docs.push({ ...base, key: `${i.id}/${l.id}`, kind: 'sub', label: `${i.title} › ${l.label}`, detail: 'atalho', url: l.url, terms: alias });
     for (const e of i.environments) docs.push({ ...base, key: `${i.id}@${e.id}`, kind: 'env', label: `${i.title} @ ${e.label}`, detail: 'ambiente', url: e.url, terms: alias });
   }
   for (const w of s.workspaces) docs.push({ key: w.id, kind: 'workspace', label: w.name, detail: 'workspace', terms: '', workspaceId: w.id, clicks: 0, last: 0 });

@@ -34,9 +34,13 @@ export interface Settings {
   checklist: ChecklistEntry[];
   timezones: string[];
 }
+export const TAB_COLORS = ['azul', 'coral', 'musgo', 'lilas', 'rosa', 'areia'] as const;
+export type TabColor = (typeof TAB_COLORS)[number];
 export interface Workspace {
   id: string; name: string; slug: string; sortOrder: number; viewMode: ViewMode;
   themeOverride?: Partial<Theme>;
+  /** Sem cor escolhida, vale a da posição (ops.tabColor). */
+  color?: TabColor;
 }
 export interface Group {
   id: string; workspaceId: string; name: string; sortOrder: number; isCollapsed: boolean; isRoutine: boolean;
