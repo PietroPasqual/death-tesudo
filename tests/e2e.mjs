@@ -14,6 +14,7 @@ const tmp = join(tmpdir(), `hub-e2e-${process.pid}`);
 mkdirSync(tmp, { recursive: true });
 
 const browser = await chromium.launch();
+browser.on('disconnected', () => console.log('DIAG navegador desconectou'));
 const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
 const problems = [];
 const external = [];
