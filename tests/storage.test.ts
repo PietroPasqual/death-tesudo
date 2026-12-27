@@ -1,0 +1,141 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { newItem } from '../src/lib/model';
+import { buildSnapshot } from '../src/lib/templates';
+import * as ops from '../src/lib/ops';
+import { decryptText, encryptText, isEncrypted } from '../src/storage/crypto-backup';
+import { HubDB } from '../src/storage/db';
+import { IndexedDBAdapter } from '../src/storage/indexeddb';
+import { mergeSnapshots, parseBackup, serializeSnapshot } from '../src/storage/serialize';
+
+let n = 0;
+const open = (name = `t${n++}`) => new IndexedDBAdapter(new HubDB(name));
+const byId = <T extends { id: string }>(l: T[]) => [...l].sort((a, b) => a.id.localeCompare(b.id));
+
+describe('IndexedDBAdapter', () => {
+  it('returns null on first run and round-trips a snapshot', async () => {
+    const a = open();
+    expect(await a.loadSnapshot()).toBeNull();
+    const s = buildSnapshot(['dev']);
+    await a.saveSnapshot(s, null);
+    expect(byId((await a.loadSnapshot())!.items)).toEqual(byId(s.items));
+  });
+
+  it('does not wipe records written by another tab', async () => {
+    const name = 'shared';
+    const s = buildSnapshot(['dev']);
+    const a = open(name);
+    await a.saveSnapshot(s, null);
+    const b = open(name);
+    const sa = (await a.loadSnapshot())!;
+    const sb = (await b.loadSnapshot())!;
+    const [first, second] = sa.items;
+    await a.saveSnapshot({ ...sa, items: ops.patch(sa.items, first!.id, { title: 'A' }) }, sa);
+    await b.saveSnapshot({ ...sb, items: ops.patch(sb.items, second!.id, { title: 'B' }) }, sb);
+    const final = (await a.loadSnapshot())!;
+    expect(final.items.find((i) => i.id === first!.id)!.title).toBe('A');
+    expect(final.items.find((i) => i.id === second!.id)!.title).toBe('B');
+  });
+
+  it('a read the screen has not adopted yet does not delete what another tab added', async () => {
+    const name = 'stale';
+    const a = open(name);
+    await a.saveSnapshot(buildSnapshot(['dev']), null);
+    const onScreen = (await a.loadSnapshot())!;
+    const b = open(name);
+    const theirs = (await b.loadSnapshot())!;
+    const extra = newItem({ workspaceId: theirs.items[0]!.workspaceId, groupId: theirs.items[0]!.groupId, title: 'z', url: 'https://z.com/', sortOrder: 99 });
+    await b.saveSnapshot({ ...theirs, items: [...theirs.items, extra] }, theirs);
+    await a.loadSnapshot();
+    await a.saveSnapshot({ ...onScreen, items: ops.patch(onScreen.items, onScreen.items[0]!.id, { title: 'x' }) }, onScreen);
+    expect((await a.loadSnapshot())!.items.some((i) => i.id === extra.id)).toBe(true);
+  });
+
+  it('a stale tab only writes the settings fields it changed', async () => {
+    const name = 'settings';
+    const a = open(name);
+    await a.saveSnapshot(buildSnapshot(['dev']), null);
+    const b = open(name);
+    const sa = (await a.loadSnapshot())!;
+    const sb = (await b.loadSnapshot())!;
+    await b.saveSnapshot({ ...sb, settings: { ...sb.settings, checklist: [{ id: '1', text: 'dois', done: false }] } }, sb);
+    await a.saveSnapshot({ ...sa, settings: { ...sa.settings, lastChangeAt: 123 } }, sa);
+    const final = (await a.loadSnapshot())!.settings;
+    expect(final.checklist).toHaveLength(1);
+    expect(final.lastChangeAt).toBe(123);
+  });
+
+  it('an export does not make the next save delete what another tab added', async () => {
+    const name = 'export-race';
+    const s = buildSnapshot(['dev']);
+    const a = open(name);
+    await a.saveSnapshot(s, null);
+    const mine = (await a.loadSnapshot())!;
+    const b = open(name);
+    const theirs = (await b.loadSnapshot())!;
+    const extra = newItem({ workspaceId: theirs.workspaces[0]!.id, groupId: theirs.groups[0]!.id, title: 'novo', url: 'https://n.com/' });
+    await b.saveSnapshot({ ...theirs, items: [...theirs.items, extra] }, theirs);
+    await a.exportJSON({ includeAssets: false });
+    await a.saveSnapshot({ ...mine, items: ops.patch(mine.items, mine.items[0]!.id, { title: 'x' }) }, mine);
+    expect((await a.loadSnapshot())!.items.some((i) => i.id === extra.id)).toBe(true);
+  });
+
+  it('persists deletions', async () => {
+    const a = open();
+    await a.saveSnapshot(buildSnapshot(['dev']), null);
+    const s = (await a.loadSnapshot())!;
+    const removal = ops.removeGroup(s, s.groups[0]!.id)!;
+    await a.saveSnapshot(removal.snapshot, s);
+    expect((await a.loadSnapshot())!.groups).toHaveLength(s.groups.length - 1);
+  });
+});
+
+describe('backup', () => {
+  it('exports with schemaVersion and restores everything, including blobs', async () => {
+    const s = buildSnapshot(['dev', 'study']);
+    s.assets.push({ id: 'a1', kind: 'icon', blob: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }) });
+    s.items[0]!.iconAssetId = 'a1';
+    s.assets.push({ id: 'sobra', kind: 'icon', blob: new Blob(['x'], { type: 'image/png' }) });
+    const json = await serializeSnapshot(s, { includeAssets: true });
+    expect(JSON.parse(json).assets).toHaveLength(1);
+    expect(JSON.parse(json).schemaVersion).toBe(3);
+    const { snapshot, report } = parseBackup(json);
+    expect(report.skipped).toEqual([]);
+    expect(snapshot.items).toEqual(s.items);
+    expect(snapshot.settings).toEqual(s.settings);
+    expect(new Uint8Array(await snapshot.assets[0]!.blob.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
+  it('drops orphan and unsafe tiles instead of failing', async () => {
+    const s = buildSnapshot([]);
+    const ws = s.workspaces[0]!.id;
+    s.items.push(newItem({ workspaceId: ws, groupId: 'nope', title: 'órfão', url: 'https://a.com/' }));
+    s.items.push(newItem({ workspaceId: ws, groupId: s.groups[0]!.id, title: 'mau', url: 'javascript:alert(1)' }));
+    const { snapshot, report } = parseBackup(await serializeSnapshot(s, { includeAssets: false }));
+    expect(snapshot.items).toHaveLength(0);
+    expect(report.skipped).toHaveLength(2);
+  });
+
+  it('rejects a file that is not a hub backup', () => {
+    expect(() => parseBackup('{"a":1}')).toThrow(/backup/);
+  });
+
+  it('merge adds without overwriting', () => {
+    const current = buildSnapshot(['dev']);
+    const incoming = buildSnapshot(['study']);
+    const { snapshot } = mergeSnapshots(current, incoming);
+    expect(snapshot.workspaces).toHaveLength(2);
+    expect(snapshot.settings).toBe(current.settings);
+    expect(mergeSnapshots(snapshot, incoming).report.items).toBe(0);
+  });
+});
+
+describe('crypto backup', () => {
+  it('hides content and only opens with the right password', async () => {
+    const enc = await encryptText('{"url":"https://segredo.example"}', 'senha-certa');
+    expect(isEncrypted(enc)).toBe(true);
+    expect(enc).not.toContain('segredo');
+    await expect(decryptText(enc, 'errada')).rejects.toThrow(/Senha/);
+    expect(await decryptText(enc, 'senha-certa')).toContain('segredo.example');
+  });
+});
