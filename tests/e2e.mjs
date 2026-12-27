@@ -343,6 +343,8 @@ try {
   await step('falha ao carregar uma tela não derruba o app', async () => {
     const [c, p] = await second();
     await p.route('**/assets/Palette-*.js', (r) => r.abort());
+    await p.reload(); // com o bloqueio já ativo desde o começo da página
+    await p.locator('.tile-main').first().waitFor();
     await p.keyboard.press('Control+k');
     await p.getByText('Não foi possível carregar esta tela.').waitFor({ timeout: 5000 });
     must((await p.locator('.tile-main').count()) > 0, 'tela em branco');
@@ -435,8 +437,16 @@ try {
   await step('clique no meio da troca de tela não se perde; movimento reduzido troca na hora', async () => {
     const [c, p] = await second();
     const box = await p.getByRole('button', { name: 'Widgets' }).boundingBox();
-    await p.keyboard.press('e');
-    await p.waitForFunction(() => document.documentElement.dataset.move && document.querySelector('[data-editing="true"]'));
+    await p.evaluate(() => { dispatchEvent(new KeyboardEvent('keydown', { key: 'e' })); });
+    // Congela a animação no meio, para o clique cair nela em qualquer máquina.
+    await p.evaluate(() => new Promise((done) => {
+      const freeze = () => {
+        const moving = document.getAnimations().filter((a) => a.effect.pseudoElement?.startsWith('::view-transition'));
+        moving.forEach((a) => a.pause());
+        if (moving.length) done(); else requestAnimationFrame(freeze);
+      };
+      freeze();
+    }));
     await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await p.locator('dialog[open]').waitFor({ timeout: 2000 });
     await c.close();

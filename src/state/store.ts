@@ -109,10 +109,18 @@ export const removeWithUndo = (remove: (s: HubSnapshot) => ops.Removal | null) =
 });
 
 let asked = 0;
+let closing = false;
+/** A tela aberta. Uma que já está saindo não conta: o próximo atalho não pode se perder. */
+export const openDialog = (): Dialog => (closing ? null : useHub.getState().dialog);
 export function setDialog(dialog: Dialog): void {
   const id = ++asked;
   // Se outra tela foi pedida enquanto esta fechava, vale a última.
-  const commit = () => { if (id === asked) useHub.setState({ dialog, menu: null }); };
+  closing = !dialog;
+  const commit = () => {
+    if (id !== asked) return;
+    closing = false;
+    useHub.setState({ dialog, menu: null });
+  };
   if (dialog || !useHub.getState().dialog) commit();
   else void move('dialog', commit);
 }
