@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Hub",
+  "version": "1.0.0",
+  "description": "Hub pessoal 100% local como página de nova aba.",
+  "chrome_url_overrides": { "newtab": "index.html" },
+  "permissions": ["tabs", "bookmarks"],
+  "icons": { "192": "icon-192.png" },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self'; img-src 'self' blob: data:" }
+}

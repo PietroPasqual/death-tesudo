@@ -1,0 +1,288 @@
+// Fluxos principais no Chromium, sobre o build de produção. Uso: npm run build && npm run test:e2e
+import assert from 'node:assert/strict';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+
+const server = await preview({ preview: { port: 4317, strictPort: true }, logLevel: 'error' });
+const base = 'http://localhost:4317/';
+const shots = process.env.HUB_SCREENSHOTS;
+if (shots) mkdirSync(shots, { recursive: true });
+const tmp = join(tmpdir(), `hub-e2e-${process.pid}`);
+mkdirSync(tmp, { recursive: true });
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+const problems = [];
+const external = [];
+// Abrir um link é uma navegação pedida pelo usuário; qualquer outra requisição externa é vazamento.
+context.on('request', (r) => { if (!r.isNavigationRequest() && !/^(http:\/\/localhost:4317|blob:|data:)/.test(r.url())) external.push(r.url()); });
+context.on('page', (p) => {
+  p.on('pageerror', (e) => problems.push(e.message));
+  p.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+});
+
+const step = async (name, fn) => { try { await fn(); console.log(`ok  ${name}`); } catch (e) { console.log(`FALHOU  ${name}`); throw e; } };
+const shot = async (page, name) => shots && page.screenshot({ path: join(shots, `${name}.png`) });
+const openSettings = async (page, tab) => {
+  await page.getByRole('button', { name: 'Configurações' }).click();
+  await page.getByRole('tab', { name: tab }).click();
+};
+const close = (page) => page.getByRole('button', { name: 'Fechar' }).click();
+const tile = (page, name) => page.locator('.tile-main', { hasText: name }).first();
+
+try {
+  const page = await context.newPage();
+  await page.goto(base);
+
+  await step('onboarding cria o hub', async () => {
+    await page.getByRole('button', { name: 'Usar modelos' }).click();
+    await tile(page, 'GitHub').waitFor();
+    await shot(page, '01-bento');
+  });
+
+  const other = await context.newPage();
+  await other.goto(base);
+  await tile(other, 'GitHub').waitFor();
+
+  await step('criar tile aparece na outra aba sem recarregar', async () => {
+    await page.bringToFront();
+    await page.keyboard.press('e');
+    await page.getByRole('button', { name: 'App', exact: true }).first().click();
+    await page.getByLabel('URL', { exact: true }).fill('javascript:alert(1)');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await page.getByRole('alert').waitFor();
+    await page.getByLabel('URL', { exact: true }).fill('figma.com');
+    await page.getByLabel('Título').fill('Figma');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await tile(page, 'Figma').waitFor();
+    await tile(other, 'Figma').waitFor({ timeout: 2000 });
+  });
+
+  await step('arrastar reordena só no modo edição e persiste', async () => {
+    const titles = () => page.locator('section').first().locator('.tile-main').allInnerTexts();
+    const drag = async (from, to) => {
+      const a = await tile(page, from).boundingBox();
+      const b = await tile(page, to).boundingBox();
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+      await page.mouse.up();
+    };
+    await drag('npm', 'MDN');
+    assert.deepEqual((await titles()).map((t) => t.trim()).slice(0, 4), ['GitHub', 'npm', 'MDN', 'Stack Overflow']);
+    await page.keyboard.press('e');
+    const before = await titles();
+    await drag('npm', 'MDN');
+    await page.waitForTimeout(300);
+    // fora do modo edição o gesto não reordena (o clique pode abrir o link)
+    assert.deepEqual(await titles(), before);
+    for (const p of context.pages()) if (p !== page && p !== other) await p.close();
+    await page.reload();
+    await tile(page, 'npm').waitFor();
+    assert.deepEqual(await titles(), before);
+  });
+
+  await step('abrir tile, ambiente e rotina em novas abas', async () => {
+    await context.route(/^(?!http:\/\/localhost:4317)https?:/, (r) => r.fulfill({ body: 'ok', contentType: 'text/html' }));
+    const opened = async (act) => {
+      const [popup] = await Promise.all([context.waitForEvent('page'), act()]);
+      await popup.waitForURL((u) => u.href !== 'about:blank');
+      const url = popup.url();
+      assert.equal(await popup.evaluate(() => window.opener), null);
+      await popup.close();
+      return url;
+    };
+    assert.equal(await opened(() => tile(page, 'GitHub').click()), 'https://github.com/');
+    assert.equal(await opened(() => page.getByRole('button', { name: 'PRs' }).click()), 'https://github.com/pulls');
+    await page.getByRole('button', { name: 'Staging' }).click();
+    await page.keyboard.press('Control+k');
+    await page.locator('[cmdk-input]').fill('app local');
+    assert.equal(await opened(() => page.keyboard.press('Enter')), 'https://staging.example.com/');
+    await page.keyboard.press('e');
+    await page.getByRole('button', { name: 'Rotina' }).last().click();
+    await page.keyboard.press('e');
+    const before = context.pages().length;
+    await page.getByRole('button', { name: 'Abrir rotina' }).click();
+    await page.waitForTimeout(800);
+    assert.equal(context.pages().length - before, 3);
+    for (const p of context.pages()) if (p !== page && p !== other) await p.close();
+  });
+
+  await step('remover e desfazer', async () => {
+    await page.getByRole('button', { name: 'Menu de Figma' }).click();
+    await page.getByRole('menuitem', { name: 'Remover' }).click();
+    await tile(page, 'Figma').waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Desfazer' }).click();
+    await tile(page, 'Figma').waitFor();
+  });
+
+  await step('palette: sub-rota, conta, bang', async () => {
+    await page.keyboard.press('Control+k');
+    const input = page.locator('[cmdk-input]');
+    await input.fill('gh pr');
+    assert.match(await page.locator('[cmdk-item]').first().innerText(), /GitHub › PRs/);
+    await input.fill('= 100 * 1.15');
+    assert.match(await page.locator('[cmdk-item]').first().innerText(), /^›?\s*115/);
+    await input.fill('!gh hub local');
+    assert.match(await page.locator('[cmdk-item]').first().innerText(), /GitHub: hub local/);
+    await shot(page, '02-palette');
+    await page.keyboard.press('Escape');
+    await page.locator('dialog').waitFor({ state: 'detached' });
+  });
+
+  await step('tema persiste e é aplicado antes do app (sem FOUC)', async () => {
+    await openSettings(page, 'Aparência');
+    await page.getByRole('button', { name: 'Paper Light' }).click();
+    await page.getByLabel('Ícones').selectOption('monogram');
+    await close(page);
+    await shot(page, '03-paper-monograma');
+    const probe = await context.newPage();
+    await probe.route('**/assets/*.js', (r) => r.abort());
+    await probe.goto(base);
+    assert.equal(await probe.evaluate(() => document.documentElement.dataset.preset), 'paper');
+    await probe.close();
+    problems.length = 0; // o abort acima gera erros esperados
+  });
+
+  await step('widgets: inbox vira tile, nota aparece na busca', async () => {
+    await page.getByRole('button', { name: 'Widgets' }).click();
+    await page.getByLabel('URL para a Inbox').fill('linear.app');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: '+ Grid' }).click();
+    await page.getByLabel('Scratchpad').fill('# Ideia abacaxi');
+    await page.getByRole('button', { name: 'Iniciar' }).click();
+    await page.waitForFunction(() => /Foco — Hub/.test(document.title));
+    await page.getByRole('button', { name: 'Pausar' }).click();
+    assert.equal(await page.title(), 'Hub');
+    await shot(page, '04-widgets');
+    await close(page);
+    await tile(page, 'linear.app').waitFor();
+    await page.keyboard.press('/');
+    await page.locator('[cmdk-input]').fill('abacaxi');
+    assert.match(await page.locator('[cmdk-item]').first().innerText(), /Ideia abacaxi/);
+    await page.keyboard.press('Escape');
+  });
+
+  let backup;
+  await step('exportar criptografado, apagar e restaurar', async () => {
+    await openSettings(page, 'Portabilidade & Vault');
+    await page.getByLabel('Senha (opcional, gera .hub.enc)').fill('s3nha-forte');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar backup' }).click()]);
+    backup = join(tmp, download.suggestedFilename());
+    await download.saveAs(backup);
+    assert.match(backup, /\.hub\.enc$/);
+    assert.doesNotMatch(readFileSync(backup, 'utf8'), /github|Figma/i);
+    await page.getByRole('button', { name: 'Apagar todos os dados locais' }).click();
+    await page.getByRole('button', { name: 'Clique de novo para apagar tudo' }).click();
+    await page.getByRole('button', { name: 'Começar do zero' }).click();
+    await openSettings(page, 'Portabilidade & Vault');
+    await page.getByLabel('Backup (.json, .hub.enc) ou favoritos (.html)').setInputFiles(backup);
+    await page.getByLabel('Senha (se criptografado)').fill('errada');
+    await page.getByRole('button', { name: 'Mesclar', exact: true }).click();
+    await page.getByText('Senha incorreta').waitFor();
+    await page.getByLabel('Senha (se criptografado)').fill('s3nha-forte');
+    await page.getByRole('button', { name: 'Substituir tudo' }).click();
+    await page.getByRole('button', { name: 'Clique de novo para apagar e substituir' }).click();
+    await page.getByText(/Importados \d+ workspaces/).waitFor();
+    await close(page);
+    await tile(page, 'Figma').waitFor();
+    problems.length = 0;
+  });
+
+  await step('importar favoritos HTML vira grupo', async () => {
+    const file = join(tmp, 'bookmarks.html');
+    writeFileSync(file, '<DL><p><DT><H3>Leituras</H3><DL><p><DT><A HREF="https://example.org/a">Artigo</A><DT><A HREF="data:text/html,x">ruim</A></DL><p></DL>');
+    await openSettings(page, 'Portabilidade & Vault');
+    await page.getByLabel('Backup (.json, .hub.enc) ou favoritos (.html)').setInputFiles(file);
+    await page.getByRole('button', { name: 'Importar favoritos' }).click();
+    await page.getByText(/1 favoritos importados/).waitFor();
+    await close(page);
+    await page.getByRole('heading', { name: /Leituras/ }).waitFor();
+  });
+
+  await step('vault grava no arquivo e detecta alteração externa', async () => {
+    // O seletor nativo não é automatizável: usa um arquivo real do OPFS.
+    await page.evaluate(() => {
+      window.showSaveFilePicker = async () => {
+        const handle = await (await navigator.storage.getDirectory()).getFileHandle('vault.json', { create: true });
+        return handle;
+      };
+    });
+    const read = () => page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('vault.json')).getFile()).text());
+    await openSettings(page, 'Portabilidade & Vault');
+    await page.getByRole('button', { name: 'Criar arquivo' }).click();
+    await page.getByText('Salvando em vault.json.').waitFor();
+    assert.match(await read(), /"app": "hub"/);
+    await close(page);
+    await page.getByRole('button', { name: 'Menu de Figma' }).click();
+    await page.getByRole('menuitem', { name: 'Duplicar' }).click();
+    await page.waitForTimeout(1800);
+    assert.match(await read(), /Figma \(cópia\)/);
+    await page.waitForTimeout(50);
+    await page.evaluate(async () => {
+      const h = await (await navigator.storage.getDirectory()).getFileHandle('vault.json');
+      const w = await h.createWritable();
+      await w.write('alterado por fora');
+      await w.close();
+    });
+    await page.getByRole('button', { name: 'Menu de Figma', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Duplicar' }).click();
+    await page.waitForTimeout(1800);
+    assert.equal(await read(), 'alterado por fora');
+    await openSettings(page, 'Portabilidade & Vault');
+    await page.getByText('foi alterado fora do hub').waitFor();
+    await page.getByRole('button', { name: 'Desvincular' }).click();
+    await close(page);
+  });
+
+  await step('mobile sem rolagem horizontal', async () => {
+    const mobile = await context.newPage();
+    await mobile.setViewportSize({ width: 360, height: 740 });
+    await mobile.goto(base);
+    await tile(mobile, 'GitHub').waitFor();
+    assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= 360));
+    await shot(mobile, '05-mobile');
+    await mobile.close();
+  });
+
+  await step('funciona offline depois do primeiro acesso', async () => {
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await context.setOffline(true);
+    await page.reload();
+    await tile(page, 'GitHub').waitFor();
+    await page.keyboard.press('Control+k');
+    await page.locator('[cmdk-item]').first().waitFor();
+    await context.setOffline(false);
+  });
+
+  await step('extensão MV3: nova aba funciona e lista abas abertas', async () => {
+    const dir = join(tmp, 'profile');
+    const path = new URL('../dist-extension', import.meta.url).pathname;
+    const ext = await chromium.launchPersistentContext(dir, { channel: 'chromium', args: [`--disable-extensions-except=${path}`, `--load-extension=${path}`] });
+    try {
+      const tab = await ext.newPage();
+      const errors = [];
+      tab.on('pageerror', (e) => errors.push(e.message));
+      tab.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      await tab.goto('chrome://newtab/');
+      await tab.getByRole('button', { name: 'Começar do zero' }).click();
+      await tab.getByRole('button', { name: 'Buscar' }).click();
+      await tab.locator('[cmdk-input]').fill('newtab');
+      await tab.locator('[cmdk-item]', { hasText: 'aba aberta' }).first().waitFor();
+      assert.deepEqual(errors, []);
+    } finally {
+      await ext.close();
+    }
+  });
+
+  await step('zero requisições externas e zero erros', async () => {
+    assert.deepEqual(external, []);
+    assert.deepEqual(problems, []);
+  });
+} finally {
+  await browser.close();
+  await server.close();
+}

@@ -1,0 +1,53 @@
+# Hub
+
+Hub web pessoal para apps, links e rotinas, **100% local**: sem conta, sem servidor e sem telemetria.
+Os dados ficam no IndexedDB do navegador. Especificação em
+[`docs/superpowers/specs`](docs/superpowers/specs/2026-12-27-hub-web-design.md).
+
+## Rodar
+
+Requer Node.js 22.
+
+```sh
+npm ci
+npm run dev        # desenvolvimento
+npm run build      # build em dist/
+npm run preview    # serve o build (PWA instalável e offline)
+```
+
+Para publicar, envie `dist/` a qualquer hospedagem estática com HTTPS (ex.: Cloudflare Pages,
+comando `npm run build`, pasta `dist`).
+
+## Extensão (nova aba)
+
+`npm run build:ext` gera `dist-extension/`. Em `chrome://extensions`, ative o modo de desenvolvedor
+e use **Carregar sem compactação**. A extensão tem armazenamento próprio, separado do site:
+para levar os dados, exporte de um e importe no outro.
+
+## Uso
+
+| Atalho | Ação |
+| --- | --- |
+| `Ctrl/⌘ + K` ou `/` | Buscar |
+| `E` | Modo de edição (arrastar, redimensionar, excluir) |
+| `1`–`9` | Trocar de workspace |
+
+Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
+
+## Dados e backup
+
+- **Configurações → Portabilidade & Vault**: exportar/importar JSON, importar favoritos (`.html`)
+  e criptografar com senha (`.hub.enc`, AES-256-GCM). Sem a senha, o arquivo não pode ser recuperado.
+- **Vault** (só Chromium): grava automaticamente em um arquivo no disco. Se o arquivo mudar por
+  fora (Syncthing, Drive), o hub pergunta qual versão vale.
+- Limpar os dados do site no navegador apaga o hub. Mantenha um backup.
+
+## Testes
+
+```sh
+npm test           # lógica e armazenamento
+npm run test:e2e   # fluxos no Chromium (PWA, offline, duas abas, extensão)
+npm run size       # bundle inicial < 150 KB gzip
+```
+
+O e2e precisa do Chromium do Playwright (`npx playwright install chromium`).
