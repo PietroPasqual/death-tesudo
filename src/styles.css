@@ -20,10 +20,10 @@
   --fast: 140ms; --swap: 240ms; --slide: 280ms; --ease: cubic-bezier(.16, 1, .3, 1); --leave: cubic-bezier(.4, 0, 1, 1); --dir: 1;
 }
 /* s0 parede e fundo da gaveta, s1 móvel, s2 frente da gaveta, s3 realce; paper e ink são a etiqueta e a ficha. */
-:root, [data-preset='gaveta'] { --s0:#161c1d; --s1:#222b2c; --s2:#2b3637; --s3:#344041; --text:#e6e9e4; --muted:#b0bbb8; --line:#3a4748; --line-field:#758886; --paper:#e6e9e4; --ink:#161c1d; --ink-muted:#4a5755; --paper-line:#b9c2be; }
-[data-preset='graphite'] { --s0:#111317; --s1:#1a1d23; --s2:#23272f; --s3:#2e333d; --text:#eceef2; --muted:#a9afbb; --line:#363c47; --line-field:#737b89; --paper:#e4e6eb; --ink:#111317; --ink-muted:#4b515d; --paper-line:#b8bdc8; }
-[data-preset='oled'] { --s0:#000000; --s1:#0c0d0f; --s2:#151719; --s3:#212428; --text:#f2f3f5; --muted:#a2a7b0; --line:#2a2e33; --line-field:#656b73; --paper:#dcdfe3; --ink:#000000; --ink-muted:#464b53; --paper-line:#adb2ba; }
-[data-preset='nordic'] { --s0:#1d2430; --s1:#262f3d; --s2:#303b4c; --s3:#3b485c; --text:#eef2f8; --muted:#bcc6d6; --line:#48566c; --line-field:#8593ab; --paper:#e3e9f2; --ink:#1d2430; --ink-muted:#4a5669; --paper-line:#b3bfd1; }
+:root, [data-preset='gaveta'] { --s0:#161c1d; --s1:#222b2c; --s2:#2b3637; --s3:#344041; --text:#f6f8f4; --muted:#d2dcd8; --line:#3a4748; --line-field:#758886; --paper:#e6e9e4; --ink:#161c1d; --ink-muted:#4a5755; --paper-line:#b9c2be; }
+[data-preset='graphite'] { --s0:#111317; --s1:#1a1d23; --s2:#23272f; --s3:#2e333d; --text:#f7f8fa; --muted:#d3d8e1; --line:#363c47; --line-field:#737b89; --paper:#e4e6eb; --ink:#111317; --ink-muted:#4b515d; --paper-line:#b8bdc8; }
+[data-preset='oled'] { --s0:#000000; --s1:#0c0d0f; --s2:#151719; --s3:#212428; --text:#fafafb; --muted:#d0d4da; --line:#2a2e33; --line-field:#656b73; --paper:#dcdfe3; --ink:#000000; --ink-muted:#464b53; --paper-line:#adb2ba; }
+[data-preset='nordic'] { --s0:#1d2430; --s1:#262f3d; --s2:#303b4c; --s3:#3b485c; --text:#f8fafd; --muted:#dbe3ef; --line:#48566c; --line-field:#8593ab; --paper:#e3e9f2; --ink:#1d2430; --ink-muted:#4a5669; --paper-line:#b3bfd1; }
 [data-preset='paper'] { --s0:#f4f5f7; --s1:#ffffff; --s2:#eceef2; --s3:#dfe2e8; --text:#171a20; --muted:#4d5461; --line:#d0d4dc; --line-field:#777e8b; --paper:#ffffff; --ink:#171a20; --ink-muted:#4d5461; --paper-line:#c3c8d2; }
 [data-preset='editorial'] { --s0:#f5efe4; --s1:#fdf9f1; --s2:#efe6d6; --s3:#e4d8c3; --text:#2a2118; --muted:#5c4f3f; --line:#d6c8ae; --line-field:#8a7a5f; --paper:#fffdf8; --ink:#2a2118; --ink-muted:#5c4f3f; --paper-line:#cdbd9f; }
 [data-theme='dark'] { color-scheme: dark; }
