@@ -1,0 +1,175 @@
+import { useEffect, useState } from 'react';
+import { Modal, ModalHeader, InlineName } from '../../components/ui';
+import { newItem, uid, type InboxItem, type Scratchpad } from '../../lib/model';
+import { openUrl } from '../../lib/open';
+import * as ops from '../../lib/ops';
+import { hostOf, sanitizeUrl } from '../../lib/url-guard';
+import { apply, setDialog, toast, useHub } from '../../state/store';
+import { Markdown } from './Markdown';
+import { MODES, clock, pause, reset, start, usePomodoro, type Mode } from './pomodoro';
+
+function Notes() {
+  const snapshot = useHub((s) => s.snapshot!);
+  const workspaceId = useHub((s) => s.workspaceId);
+  const [global, setGlobal] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const owner = global ? null : workspaceId;
+  const pad = snapshot.scratchpads.find((p) => p.workspaceId === owner);
+  const save = (content: string) => {
+    const record: Scratchpad = { id: pad?.id ?? uid(), workspaceId: owner, content, updatedAt: Date.now() };
+    apply((s) => ({ ...s, scratchpads: ops.upsert(s.scratchpads, record) }));
+  };
+  return (
+    <section className="grid gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="mr-auto font-semibold">Scratchpad</h3>
+        <button className="btn" aria-pressed={global} onClick={() => setGlobal(!global)}>Global</button>
+        <button className="btn" aria-pressed={preview} onClick={() => setPreview(!preview)}>Prévia</button>
+        <button className="btn" disabled={!pad?.content} onClick={() => void navigator.clipboard?.writeText(pad!.content).then(() => toast('Nota copiada'), () => toast('Não foi possível copiar'))}>Copiar</button>
+      </div>
+      {preview ? <div className="field min-h-32"><Markdown source={pad?.content ?? ''} /></div> : (
+        <textarea className="field min-h-32" aria-label="Scratchpad" placeholder="Markdown: # título, - lista, **negrito**" value={pad?.content ?? ''} onChange={(e) => save(e.target.value)} />
+      )}
+    </section>
+  );
+}
+
+function Inbox() {
+  const snapshot = useHub((s) => s.snapshot!);
+  const workspaceId = useHub((s) => s.workspaceId);
+  const [value, setValue] = useState('');
+  const groups = ops.groupsOf(snapshot, workspaceId);
+  const [target, setTarget] = useState('');
+  const groupId = groups.some((g) => g.id === target) ? target : groups[0]?.id;
+  const drop = (id: string) => apply((s) => ({ ...s, inboxItems: s.inboxItems.filter((i) => i.id !== id) }));
+  const promote = (entry: InboxItem) =>
+    apply((s) => {
+      let next = s;
+      let gid = groupId;
+      if (!gid) ({ snapshot: next, id: gid } = ops.addGroup(s, workspaceId, 'Favoritos'));
+      const sortOrder = Math.max(-1, ...ops.itemsOf(next, gid).map((i) => i.sortOrder)) + 1;
+      return {
+        ...next,
+        items: [...next.items, newItem({ workspaceId, groupId: gid, title: entry.title, url: entry.url, sortOrder })],
+        inboxItems: next.inboxItems.filter((i) => i.id !== entry.id),
+      };
+    });
+  return (
+    <section className="grid gap-2">
+      <h3 className="font-semibold">Inbox de links</h3>
+      <form className="flex gap-1" onSubmit={(e) => {
+        e.preventDefault();
+        const url = sanitizeUrl(value);
+        if (!url) return toast('URL inválida.');
+        apply((s) => ({ ...s, inboxItems: [{ id: uid(), url, title: hostOf(url), createdAt: Date.now() }, ...s.inboxItems] }));
+        setValue('');
+      }}>
+        <input className="field" aria-label="URL para a Inbox" placeholder="Cole uma URL" value={value} onChange={(e) => setValue(e.target.value)} />
+        <button className="btn btn-primary">Guardar</button>
+      </form>
+      {snapshot.inboxItems.length > 0 && groups.length > 1 && (
+        <label className="label">Grupo de destino
+          <select className="field" value={groupId} onChange={(e) => setTarget(e.target.value)}>{groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
+        </label>
+      )}
+      {[...snapshot.inboxItems].sort((a, b) => b.createdAt - a.createdAt).map((entry) => (
+        <div key={entry.id} className="panel flex flex-wrap items-center gap-1 p-2">
+          <span className="mr-auto min-w-0 truncate text-sm" title={entry.url}>{entry.url}</span>
+          <button className="btn" onClick={() => promote(entry)}>+ Grid</button>
+          <button className="btn" onClick={() => { if (openUrl(entry.url)) drop(entry.id); else toast('Pop-up bloqueado.'); }}>Abrir e descartar</button>
+          <button className="btn btn-icon" aria-label="Descartar" onClick={() => drop(entry.id)}>✕</button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Pomodoro() {
+  const { mode, left, running } = usePomodoro();
+  return (
+    <section className="grid gap-2">
+      <h3 className="font-semibold">Pomodoro</h3>
+      <div className="flex flex-wrap gap-1">
+        {(Object.keys(MODES) as Mode[]).map((m) => <button key={m} className="btn" aria-pressed={mode === m} onClick={() => reset(m)}>{MODES[m][0]} {MODES[m][1]}′</button>)}
+      </div>
+      <p className="text-center text-4xl font-bold tabular-nums" role="timer">{clock(left)}</p>
+      <div className="flex justify-center gap-2">
+        <button className="btn btn-primary" disabled={!left} onClick={running ? pause : start}>{running ? 'Pausar' : 'Iniciar'}</button>
+        <button className="btn" onClick={() => reset()}>Zerar</button>
+      </div>
+    </section>
+  );
+}
+
+const zoneExists = (zone: string) => {
+  try {
+    new Intl.DateTimeFormat('pt-BR', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+function Clocks() {
+  const zones = useHub((s) => s.snapshot!.settings.timezones);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const set = (timezones: string[]) => apply((s) => ({ ...s, settings: { ...s.settings, timezones } }));
+  return (
+    <section className="grid gap-2">
+      <h3 className="font-semibold">Relógio e fusos</h3>
+      <p className="text-2xl font-bold tabular-nums">{now.toLocaleTimeString('pt-BR')}</p>
+      {zones.filter(zoneExists).map((z) => (
+        <div key={z} className="flex items-center gap-2 text-sm">
+          <span className="mr-auto">{z.replace(/_/g, ' ')}</span>
+          <span className="tabular-nums">{now.toLocaleTimeString('pt-BR', { timeZone: z, hour: '2-digit', minute: '2-digit' })}</span>
+          <button className="btn btn-icon" aria-label={`Remover ${z}`} onClick={() => set(zones.filter((x) => x !== z))}>✕</button>
+        </div>
+      ))}
+      <select className="field" aria-label="Adicionar fuso" value="" onChange={(e) => e.target.value && !zones.includes(e.target.value) && set([...zones, e.target.value])}>
+        <option value="">+ Adicionar fuso</option>
+        {Intl.supportedValuesOf('timeZone').map((z) => <option key={z}>{z}</option>)}
+      </select>
+    </section>
+  );
+}
+
+function Checklist() {
+  const list = useHub((s) => s.snapshot!.settings.checklist);
+  const [adding, setAdding] = useState(0);
+  const set = (checklist: typeof list) => apply((s) => ({ ...s, settings: { ...s.settings, checklist } }));
+  return (
+    <section className="grid gap-2">
+      <h3 className="font-semibold">Checklist</h3>
+      {list.map((c) => (
+        <div key={c.id} className="flex items-center gap-2">
+          <label className="mr-auto flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={c.done} onChange={() => set(list.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} />
+            <span className={c.done ? 'muted line-through' : ''}>{c.text}</span>
+          </label>
+          <button className="btn btn-icon" aria-label={`Remover ${c.text}`} onClick={() => set(list.filter((x) => x.id !== c.id))}>✕</button>
+        </div>
+      ))}
+      <InlineName key={adding} label="Novo item do checklist" onCancel={() => setAdding(adding + 1)} onSave={(text) => { set([...list, { id: uid(), text, done: false }]); setAdding(adding + 1); }} />
+    </section>
+  );
+}
+
+export default function Widgets() {
+  const close = () => setDialog(null);
+  return (
+    <Modal title="Widgets" className="drawer" onClose={close}>
+      <ModalHeader title="Widgets" onClose={close} />
+      <div className="grid gap-6 p-4">
+        <Inbox />
+        <Notes />
+        <Pomodoro />
+        <Checklist />
+        <Clocks />
+      </div>
+    </Modal>
+  );
+}

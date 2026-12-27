@@ -1,0 +1,107 @@
+import { create } from 'zustand';
+import type { HubSnapshot } from '../lib/model';
+import * as ops from '../lib/ops';
+import { IndexedDBAdapter } from '../storage/indexeddb';
+
+export const adapter = new IndexedDBAdapter();
+
+export type Dialog =
+  | { type: 'item'; id?: string; groupId?: string }
+  | { type: 'settings' }
+  | { type: 'widgets' }
+  | { type: 'palette' }
+  | null;
+
+export interface Toast { id: number; message: string; action?: { label: string; run: () => void }; ms: number }
+export interface MenuEntry { label: string; run: () => void }
+
+interface State {
+  ready: boolean;
+  error: string | null;
+  snapshot: HubSnapshot | null;
+  workspaceId: string;
+  editing: boolean;
+  dialog: Dialog;
+  toasts: Toast[];
+  menu: { x: number; y: number; entries: MenuEntry[] } | null;
+}
+
+export const useHub = create<State>(() => ({
+  ready: false, error: null, snapshot: null, workspaceId: '', editing: false, dialog: null, toasts: [], menu: null,
+}));
+
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hub-sync');
+/** Chamado depois de cada gravação, desta aba ou de outra (usado pelo Vault). */
+export const afterWrite = new Set<() => void>();
+adapter.onSaved = () => {
+  channel?.postMessage('changed');
+  afterWrite.forEach((fn) => fn());
+};
+
+const resolveWorkspace = (s: HubSnapshot | null, wanted: string) =>
+  s?.workspaces.find((w) => w.id === wanted)?.id ??
+  s?.workspaces.find((w) => w.id === s.settings.defaultWorkspaceId)?.id ??
+  s?.workspaces[0]?.id ??
+  '';
+
+let revision = 0;
+export async function reload(): Promise<void> {
+  // Se houve edição durante a leitura, o resultado está velho: lê de novo.
+  let snapshot, seen;
+  do {
+    seen = revision;
+    snapshot = await adapter.loadSnapshot();
+  } while (seen !== revision);
+  useHub.setState((st) => ({ snapshot, ready: true, workspaceId: resolveWorkspace(snapshot, st.workspaceId) }));
+}
+
+export async function boot(): Promise<void> {
+  channel?.addEventListener('message', () => void reload().then(() => afterWrite.forEach((fn) => fn())));
+  try {
+    await reload();
+    void navigator.storage?.persist?.();
+  } catch (e) {
+    useHub.setState({ ready: true, error: `Não foi possível abrir o banco local. ${(e as Error).message}` });
+  }
+}
+
+export function toast(message: string, action?: Toast['action'], ms = 5000): void {
+  const id = Date.now() + Math.random();
+  useHub.setState((st) => ({ toasts: [...st.toasts.slice(-3), { id, message, action, ms }] }));
+  setTimeout(() => dismiss(id), ms);
+}
+export const dismiss = (id: number) => useHub.setState((st) => ({ toasts: st.toasts.filter((t) => t.id !== id) }));
+
+/** Única porta de escrita: atualiza a tela na hora e grava em segundo plano. */
+export function apply(change: (s: HubSnapshot) => HubSnapshot, { touch = true } = {}): void {
+  const current = useHub.getState().snapshot;
+  if (!current) return;
+  let next = change(current);
+  if (next === current) return;
+  if (touch) next = { ...next, settings: { ...next.settings, lastChangeAt: Date.now() } };
+  revision++;
+  useHub.setState((st) => ({ snapshot: next, workspaceId: resolveWorkspace(next, st.workspaceId) }));
+  adapter.saveSnapshot(next).catch((e: Error) => {
+    toast(`Falha ao salvar: ${e.message}`);
+    void reload();
+  });
+}
+
+export async function createHub(snapshot: HubSnapshot): Promise<void> {
+  await adapter.replaceSnapshot(snapshot);
+  await reload();
+}
+
+export function removeWithUndo(removal: ops.Removal | null): void {
+  if (!removal) return;
+  apply(() => removal.snapshot);
+  toast(`"${removal.label}" removido`, { label: 'Desfazer', run: () => apply(removal.restore) });
+}
+
+export const setDialog = (dialog: Dialog) => useHub.setState({ dialog, menu: null });
+export const setWorkspace = (workspaceId: string) => useHub.setState({ workspaceId });
+export const toggleEditing = () => useHub.setState((st) => ({ editing: !st.editing, menu: null }));
+export const openMenu = (e: { clientX: number; clientY: number; preventDefault(): void }, entries: MenuEntry[]) => {
+  e.preventDefault();
+  useHub.setState({ menu: { x: e.clientX, y: e.clientY, entries } });
+};
