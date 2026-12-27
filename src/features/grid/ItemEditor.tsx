@@ -12,8 +12,8 @@ function LinkList({ label, addLabel, links, onChange }: { label: string; addLabe
     <fieldset className="grid gap-2">
       <legend className="muted mb-1 text-xs">{label}</legend>
       {links.map((l) => (
-        <div key={l.id} className="flex gap-1">
-          <input className="field !w-1/3" aria-label={`${label}: rótulo`} placeholder="Rótulo" value={l.label} onChange={(e) => set(l.id, { label: e.target.value })} />
+        <div key={l.id} className="link-row">
+          <input className="field link-label" aria-label={`${label}: rótulo`} placeholder="Rótulo" value={l.label} onChange={(e) => set(l.id, { label: e.target.value })} />
           <input className="field" aria-label={`${label}: URL`} placeholder="URL" value={l.url} onChange={(e) => set(l.id, { url: e.target.value })} />
           <button type="button" className="btn btn-icon" aria-label="Remover linha" onClick={() => onChange(links.filter((x) => x.id !== l.id))}>✕</button>
         </div>
