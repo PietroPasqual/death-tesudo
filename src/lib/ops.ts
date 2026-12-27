@@ -107,6 +107,17 @@ export function duplicateItem(s: S, id: string): S {
   return { ...s, items: [...s.items, copy] };
 }
 
+export function assetsInUse(s: S): Set<string | undefined> {
+  const themes = [s.settings.globalTheme, ...s.workspaces.map((w) => w.themeOverride)];
+  return new Set([...s.items.map((i) => i.iconAssetId), ...themes.map((t) => t?.wallpaper?.assetId)]);
+}
+/** Imagens trocadas ou de apps removidos continuam no banco para o Desfazer; aqui elas saem. */
+export function dropUnusedAssets(s: S): S {
+  const used = assetsInUse(s);
+  const assets = s.assets.filter((a) => used.has(a.id));
+  return assets.length === s.assets.length ? s : { ...s, assets };
+}
+
 export interface Removal { snapshot: S; label: string; restore: (s: S) => S }
 
 export function removeItem(s: S, id: string): Removal | null {

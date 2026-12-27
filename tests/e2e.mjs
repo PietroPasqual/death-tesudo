@@ -68,7 +68,7 @@ try {
   });
 
   await step('arrastar reordena só no modo edição e persiste', async () => {
-    const titles = () => page.locator('section').first().locator('.tile-title').allInnerTexts();
+    const titles = () => page.locator('section').first().locator('.tile-title').allTextContents();
     const drag = async (from, to) => {
       const a = await tile(page, from).boundingBox();
       const b = await tile(page, to).boundingBox();
@@ -159,8 +159,8 @@ try {
     await page.getByRole('button', { name: 'Widgets' }).click();
     await page.getByLabel('URL para a Inbox').fill('linear.app');
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await page.getByRole('button', { name: '+ Grid' }).click();
-    await page.getByLabel('Scratchpad').fill('# Ideia abacaxi');
+    await page.getByRole('button', { name: 'Adicionar ao grupo' }).click();
+    await page.getByLabel('Bloco de notas').fill('# Ideia abacaxi');
     await page.getByRole('button', { name: 'Iniciar' }).click();
     await page.waitForFunction(() => /Foco — Hub/.test(document.title));
     await page.getByRole('button', { name: 'Pausar' }).click();
@@ -288,7 +288,7 @@ try {
         await b.waitForTimeout(15);
       }
     })();
-    await a.getByLabel('Scratchpad').pressSequentially('x'.repeat(120), { delay: 8 });
+    await a.getByLabel('Bloco de notas').pressSequentially('x'.repeat(120), { delay: 8 });
     await links;
     await a.waitForTimeout(800);
     await a.reload();
@@ -621,6 +621,20 @@ try {
   await step('versão nova não espera fechar as abas', async () => {
     const sw = await page.evaluate(() => fetch('./sw.js').then((r) => r.text()));
     must(sw.includes('skipWaiting()') && !sw.includes('SKIP_WAITING'), 'o service worker novo ficaria esperando');
+  });
+
+  await step('telas abrem mesmo sem os arquivos da versão aberta', async () => {
+    const [c, p] = await second();
+    await p.waitForFunction(() => ['Palette', 'ItemEditor', 'SettingsDialog', 'Widgets', 'serialize'].every((n) => performance.getEntriesByType('resource').some((r) => r.name.includes(`/${n}-`))));
+    await c.route('**/assets/**', (r) => r.abort());
+    for (const name of ['Widgets', 'Configurações', 'Buscar']) {
+      await p.getByRole('button', { name }).click();
+      await p.locator('dialog[open]').waitFor();
+      await p.keyboard.press('Escape');
+      await p.locator('dialog[open]').waitFor({ state: 'detached' });
+    }
+    must(!(await p.getByText('Não foi possível carregar').count()), 'uma tela dependia de arquivo da versão antiga');
+    await c.close();
   });
 
   await step('endereço duvidoso pede confirmação', async () => {

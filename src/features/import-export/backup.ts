@@ -7,7 +7,7 @@ export async function exportBackup({ includeAssets, password }: { includeAssets:
   if (password) blob = new Blob([await encryptText(await blob.text(), password)], { type: 'application/octet-stream' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `hub-${new Date().toISOString().slice(0, 10)}.${password ? 'hub.enc' : 'json'}`;
+  a.download = `hub-${new Date().toLocaleDateString('sv')}.${password ? 'hub.enc' : 'json'}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   apply((s) => ({ ...s, settings: { ...s.settings, lastBackupAt: Date.now() } }), { touch: false });
@@ -38,5 +38,5 @@ export async function importFile(file: File, mode: 'merge' | 'replace', password
   const report = await adapter.importJSON(text, mode);
   await reload();
   const skipped = report.skipped.length ? ` Descartados (${report.skipped.length}): ${report.skipped.slice(0, 5).join('; ')}.` : '';
-  return `Importados ${report.workspaces} workspaces, ${report.groups} grupos e ${report.items} tiles.${skipped}`;
+  return `Importados ${report.workspaces} workspaces, ${report.groups} grupos e ${report.items} apps.${skipped}`;
 }

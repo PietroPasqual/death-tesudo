@@ -32,7 +32,7 @@ function Notes() {
         <button className="btn btn-quiet" disabled={!pad?.content} onClick={() => void navigator.clipboard?.writeText(pad!.content).then(() => toast('Nota copiada'), () => toast('Não foi possível copiar'))}>Copiar</button>
       </div>
       {preview ? <div className="field min-h-32"><Markdown source={pad?.content ?? ''} /></div> : (
-        <textarea className="field min-h-32" aria-label="Scratchpad" placeholder="Markdown: # título, - lista, **negrito**" value={pad?.content ?? ''} onChange={(e) => save(e.target.value)} />
+        <textarea className="field min-h-32" aria-label="Bloco de notas" placeholder="Markdown: # título, - lista, **negrito**" value={pad?.content ?? ''} onChange={(e) => save(e.target.value)} />
       )}
     </section>
   );
@@ -91,7 +91,7 @@ function Inbox() {
       {[...snapshot.inboxItems].sort((a, b) => b.createdAt - a.createdAt).map((entry) => (
         <div key={entry.id} className="panel flex flex-wrap items-center gap-1 p-2">
           <span className="mr-auto min-w-0 truncate text-sm" title={entry.url}>{entry.url}</span>
-          <button className="btn" onClick={() => promote(entry)}>+ Grid</button>
+          <button className="btn" onClick={() => promote(entry)}>Adicionar ao grupo</button>
           <button className="btn" onClick={() => { if (openUrl(entry.url)) drop(entry.id); else toast('Pop-up bloqueado.'); }}>Abrir e descartar</button>
           <button className="btn btn-quiet btn-icon" aria-label="Descartar" onClick={() => discard(entry)}><CloseIcon size={16} /></button>
         </div>

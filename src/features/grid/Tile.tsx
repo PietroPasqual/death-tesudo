@@ -1,5 +1,5 @@
 import { MoreIcon, TrashIcon } from '../../components/ui/icons';
-import type { CSSProperties, HTMLAttributes, Ref } from 'react';
+import { memo, type CSSProperties, type HTMLAttributes, type Ref } from 'react';
 import { itemUrl, type IconStyle, type Item, type TileSize } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { hostOf } from '../../lib/url-guard';
@@ -12,7 +12,8 @@ const SIZE: Record<TileSize, string> = { '1x1': 'Linha', '2x1': 'Pasta', '2x2': 
 
 export type DragProps = HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElement>; 'data-dragging'?: boolean };
 
-export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconStyle; drag?: DragProps }) {
+/** Só redesenha quando o próprio app muda: com centenas deles, abrir uma gaveta não pode refazer todos. */
+export const Tile = memo(function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconStyle; drag?: DragProps }) {
   const editing = useHub((s) => s.editing);
   const bento = useHub((s) => s.snapshot!.workspaces.find((w) => w.id === item.workspaceId)?.viewMode === 'bento');
   const large = bento && item.size !== '1x1';
@@ -20,7 +21,7 @@ export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconSty
   const style = { ...drag?.style, '--folder': color, '--vt': `app-${item.id}` } as CSSProperties;
   return (
     <div
-      {...drag} style={style} className={large ? `tile card ${color ? '' : 'plain'}` : 'tile'} data-size={item.size} data-app={item.id}
+      {...drag} aria-label={drag && item.title} style={style} className={large ? `tile card ${color ? '' : 'plain'}` : 'tile'} data-size={item.size} data-app={item.id}
       onContextMenu={(e) => (editing ? e.preventDefault() : openMenu(e, itemMenu(item)))}
     >
       <button
@@ -65,4 +66,4 @@ export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconSty
       )}
     </div>
   );
-}
+});

@@ -26,5 +26,9 @@ export const appNamed = (typed: string): Suggestion | undefined => suggestApps(t
 
 /** Tira o endereço de um texto copiado, que costuma vir com o título junto. */
 export function linkIn(text: string): string {
-  return /https?:\/\/[^\s<>"]+/i.exec(text)?.[0].replace(/[),.;!?]+$/, '') ?? text.trim().split(/\s/)[0] ?? '';
+  let link = /https?:\/\/[^\s<>"]+/i.exec(text)?.[0];
+  if (!link) return text.trim().split(/\s/)[0] ?? '';
+  // O parêntese final só sai se não foi aberto no próprio endereço, como em /wiki/Casa_(filme).
+  while (/[,.;!?]$/.test(link) || (link.endsWith(')') && link.split(')').length > link.split('(').length)) link = link.slice(0, -1);
+  return link;
 }

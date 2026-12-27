@@ -150,6 +150,8 @@
 
   /* Dentro da gaveta: linhas soltas; o destaque é a pasta do app, aberta. */
   .tile { position: relative; min-width: 0; min-height: var(--row); display: flex; flex-flow: row wrap; align-items: center; align-content: center; padding-right: 36px; border: 1px solid transparent; border-radius: calc(var(--radius) * .6); }
+  /* Fora da tela o navegador pula o app; a folga deixa o contorno de foco aparecer. */
+  .tile:not(.card) { content-visibility: auto; contain-intrinsic-size: auto var(--row); overflow-clip-margin: 6px; }
   .tile:hover, .tile:focus-within { background: var(--s2); }
   .tile-main { flex: 1 1 120px; min-width: 0; min-height: 44px; align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 6px 4px 6px 10px; text-align: left; border-radius: inherit; }
   .tile-text { display: grid; min-width: 0; }
@@ -386,7 +388,7 @@
 [data-move='workspace'] { & [data-editing] { view-transition-name: gavetas; } }
 [data-move='enter'] .movel, [data-move='workspace']:not([data-surface='glass']) .movel { view-transition-name: movel; }
 [data-move='layout'] :is(.tile, .front, .guide) { view-transition-name: var(--vt); }
-[data-move='layout'] [data-open='false'] .tile { view-transition-name: none; }
+[data-move='layout'] :is([data-far], [data-open='false'] .tile) { view-transition-name: none; }
 
 /* A tela nova já responde enquanto a antiga some. */
 ::view-transition { pointer-events: none; }

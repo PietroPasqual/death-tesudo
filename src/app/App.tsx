@@ -13,14 +13,11 @@ import { effectiveTheme } from '../lib/model';
 import { tabColor } from '../lib/ops';
 import { setDialog, toast, toggleEditing, useHub } from '../state/store';
 import { Clock } from './Clock';
+import { ItemEditor, Palette, SettingsDialog, Widgets } from './screens';
 import { useShortcuts } from './shortcuts';
 
 // Só aparece uma vez na vida do hub: fica fora da carga de todo dia.
 const Onboarding = lazy(() => import('./Onboarding'));
-const Palette = lazy(() => import('../features/command-palette/Palette'));
-const ItemEditor = lazy(() => import('../features/grid/ItemEditor'));
-const SettingsDialog = lazy(() => import('./SettingsDialog'));
-const Widgets = lazy(() => import('../features/widgets/Widgets'));
 
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
@@ -69,11 +66,11 @@ export function App() {
     <>
       <Wallpaper wallpaper={theme.wallpaper} />
       <div className="page">
-        <h1 className="sr-only">Hub: {workspace.name}</h1>
         <header className="top">
+          <h1 className="sr-only">Hub: {workspace.name}</h1>
           <Clock />
-          <button className="search" aria-label="Buscar" onClick={() => setDialog({ type: 'palette' })} aria-keyshortcuts="Control+K">
-            <SearchIcon size={18} /> <span className="search-hint wide-only">Buscar apps, notas e na web</span><span className="search-hint narrow-only">Buscar apps e notas</span> <kbd>{MOD} K</kbd>
+          <button className="search" onClick={() => setDialog({ type: 'palette' })} aria-keyshortcuts="Control+K">
+            <SearchIcon size={18} /> <span className="search-hint wide-only">Buscar apps, notas e na web</span><span className="search-hint narrow-only">Buscar apps e notas</span> <kbd aria-hidden="true">{MOD} K</kbd>
           </button>
           <div className="tools">
             <button className="btn btn-quiet btn-icon" aria-label="Widgets" title="Widgets" onClick={() => setDialog({ type: 'widgets' })}><ToolsIcon size={20} /></button>

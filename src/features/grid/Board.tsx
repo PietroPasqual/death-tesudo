@@ -1,5 +1,5 @@
 import { DownIcon, MoreIcon, PlusIcon, UpIcon } from '../../components/ui/icons';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useState, type CSSProperties } from 'react';
 import { InlineName } from '../../components/ui';
 import { DrawerLabel } from '../../components/ui/DrawerLabel';
 import type { Group, IconStyle, ViewMode } from '../../lib/model';
@@ -81,7 +81,7 @@ function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyl
   );
 }
 
-export function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyle }) {
+export const Board = memo(function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyle }) {
   const snapshot = useHub((s) => s.snapshot!);
   const workspaceId = useHub((s) => s.workspaceId);
   const editing = useHub((s) => s.editing);
@@ -116,4 +116,4 @@ export function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyl
       )}
     </>
   );
-}
+});

@@ -1,5 +1,5 @@
 /** Arrastar e soltar: carregado depois da primeira tela (mantém o bundle inicial pequeno). */
-import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useDroppable, useSensor, useSensors, type Active, type DragEndEvent, type Over } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { ReactNode } from 'react';
@@ -17,6 +17,21 @@ function settle(id: string, from: { left: number; top: number } | null): void {
   });
 }
 
+const nameOf = (id: string | number) => {
+  const { items, groups } = useHub.getState().snapshot!;
+  return items.find((i) => i.id === id)?.title ?? groups.find((g) => g.id === id)?.name ?? '';
+};
+/** O que o leitor de tela fala. O padrão da biblioteca é em inglês e lê os ids. */
+const SPOKEN = {
+  screenReaderInstructions: { draggable: 'Para mover, aperte espaço. Use as setas para escolher o lugar, espaço para soltar e Esc para cancelar.' },
+  announcements: {
+    onDragStart: ({ active }: { active: Active }) => `${nameOf(active.id)} na mão.`,
+    onDragOver: ({ active, over }: { active: Active; over: Over | null }) => (over && over.id !== active.id ? `Sobre ${nameOf(over.id)}.` : undefined),
+    onDragEnd: ({ active, over }: { active: Active; over: Over | null }) => (over ? `${nameOf(active.id)} solto.` : `${nameOf(active.id)} voltou ao lugar.`),
+    onDragCancel: ({ active }: { active: Active }) => `${nameOf(active.id)} voltou ao lugar.`,
+  },
+};
+
 export function Area({ children }: { children: ReactNode }) {
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -29,7 +44,7 @@ export function Area({ children }: { children: ReactNode }) {
     const target = useHub.getState().snapshot!.items.find((i) => i.id === over.id);
     apply((s) => ops.moveItem(s, String(active.id), target?.groupId ?? String(over.id), target?.id));
   };
-  return <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>{children}</DndContext>;
+  return <DndContext accessibility={SPOKEN} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>{children}</DndContext>;
 }
 
 export function List({ id, ids, children }: { id: string; ids: string[]; children: ReactNode }) {
@@ -42,7 +57,8 @@ export function List({ id, ids, children }: { id: string; ids: string[]; childre
 }
 
 export function Sortable({ id, children }: { id: string; children: (drag: DragProps) => ReactNode }) {
-  const drag = useSortable({ id });
+  // Grupo, e não botão: dentro dele há outros botões.
+  const drag = useSortable({ id, attributes: { role: 'group', roleDescription: 'app arrastável' } });
   return children({
     ref: drag.setNodeRef,
     style: { transform: CSS.Translate.toString(drag.transform), transition: drag.transition, zIndex: drag.isDragging ? 5 : undefined, opacity: drag.isDragging ? 0.85 : 1 },

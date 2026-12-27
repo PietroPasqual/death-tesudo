@@ -19,6 +19,8 @@ describe('sugestões ao adicionar', () => {
   });
   it('tira o endereço do texto copiado', () => {
     expect(linkIn('Veja: https://exemplo.com/a?b=1.')).toBe('https://exemplo.com/a?b=1');
+    expect(linkIn('https://pt.wikipedia.org/wiki/Casa_(filme)')).toBe('https://pt.wikipedia.org/wiki/Casa_(filme)');
+    expect(linkIn('(https://exemplo.com/a)')).toBe('https://exemplo.com/a');
     expect(linkIn(' exemplo.com ')).toBe('exemplo.com');
     expect(linkIn('')).toBe('');
   });

@@ -16,6 +16,12 @@ function keepingFocus(commit: () => void): void {
   near.find((el) => el?.isConnected)?.querySelector<HTMLElement>('.tile-main, .pull')?.focus({ preventScroll: true });
 }
 
+/** Fotografar centenas de apps fora da tela travaria a animação: só os que estão perto dela participam. */
+function markFar(): void {
+  const boxes = [...document.querySelectorAll('.tile, .front')].map((el) => [el, el.getBoundingClientRect()] as const);
+  for (const [el, box] of boxes) el.toggleAttribute('data-far', box.bottom < -100 || box.top > innerHeight + 100);
+}
+
 /** Durante a animação o navegador entrega o clique ao <html>. Aqui ele encerra a animação e segue para o botão sob o cursor. */
 function forwardClick(e: MouseEvent): void {
   if (!last || e.target !== document.documentElement) return;
@@ -36,11 +42,14 @@ export async function move(kind: Move, commit: () => void): Promise<void> {
   const root = document.documentElement;
   // Com uma tela aberta, só ela se move: o que está atrás do véu fica parado.
   root.dataset.move = document.querySelector('dialog[open]') ? 'dialog' : kind;
+  const sliding = root.dataset.move === 'layout';
+  if (sliding) markFar();
   queue = [commit];
   const transition = document.startViewTransition(() => {
     const commits = queue!;
     queue = null;
     keepingFocus(() => flushSync(() => commits.forEach((run) => run())));
+    if (sliding) markFar();
   });
   last = transition;
   addEventListener('click', forwardClick, true);

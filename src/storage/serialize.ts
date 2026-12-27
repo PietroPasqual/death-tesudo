@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TAB_COLORS, slugify, uid, type Asset, type HubSnapshot } from '../lib/model';
+import { assetsInUse } from '../lib/ops';
 import { sanitizeUrl } from '../lib/url-guard';
 import type { ImportReport } from './adapter';
 
@@ -92,8 +93,7 @@ function fromDataUrl(data: string): Blob {
 
 export async function serializeSnapshot(s: HubSnapshot, { includeAssets }: { includeAssets: boolean }): Promise<string> {
   // Imagens que nada mais usa (ícones trocados) ficam de fora.
-  const themes = [s.settings.globalTheme, ...s.workspaces.map((w) => w.themeOverride)];
-  const used = new Set([...s.items.map((i) => i.iconAssetId), ...themes.map((t) => t?.wallpaper?.assetId)]);
+  const used = assetsInUse(s);
   const assets = includeAssets
     ? await Promise.all(s.assets.filter((a) => used.has(a.id)).map(async (a) => ({ id: a.id, kind: a.kind, data: await toDataUrl(a.blob) })))
     : [];
@@ -163,6 +163,14 @@ export function mergeSnapshots(current: HubSnapshot, incoming: HubSnapshot): { s
   const groups = fresh(current.groups, incoming.groups);
   const items = fresh(current.items, incoming.items);
   const prefixes = new Set(current.searchEngines.map((e) => e.prefix));
+  // Cada workspace mostra uma nota só: a que chega entra no fim da que já existe.
+  const scratchpads = [...current.scratchpads];
+  for (const pad of fresh(current.scratchpads, incoming.scratchpads)) {
+    const at = scratchpads.findIndex((p) => p.workspaceId === pad.workspaceId);
+    const mine = scratchpads[at];
+    if (!mine) scratchpads.push(pad);
+    else if (!mine.content.includes(pad.content)) scratchpads[at] = { ...mine, content: [mine.content, pad.content].filter(Boolean).join('\n\n'), updatedAt: Math.max(mine.updatedAt, pad.updatedAt) };
+  }
   return {
     snapshot: {
       settings: current.settings,
@@ -170,7 +178,7 @@ export function mergeSnapshots(current: HubSnapshot, incoming: HubSnapshot): { s
       groups: [...current.groups, ...groups],
       items: [...current.items, ...items],
       inboxItems: [...current.inboxItems, ...fresh(current.inboxItems, incoming.inboxItems)],
-      scratchpads: [...current.scratchpads, ...fresh(current.scratchpads, incoming.scratchpads)],
+      scratchpads,
       searchEngines: [...current.searchEngines, ...fresh(current.searchEngines, incoming.searchEngines).filter((e) => !prefixes.has(e.prefix))],
       assets: [...current.assets, ...fresh(current.assets, incoming.assets)],
     },

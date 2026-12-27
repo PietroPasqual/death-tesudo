@@ -1,4 +1,4 @@
-import { effectiveTheme, GRADIENTS, uid, WALL_COLOR, type Theme, type Wallpaper } from '../../lib/model';
+import { effectiveTheme, GRADIENTS, uid, WALL_COLOR, type Asset, type Theme, type Wallpaper } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { apply, toast, useHub } from '../../state/store';
 import { toWebp } from '../grid/image';
@@ -21,14 +21,15 @@ export default function ThemePanel() {
   const workspace = snapshot.workspaces.find((w) => w.id === workspaceId)!;
   const [scope, setScope] = useState<'global' | 'workspace'>(workspace.themeOverride ? 'workspace' : 'global');
   const theme = scope === 'global' ? snapshot.settings.globalTheme : effectiveTheme(snapshot.settings.globalTheme, workspace.themeOverride);
-  const set = (changes: Partial<Theme>) =>
-    apply((s) =>
-      scope === 'global'
+  const set = (changes: Partial<Theme>, asset?: Asset) =>
+    apply((before) => {
+      const s = asset ? { ...before, assets: [...before.assets, asset] } : before;
+      return scope === 'global'
         ? { ...s, settings: { ...s.settings, globalTheme: { ...s.settings.globalTheme, ...changes } } }
-        : { ...s, workspaces: ops.patch(s.workspaces, workspaceId, { themeOverride: { ...workspace.themeOverride, ...changes } }) },
-    );
+        : { ...s, workspaces: ops.patch(s.workspaces, workspaceId, { themeOverride: { ...workspace.themeOverride, ...changes } }) };
+    });
   const wall = theme.wallpaper;
-  const setWall = (changes: Partial<Wallpaper>) => set({ wallpaper: { ...wall, ...changes } });
+  const setWall = (changes: Partial<Wallpaper>, asset?: Asset) => set({ wallpaper: { ...wall, ...changes } }, asset);
 
   return (
     <div className="stack">
@@ -71,8 +72,7 @@ export default function ThemePanel() {
             try {
               const blob = await toWebp(file, 2560);
               const assetId = uid();
-              apply((s) => ({ ...s, assets: [...s.assets, { id: assetId, kind: 'wallpaper', blob }] }));
-              setWall({ assetId });
+              setWall({ assetId }, { id: assetId, kind: 'wallpaper', blob });
             } catch {
               toast('Não foi possível ler essa imagem.');
             }
