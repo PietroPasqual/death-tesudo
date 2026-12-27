@@ -86,9 +86,9 @@ export default function Palette() {
   return (
     <Modal title="Command Palette" className="palette" onClose={close}>
       <Command shouldFilter={false} label="Command Palette" loop value={selected} onValueChange={setSelected}>
-        <Command.Input autoFocus value={query} onValueChange={setQuery} placeholder="Buscar apps…  ! busca  > ações  = conta" />
+        <Command.Input autoFocus value={query} onValueChange={setQuery} placeholder="Buscar…  ! web  > ações  = conta" />
         <Command.List>
-          <Command.Empty className="muted p-4 text-sm">Nada encontrado.</Command.Empty>
+          <Command.Empty className="muted p-4 text-sm">Nada encontrado. Use !g seguido do termo para buscar na web.</Command.Empty>
           {entries.map((e) => {
             const item = e.doc?.itemId ? snapshot.items.find((i) => i.id === e.doc!.itemId) : undefined;
             return (

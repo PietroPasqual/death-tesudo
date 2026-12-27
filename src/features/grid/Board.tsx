@@ -23,7 +23,7 @@ function GroupSection({ group, iconStyle, first, last, dnd }: { group: Group; ic
           <InlineName label="Nome do grupo" initial={group.name} onCancel={() => setRenaming(false)} onSave={(name) => { patchGroup(group.id, { name }); setRenaming(false); }} />
         ) : (
           <h2 className="heading-on-wall">
-            <button type="button" className="flex min-h-9 items-center gap-1 text-sm font-semibold" aria-expanded={!group.isCollapsed} onClick={() => patchGroup(group.id, { isCollapsed: !group.isCollapsed })}>
+            <button type="button" className="tap flex items-center gap-1 text-sm font-semibold" aria-expanded={!group.isCollapsed} onClick={() => patchGroup(group.id, { isCollapsed: !group.isCollapsed })}>
               {group.isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />} {group.name}
               <span className="muted font-normal">({items.length})</span>
             </button>
@@ -79,6 +79,7 @@ export function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyl
   return (
     <>
       {dnd ? <dnd.Area>{content}</dnd.Area> : content}
+      {!groups.length && <p className="muted text-sm">Este workspace ainda não tem grupos. Crie um para começar a guardar seus apps.</p>}
       {(editing || !groups.length) && (
         <div className="mt-6 max-w-sm">
           {adding ? (

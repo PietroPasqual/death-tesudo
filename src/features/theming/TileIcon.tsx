@@ -34,7 +34,7 @@ export function TileIcon({ item, style, size = 36 }: { item: Item; style: IconSt
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" style={{ flexShrink: 0 }}>
       <rect width="40" height="40" rx="10" fill={style === 'mono' ? 'var(--s3)' : m.color} />
-      <text x="20" y="26" textAnchor="middle" fontSize="16" fontWeight="700" fill={style === 'mono' ? 'var(--text)' : '#fff'}>{m.text}</text>
+      <text x="20" y="26" textAnchor="middle" fontSize="16" fontWeight="700" fill={style === 'mono' ? 'var(--text)' : 'var(--on-monogram)'}>{m.text}</text>
     </svg>
   );
 }

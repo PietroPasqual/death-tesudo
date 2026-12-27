@@ -57,7 +57,15 @@ export function App() {
     if (ready) void import('../storage/file-vault').then((v) => v.initVault());
   }, [ready]);
 
-  if (error) return <main className="p-6" role="alert">{error}</main>;
+  if (error) {
+    return (
+      <main className="grid justify-items-start gap-3 p-6" role="alert">
+        <p>{error}</p>
+        <p className="muted text-sm">Feche outras abas do Hub e tente de novo. Seus dados não foram apagados.</p>
+        <button className="btn btn-primary" onClick={() => location.reload()}>Tentar de novo</button>
+      </main>
+    );
+  }
   if (!ready) return null;
   if (!snapshot || !workspace || !theme) return (<><Onboarding /><ToastStack /></>);
 
@@ -65,9 +73,9 @@ export function App() {
     <>
       <Wallpaper wallpaper={theme.wallpaper} />
       <div className="mx-auto grid max-w-6xl gap-5 p-4 pb-32">
-        <header className="flex flex-wrap items-start justify-between gap-3">
+        <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <WorkspaceBar />
-          <div className="flex gap-1">
+          <div className="ml-auto flex gap-1">
             <button className="btn" onClick={() => setDialog({ type: 'palette' })} aria-keyshortcuts="Control+K"><Search size={16} /> Buscar</button>
             <button className="btn btn-icon" aria-label="Widgets" title="Widgets" onClick={() => setDialog({ type: 'widgets' })}><LayoutPanelLeft size={16} /></button>
             <button className="btn btn-icon" aria-label="Modo de edição" title="Modo de edição (E)" aria-pressed={editing} onClick={toggleEditing}><Pencil size={16} /></button>

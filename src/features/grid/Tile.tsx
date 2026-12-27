@@ -46,7 +46,7 @@ export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconSty
           <button type="button" className="chip" aria-label={`Remover ${item.title}`} onClick={() => removeWithUndo(ops.removeItem(useHub.getState().snapshot!, item.id))}><Trash2 size={14} /></button>
         </div>
       ) : (
-        <button type="button" className="chip absolute top-1 right-1 opacity-60 hover:opacity-100" aria-label={`Menu de ${item.title}`} onClick={(e) => openMenu(e, itemMenu(item))}>
+        <button type="button" className="tile-menu" aria-label={`Menu de ${item.title}`} onClick={(e) => openMenu(e, itemMenu(item))}>
           <MoreHorizontal size={14} />
         </button>
       )}

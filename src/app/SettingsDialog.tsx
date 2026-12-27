@@ -15,8 +15,8 @@ function General() {
   const { behavior } = settings;
   return (
     <div className="grid gap-4">
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.openInNewTab} onChange={(e) => set({ openInNewTab: e.target.checked })} /> Abrir links em nova aba</label>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.trackFrecency} onChange={(e) => set({ trackFrecency: e.target.checked })} /> Contar usos para ordenar a busca (fica só neste dispositivo)</label>
+      <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.openInNewTab} onChange={(e) => set({ openInNewTab: e.target.checked })} /> Abrir links em nova aba</label>
+      <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.trackFrecency} onChange={(e) => set({ trackFrecency: e.target.checked })} /> Contar usos para ordenar a busca (fica só neste dispositivo)</label>
       <label className="label">Lembrar de fazer backup após (dias)
         <input className="field" type="number" min={1} max={3650} value={behavior.backupReminderDays} onChange={(e) => set({ backupReminderDays: Math.min(3650, Math.max(1, Math.round(Number(e.target.value)) || 14)) })} />
       </label>

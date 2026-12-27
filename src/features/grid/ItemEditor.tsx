@@ -106,7 +106,7 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
           }} />
         </label>
         {(draft.iconAssetId || icon) && icon !== null && <button type="button" className="btn justify-self-start" onClick={() => setIcon(null)}>Remover ícone próprio</button>}
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isDockPinned} onChange={(e) => set({ isDockPinned: e.target.checked })} /> Fixar no Dock</label>
+        <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isDockPinned} onChange={(e) => set({ isDockPinned: e.target.checked })} /> Fixar no Dock</label>
         {error && <p role="alert" className="text-sm font-semibold">⚠ {error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" onClick={close}>Cancelar</button>

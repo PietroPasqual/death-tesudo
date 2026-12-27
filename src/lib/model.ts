@@ -65,6 +65,9 @@ export interface HubSnapshot {
 export const TABLES = ['workspaces', 'groups', 'items', 'inboxItems', 'scratchpads', 'searchEngines', 'assets'] as const;
 export type TableName = (typeof TABLES)[number];
 
+export const WALL_COLOR = '#22303f';
+export const GRADIENTS = ['linear-gradient(135deg, #1e3a5f, #3b1d5e)', 'linear-gradient(135deg, #0f3d3e, #1d2430)', 'linear-gradient(135deg, #f6d5a8, #e8a6a1)'];
+
 export const uid = (): string => crypto.randomUUID();
 
 export const slugify = (name: string): string =>

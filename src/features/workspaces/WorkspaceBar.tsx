@@ -19,7 +19,7 @@ export function WorkspaceBar() {
   const isDefault = snapshot.settings.defaultWorkspaceId === current.id;
 
   return (
-    <div className="grid min-w-0 gap-2">
+    <>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <div className="flex max-w-full gap-1 overflow-x-auto p-1" role="tablist" aria-label="Workspaces">
           {list.map((w, i) => (
@@ -32,7 +32,7 @@ export function WorkspaceBar() {
         </select>
       </div>
       {naming && (
-        <div className="max-w-sm">
+        <div className="order-last w-full max-w-sm">
           <InlineName
             key={naming} label="Nome do workspace" initial={naming === 'rename' ? current.name : ''} onCancel={() => setNaming(null)}
             onSave={(name) => {
@@ -48,7 +48,7 @@ export function WorkspaceBar() {
         </div>
       )}
       {editing && (
-        <div className="flex flex-wrap gap-1">
+        <div className="order-last flex w-full flex-wrap gap-1">
           <button className="btn" onClick={() => setNaming('rename')}>Renomear workspace</button>
           <button className="btn" disabled={at === 0} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, -1))}>← Mover</button>
           <button className="btn" disabled={at === list.length - 1} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, 1))}>Mover →</button>
@@ -63,6 +63,6 @@ export function WorkspaceBar() {
           {list.length <= 1 && <span className="muted self-center text-xs">É preciso ter pelo menos um workspace.</span>}
         </div>
       )}
-    </div>
+    </>
   );
 }

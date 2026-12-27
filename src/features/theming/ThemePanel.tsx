@@ -1,11 +1,9 @@
-import { effectiveTheme, uid, type Theme, type Wallpaper } from '../../lib/model';
+import { effectiveTheme, GRADIENTS, uid, WALL_COLOR, type Theme, type Wallpaper } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { apply, toast, useHub } from '../../state/store';
 import { toWebp } from '../grid/image';
 import { PRESETS } from './apply';
 import { useState } from 'react';
-
-const GRADIENTS = ['linear-gradient(135deg, #1e3a5f, #3b1d5e)', 'linear-gradient(135deg, #0f3d3e, #1d2430)', 'linear-gradient(135deg, #f6d5a8, #e8a6a1)'];
 
 function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
@@ -49,9 +47,9 @@ export default function ThemePanel() {
         <Choice label="Densidade" value={theme.density} onChange={(density) => set({ density })} options={[['compact', 'Compacta'], ['comfortable', 'Confortável'], ['spacious', 'Espaçosa']]} />
         <Choice label="Superfície" value={theme.surface} onChange={(surface) => set({ surface })} options={[['solid', 'Sólida'], ['soft', 'Tingida'], ['glass', 'Vidro']]} />
         <Choice label="Ícones" value={theme.iconStyle} onChange={(iconStyle) => set({ iconStyle })} options={[['color', 'Colorido'], ['mono', 'Monocromático'], ['monogram', 'Monograma']]} />
-        <Choice label="Wallpaper" value={wall.kind} onChange={(kind) => setWall({ kind, value: kind === 'color' ? '#22303f' : kind === 'gradient' ? GRADIENTS[0]! : '' })} options={[['none', 'Nenhum'], ['color', 'Cor'], ['gradient', 'Gradiente'], ['image', 'Imagem']]} />
+        <Choice label="Wallpaper" value={wall.kind} onChange={(kind) => setWall({ kind, value: kind === 'color' ? WALL_COLOR : kind === 'gradient' ? GRADIENTS[0]! : '' })} options={[['none', 'Nenhum'], ['color', 'Cor'], ['gradient', 'Gradiente'], ['image', 'Imagem']]} />
       </div>
-      {wall.kind === 'color' && <label className="label">Cor de fundo<input className="field" type="color" value={wall.value || '#22303f'} onChange={(e) => setWall({ value: e.target.value })} /></label>}
+      {wall.kind === 'color' && <label className="label">Cor de fundo<input className="field" type="color" value={wall.value || WALL_COLOR} onChange={(e) => setWall({ value: e.target.value })} /></label>}
       {wall.kind === 'gradient' && (
         <div className="flex gap-2">
           {GRADIENTS.map((g, i) => <button key={g} className="btn !w-16" style={{ background: g }} aria-label={`Gradiente ${i + 1}`} aria-pressed={wall.value === g} onClick={() => setWall({ value: g })} />)}

@@ -43,7 +43,7 @@ export default function DataPanel() {
 
       <section className="grid gap-2">
         <h3 className="font-semibold">Exportar</h3>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeAssets} onChange={(e) => setIncludeAssets(e.target.checked)} /> Incluir ícones e wallpapers</label>
+        <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={includeAssets} onChange={(e) => setIncludeAssets(e.target.checked)} /> Incluir ícones e wallpapers</label>
         <label className="label">Senha (opcional, gera .hub.enc)<input className="field" type="password" autoComplete="new-password" value={exportPassword} onChange={(e) => setExportPassword(e.target.value)} /></label>
         <button className="btn btn-primary justify-self-start" onClick={() => run(() => exportBackup({ includeAssets, password: exportPassword }))}>Baixar backup</button>
       </section>

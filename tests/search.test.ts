@@ -56,6 +56,12 @@ describe('contrast (WCAG AA)', () => {
       }
     }
   });
+  it('field borders pass 3:1 on the field background', () => {
+    for (const [, name, body] of presets) {
+      const v = Object.fromEntries([...body!.matchAll(/--([\w-]+):(#\w{6})/g)].map((m) => [m[1], m[2]!]));
+      for (const bg of ['s0', 's1']) expect(contrast(v['line-field']!, v[bg]!), `${name} ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+  });
   it('on-accent is readable for any accent', () => {
     for (const c of ['#000000', '#ffffff', '#777777', '#7c9cff', '#ff0000', '#1a7f37']) expect(contrast(c, onAccent(c))).toBeGreaterThanOrEqual(4.5);
   });
