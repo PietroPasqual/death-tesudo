@@ -3,6 +3,8 @@ import { Modal, ModalHeader, InlineName } from '../../components/ui';
 import { newItem, uid, type InboxItem, type Scratchpad } from '../../lib/model';
 import { openUrl } from '../../lib/open';
 import * as ops from '../../lib/ops';
+import { urlDoubt, type UrlDoubt } from '../../lib/url-doubt';
+import { UrlDoubtPrompt } from '../../components/ui/UrlDoubtPrompt';
 import { hostOf, sanitizeUrl } from '../../lib/url-guard';
 import { apply, setDialog, toast, useHub } from '../../state/store';
 import { Markdown } from './Markdown';
@@ -38,6 +40,12 @@ function Inbox() {
   const snapshot = useHub((s) => s.snapshot!);
   const workspaceId = useHub((s) => s.workspaceId);
   const [value, setValue] = useState('');
+  const [doubt, setDoubt] = useState<UrlDoubt | null>(null);
+  const store = (url: string) => {
+    apply((s) => ({ ...s, inboxItems: [{ id: uid(), url, title: hostOf(url), createdAt: Date.now() }, ...s.inboxItems] }));
+    setValue('');
+    setDoubt(null);
+  };
   const groups = ops.groupsOf(snapshot, workspaceId);
   const [target, setTarget] = useState('');
   const groupId = groups.some((g) => g.id === target) ? target : groups[0]?.id;
@@ -65,12 +73,14 @@ function Inbox() {
         e.preventDefault();
         const url = sanitizeUrl(value);
         if (!url) return toast('URL inválida.');
-        apply((s) => ({ ...s, inboxItems: [{ id: uid(), url, title: hostOf(url), createdAt: Date.now() }, ...s.inboxItems] }));
-        setValue('');
+        const found = urlDoubt(url);
+        if (found) return setDoubt(found);
+        store(url);
       }}>
-        <input className="field" aria-label="URL para a Inbox" placeholder="Cole uma URL" value={value} onChange={(e) => setValue(e.target.value)} />
+        <input className="field" aria-label="URL para a Inbox" placeholder="Cole uma URL" value={value} onChange={(e) => { setValue(e.target.value); setDoubt(null); }} />
         <button className="btn btn-primary">Guardar</button>
       </form>
+      {doubt && <UrlDoubtPrompt doubt={doubt} onUse={store} onKeep={() => store(sanitizeUrl(value)!)} onFix={() => { setDoubt(null); document.querySelector<HTMLInputElement>('[aria-label="URL para a Inbox"]')?.focus(); }} />}
       {snapshot.inboxItems.length > 0 && groups.length > 1 && (
         <label className="label">Grupo de destino
           <select className="field" value={groupId} onChange={(e) => setTarget(e.target.value)}>{groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>

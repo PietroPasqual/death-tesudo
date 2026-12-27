@@ -448,6 +448,41 @@ try {
     await c.close();
   });
 
+  await step('endereço duvidoso pede confirmação', async () => {
+    const [c, p] = await second();
+    const hosts = () => p.locator('.tile-host').allInnerTexts();
+    const add = async (url) => {
+      await p.keyboard.press('Control+k');
+      await p.locator('[cmdk-input]').fill('>novo');
+      await p.keyboard.press('Enter');
+      await p.getByLabel('URL', { exact: true }).fill(url);
+      await p.getByRole('button', { name: 'Salvar' }).click();
+    };
+    await add('githubcom');
+    await p.getByText('Esse endereço está certo?').waitFor();
+    await p.getByRole('button', { name: 'Corrigir' }).click();
+    must(await p.getByLabel('URL', { exact: true }).evaluate((e) => e === document.activeElement), 'não focou o campo');
+    await p.getByRole('button', { name: 'Salvar' }).click();
+    await p.getByRole('button', { name: 'Usar sugestão' }).click();
+    await p.locator('.tile-title', { hasText: /^github\.com$/ }).waitFor();
+    await add('intranet');
+    await p.getByRole('button', { name: 'Está certo' }).click();
+    await p.locator('.tile-host', { hasText: /^intranet$/ }).waitFor();
+    await openEditor(p);
+    await p.getByRole('button', { name: '+ Sub-rota' }).click();
+    await p.getByLabel('Sub-rotas: URL').fill('mozilla.con');
+    await p.getByRole('button', { name: 'Salvar' }).click();
+    await p.getByRole('button', { name: 'Usar sugestão' }).click();
+    must((await p.locator('dialog[open]').count()) === 0, 'editor não fechou');
+    must(!(await hosts()).includes('githubcom'), 'guardou o endereço errado');
+    await p.getByRole('button', { name: 'Widgets' }).click();
+    await p.getByLabel('URL para a Inbox').fill('exemplocom');
+    await p.getByRole('button', { name: 'Guardar' }).click();
+    await p.getByRole('button', { name: 'Usar sugestão' }).click();
+    await p.getByText('https://exemplo.com/').waitFor();
+    await c.close();
+  });
+
   await step('mobile sem rolagem horizontal', async () => {
     const mobile = await context.newPage();
     await mobile.setViewportSize({ width: 360, height: 740 });

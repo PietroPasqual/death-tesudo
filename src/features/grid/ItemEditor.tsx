@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Modal, ModalHeader } from '../../components/ui';
+import { UrlDoubtPrompt } from '../../components/ui/UrlDoubtPrompt';
 import { newItem, uid, type Item, type Link, type TileSize } from '../../lib/model';
 import * as ops from '../../lib/ops';
+import { urlDoubt, type UrlDoubt } from '../../lib/url-doubt';
 import { hostOf, sanitizeUrl } from '../../lib/url-guard';
 import { apply, setDialog, toast, useHub } from '../../state/store';
 import { toWebp } from './image';
@@ -35,28 +37,57 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
   const [tags, setTags] = useState(draft.tags.join(', '));
   const [icon, setIcon] = useState<Blob | null | undefined>(undefined);
   const [error, setError] = useState('');
+  const [doubt, setDoubt] = useState<(UrlDoubt & { url: string }) | null>(null);
+  const [confirmed] = useState(() => new Set([draft, ...draft.subLinks, ...draft.environments].map((l) => l.url)));
   const [leaving, setLeaving] = useState(false);
   const [initial] = useState(() => JSON.stringify([draft, tags]));
-  const set = (changes: Partial<Item>) => setDraft((d) => ({ ...d, ...changes }));
+  const set = (changes: Partial<Item>) => {
+    setDoubt(null);
+    setDraft((d) => ({ ...d, ...changes }));
+  };
   const close = () => setDialog(null);
+  const form = useRef<HTMLFormElement>(null);
+  const swap = <T extends { url: string }>(link: T, to: string): T => (sanitizeUrl(link.url) === doubt?.url ? { ...link, url: to } : link);
+  const applySuggestion = (to: string) => {
+    const next = { ...swap(draft, to), subLinks: draft.subLinks.map((l) => swap(l, to)), environments: draft.environments.map((l) => swap(l, to)) };
+    confirmed.add(to);
+    setDraft(next);
+    setDoubt(null);
+    save(next);
+  };
+  const keep = () => {
+    confirmed.add(doubt!.url);
+    setDoubt(null);
+    save();
+  };
+  const fix = () => {
+    const field = [...form.current!.querySelectorAll('input')].find((i) => sanitizeUrl(i.value) === doubt?.url);
+    setDoubt(null);
+    field?.focus();
+  };
   const dismiss = () => (icon !== undefined || JSON.stringify([draft, tags]) !== initial ? setLeaving(true) : close());
 
-  const save = () => {
-    const url = sanitizeUrl(draft.url);
+  const save = (values: Item = draft) => {
+    const url = sanitizeUrl(values.url);
     if (!url) return setError('URL inválida. Use um endereço http:// ou https://.');
     const clean = (links: Link[]) => links.filter((l) => l.label.trim() || l.url.trim()).map((l) => ({ ...l, label: l.label.trim() || hostOf(sanitizeUrl(l.url) ?? ''), url: sanitizeUrl(l.url) }));
-    const subLinks = clean(draft.subLinks);
-    const environments = clean(draft.environments);
+    const subLinks = clean(values.subLinks);
+    const environments = clean(values.environments);
     if ([...subLinks, ...environments].some((l) => !l.url)) return setError('Há uma sub-rota ou um ambiente com URL inválida.');
+    setError('');
+    for (const link of [url, ...[...subLinks, ...environments].map((l) => l.url!)]) {
+      const found = confirmed.has(link) ? null : urlDoubt(link);
+      if (found) return setDoubt({ ...found, url: link });
+    }
     apply((s) => {
       let next = s;
-      let target = next.groups.find((g) => g.id === draft.groupId);
+      let target = next.groups.find((g) => g.id === values.groupId);
       if (!target) {
         const added = ops.addGroup(next, workspaceId, 'Favoritos');
         next = added.snapshot;
         target = next.groups.find((g) => g.id === added.id)!;
       }
-      let iconAssetId = draft.iconAssetId;
+      let iconAssetId = values.iconAssetId;
       if (icon !== undefined) {
         iconAssetId = undefined;
         if (icon) {
@@ -66,13 +97,13 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
       }
       const moved = !existing || existing.groupId !== target.id;
       const record: Item = {
-        ...draft, url, iconAssetId,
-        title: draft.title.trim() || hostOf(url),
+        ...values, url, iconAssetId,
+        title: values.title.trim() || hostOf(url),
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
         subLinks: subLinks as Link[], environments: environments as Link[],
-        activeEnvId: environments.some((e) => e.id === draft.activeEnvId) ? draft.activeEnvId : undefined,
+        activeEnvId: environments.some((e) => e.id === values.activeEnvId) ? values.activeEnvId : undefined,
         groupId: target.id, workspaceId: target.workspaceId,
-        sortOrder: moved ? Math.max(-1, ...ops.itemsOf(next, target.id).map((i) => i.sortOrder)) + 1 : draft.sortOrder,
+        sortOrder: moved ? Math.max(-1, ...ops.itemsOf(next, target.id).map((i) => i.sortOrder)) + 1 : values.sortOrder,
       };
       return { ...next, items: ops.upsert(next.items, record) };
     });
@@ -82,7 +113,7 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
   return (
     <Modal title={existing ? 'Editar app' : 'Novo app'} onClose={dismiss}>
       <ModalHeader title={existing ? 'Editar app' : 'Novo app'} onClose={dismiss} />
-      <form className="grid gap-3 p-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <form ref={form} className="grid gap-3 p-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <label className="label">URL<input className="field" autoFocus={!existing} required value={draft.url} onChange={(e) => set({ url: e.target.value })} placeholder="github.com" /></label>
         <label className="label">Título<input className="field" value={draft.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} /></label>
         <div className="grid grid-cols-2 gap-2">
@@ -113,6 +144,7 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
         {(draft.iconAssetId || icon) && icon !== null && <button type="button" className="btn justify-self-start" onClick={() => setIcon(null)}>Remover ícone próprio</button>}
         <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isDockPinned} onChange={(e) => set({ isDockPinned: e.target.checked })} /> Fixar no Dock</label>
         {error && <p role="alert" className="text-sm font-semibold">⚠ {error}</p>}
+        {doubt && <UrlDoubtPrompt doubt={doubt} onUse={applySuggestion} onKeep={keep} onFix={fix} />}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" onClick={close}>Cancelar</button>
           <button className="btn btn-primary">Salvar</button>
