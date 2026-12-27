@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 
 const ops = {
@@ -21,4 +24,15 @@ for (const channel of [undefined, 'chromium']) {
     console.log(`DIAG ${channel ?? 'headless-shell'} | ${name} | ${result} | navegador ${browser.isConnected() ? 'vivo' : 'CAIU'}`);
     await browser.close().catch(() => {});
   }
+}
+
+for (const channel of [undefined, 'chromium']) {
+  const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'perfil-')), { channel });
+  const page = await context.newPage();
+  await page.route('http://localhost:4999/', (r) => r.fulfill({ contentType: 'text/html', body: '<p>x</p>' }));
+  await page.goto('http://localhost:4999/');
+  const body = ops['handle no IndexedDB (gravar e ler)'];
+  const first = await page.evaluate(`(async () => { ${helpers} ${body} })()`).catch((e) => `FALHOU: ${e.message.split('\n')[0]}`);
+  console.log(`DIAG perfil normal ${channel ?? 'headless-shell'} | gravar e ler | ${first}`);
+  await context.close().catch(() => {});
 }
