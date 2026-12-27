@@ -19,6 +19,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx playwright install --with-deps chromium
+      - run: node tests/diag.mjs
       - run: npm run test:e2e
         env:
           DEBUG: pw:browser
