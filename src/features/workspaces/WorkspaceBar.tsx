@@ -1,9 +1,10 @@
 import { ColumnsIcon, FocusIcon, GridIcon, LeftIcon, MoreIcon, PlusIcon, RightIcon } from '../../components/ui/icons';
-import { useEffect, useRef, useState } from 'react';
-import { InlineName } from '../../components/ui';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { InlineName, tabKeys } from '../../components/ui';
 import type { ViewMode } from '../../lib/model';
 import * as ops from '../../lib/ops';
-import { apply, openMenu, setWorkspace, toast, useHub } from '../../state/store';
+import { move } from '../../state/motion';
+import { apply, openMenu, rearrange, setWorkspace, toast, useHub } from '../../state/store';
 
 const VIEWS = [['bento', 'Grade', GridIcon], ['columns', 'Colunas', ColumnsIcon], ['focus', 'Foco', FocusIcon]] as const;
 
@@ -17,11 +18,11 @@ const useCurrent = () => {
 };
 
 function ViewSwitch() {
-  const { current, patch } = useCurrent();
+  const { current } = useCurrent();
   return (
     <div className="views" role="group" aria-label="Modo de visualização">
       {VIEWS.map(([view, label, Icon]) => (
-        <button key={view} type="button" className="view" aria-label={label} title={label} aria-pressed={current.viewMode === view} onClick={() => patch({ viewMode: view as ViewMode })}><Icon size={18} /></button>
+        <button key={view} type="button" className="view" aria-label={label} title={label} aria-pressed={current.viewMode === view} onClick={() => rearrange((s) => ({ ...s, workspaces: ops.patch(s.workspaces, current.id, { viewMode: view as ViewMode }) }))}><Icon size={18} /></button>
       ))}
     </div>
   );
@@ -32,10 +33,13 @@ export function WorkspaceTabs() {
   const { list, current } = useCurrent();
   const [naming, setNaming] = useState(false);
   const tabs = useRef<HTMLDivElement>(null);
+  const created = useRef(false);
   useEffect(() => {
     const row = tabs.current!;
     const tab = row.querySelector<HTMLElement>('[aria-selected="true"]');
     if (tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    if (created.current) tab?.focus();
+    created.current = false;
   }, [current.id]);
   return (
     <>
@@ -45,18 +49,19 @@ export function WorkspaceTabs() {
             label="Nome do workspace" onCancel={() => setNaming(false)}
             onSave={(name) => {
               const { snapshot: next, id } = ops.addWorkspace(useHub.getState().snapshot!, name);
-              apply(() => next);
-              setWorkspace(id);
+              apply(() => ops.addGroup(next, id, 'Favoritos').snapshot);
               setNaming(false);
+              setWorkspace(id);
+              created.current = true;
             }}
           />
         </div>
       )}
       <div className="guides">
-        <div ref={tabs} className="guide-list" role="tablist" aria-label="Workspaces">
+        <div ref={tabs} className="guide-list" role="tablist" aria-label="Workspaces" onKeyDown={tabKeys}>
           {list.map((w, i) => (
             <button
-              key={w.id} role="tab" aria-selected={w.id === current.id} aria-controls="movel" className="guide" title={i < 9 ? `Tecla ${i + 1}` : undefined}
+              key={w.id} role="tab" aria-selected={w.id === current.id} aria-controls="movel" tabIndex={w.id === current.id ? 0 : -1} style={{ '--vt': `guia-${w.id}` } as CSSProperties} className="guide" title={i < 9 ? `Tecla ${i + 1}` : undefined}
               onClick={() => setWorkspace(w.id)}
             >
               <span className="truncate">{w.name}</span>
@@ -88,7 +93,7 @@ export function WorkspaceTools() {
       <div className="workspace-tools" role="alert">
         <p className="edit-hint">Excluir “{current.name}” e {apps === 1 ? 'o app que está nele' : `os ${apps} apps que estão nele`}? Não dá para desfazer.</p>
         <button className="btn" autoFocus onClick={() => setStep(null)}>Manter</button>
-        <button className="btn btn-danger" data-armed="true" onClick={() => apply((s) => ops.removeWorkspace(s, current.id))}>Excluir workspace</button>
+        <button className="btn btn-danger" data-armed="true" onClick={() => void move('workspace', () => apply((s) => ops.removeWorkspace(s, current.id)))}>Excluir workspace</button>
       </div>
     );
   }
@@ -99,8 +104,8 @@ export function WorkspaceTools() {
         <span className="touch-only">Segure um app para arrastar. Toque para editar.</span>
       </p>
       <ViewSwitch />
-      <button className="btn btn-quiet btn-icon" aria-label="Mover workspace para a esquerda" title="Mover workspace para a esquerda" disabled={at === 0} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, -1))}><LeftIcon size={16} /></button>
-      <button className="btn btn-quiet btn-icon" aria-label="Mover workspace para a direita" title="Mover workspace para a direita" disabled={at === list.length - 1} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, 1))}><RightIcon size={16} /></button>
+      <button className="btn btn-quiet btn-icon" aria-label="Mover workspace para a esquerda" title="Mover workspace para a esquerda" disabled={at === 0} onClick={() => rearrange((s) => ops.moveWorkspace(s, current.id, -1))}><LeftIcon size={16} /></button>
+      <button className="btn btn-quiet btn-icon" aria-label="Mover workspace para a direita" title="Mover workspace para a direita" disabled={at === list.length - 1} onClick={() => rearrange((s) => ops.moveWorkspace(s, current.id, 1))}><RightIcon size={16} /></button>
       <button
         className="btn btn-quiet btn-icon" aria-label={`Mais opções do workspace ${current.name}`} title="Mais opções do workspace"
         onClick={(e) => openMenu(e, [

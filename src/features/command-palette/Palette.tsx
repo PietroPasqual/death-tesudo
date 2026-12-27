@@ -94,11 +94,13 @@ export default function Palette() {
     }
   }
 
+  // O primeiro resultado já vem marcado, para Enter abrir sem precisar das setas.
+  const current = entries.some((e) => e.key === selected) ? selected : entries[0]?.key ?? '';
   const style = snapshot.workspaces.find((w) => w.id === workspaceId)?.themeOverride?.iconStyle ?? snapshot.settings.globalTheme.iconStyle;
   return (
     <Modal title="Command Palette" className="palette" onClose={close}>
-      <Command shouldFilter={false} label="Command Palette" loop value={selected} onValueChange={setSelected}>
-        <Command.Input autoFocus value={query} onValueChange={setQuery} placeholder="Buscar apps, notas e na web" />
+      <Command shouldFilter={false} label="Command Palette" loop value={current} onValueChange={setSelected}>
+        <Command.Input data-focus value={query} onValueChange={setQuery} placeholder="Buscar apps, notas e na web" />
         <Command.List>
           <Command.Empty className="muted p-4 text-sm">Nada encontrado.</Command.Empty>
           {entries.map((e) => {

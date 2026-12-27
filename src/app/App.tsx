@@ -82,7 +82,7 @@ export function App() {
         <main className="arquivo" data-view={workspace.viewMode}>
           <WorkspaceTabs />
           <div className="movel" id="movel" role="tabpanel" aria-label={workspace.name}>
-            {editing && <WorkspaceTools key={workspace.id} />}
+            {editing && <WorkspaceTools key={`edicao-${workspace.id}`} />}
             <Board key={workspace.id} view={workspace.viewMode} iconStyle={theme.iconStyle} />
           </div>
         </main>

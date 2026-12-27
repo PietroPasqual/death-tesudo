@@ -38,12 +38,15 @@ export function TileIcon({ item, style, size = 34 }: { item: Item; style: IconSt
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="folder" style={colors as CSSProperties}>
       <path className="folder-back" d="M2 8a3 3 0 0 1 3-3h10.5a3 3 0 0 1 2.3 1.1L20.500 9H35a3 3 0 0 1 3 3v10H2z" />
+      <path className="folder-sheet" d="M6 14h28v14H6z" />
+      <g className="folder-lid">
       <path className="folder-front" d="M2 13h36v20a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" />
       {brand ? (
         <path className="folder-glyph" transform="translate(10.2 14.7) scale(.82)" d={brand.path} />
       ) : (
         <text className="folder-glyph" x="20" y="30.5" textAnchor="middle" fontSize="17" fontWeight="600">{monogram(item.title, item.url).text}</text>
       )}
+      </g>
     </svg>
   );
 }

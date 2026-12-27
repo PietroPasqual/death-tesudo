@@ -1,7 +1,7 @@
 import { itemUrl, type Item } from '../../lib/model';
 import { openUrl } from '../../lib/open';
 import * as ops from '../../lib/ops';
-import { apply, removeWithUndo, setDialog, toast, useHub, type MenuEntry } from '../../state/store';
+import { apply, rearrange, removeWithUndo, setDialog, toast, useHub, type MenuEntry } from '../../state/store';
 
 export function openItem(item: Item, url = itemUrl(item)): void {
   const { openInNewTab } = useHub.getState().snapshot!.settings.behavior;
@@ -22,6 +22,6 @@ export const itemMenu = (item: Item): MenuEntry[] => [
   ...item.environments.map((e) => ({ label: `Ambiente: ${e.label}`, run: () => openItem(item, e.url) })),
   { label: item.isDockPinned ? 'Desafixar do Dock' : 'Fixar no Dock', run: () => setDock(item.id, !item.isDockPinned) },
   { label: 'Editar', run: () => setDialog({ type: 'item', id: item.id }) },
-  { label: 'Duplicar', run: () => apply((s) => ops.duplicateItem(s, item.id)) },
-  { label: 'Remover', run: () => removeWithUndo(ops.removeItem(useHub.getState().snapshot!, item.id)) },
+  { label: 'Duplicar', run: () => rearrange((s) => ops.duplicateItem(s, item.id)) },
+  { label: 'Remover', run: () => removeWithUndo((s) => ops.removeItem(s, item.id)) },
 ];

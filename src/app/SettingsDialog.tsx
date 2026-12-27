@@ -1,11 +1,12 @@
 import { CloseIcon } from '../components/ui/icons';
 import { useState } from 'react';
-import { Modal, ModalHeader } from '../components/ui';
+import { Modal, ModalHeader, tabKeys } from '../components/ui';
 import DataPanel from '../features/import-export/DataPanel';
 import ThemePanel from '../features/theming/ThemePanel';
 import { uid, type SearchEngine } from '../lib/model';
 import * as ops from '../lib/ops';
 import { sanitizeUrl } from '../lib/url-guard';
+import { move } from '../state/motion';
 import { apply, setDialog, toast, useHub } from '../state/store';
 
 function General() {
@@ -75,8 +76,8 @@ export default function SettingsDialog({ initial = 'theme' }: { initial?: keyof 
   return (
     <Modal title="Configurações" onClose={close}>
       <ModalHeader title="Configurações" onClose={close} />
-      <div className="tabs" role="tablist" aria-label="Seções">
-        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{TABS[k][0]}</button>)}
+      <div className="tabs" role="tablist" aria-label="Seções" onKeyDown={tabKeys}>
+        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} onClick={() => void move('dialog', () => setTab(k))}>{TABS[k][0]}</button>)}
       </div>
       <Panel />
     </Modal>

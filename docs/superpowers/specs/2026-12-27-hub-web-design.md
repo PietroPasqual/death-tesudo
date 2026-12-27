@@ -315,6 +315,8 @@ A primeira fase aplicou a paleta. Esta dá forma ao objeto: o hub é um arquivo 
 - **Grupo = gaveta.** Frente com porta-etiqueta de latão e puxador; clicar abre ou fecha. Fechada, mostra os ícones do que guarda.
 - **Workspace = guia de fichário**, presa no topo do móvel. O modo de visualização fica na mesma linha; no celular, só na edição.
 - **App = pasta.** O ícone é uma pasta com aba na cor da marca (papel, se a marca for preta ou branca); `2x1` e `2x2` são a mesma pasta aberta, tingida com essa cor. `1x1` é uma linha sem caixa. Na interface: Pasta, Pasta grande e Linha.
+- **Movimento** (`src/state/motion.ts` escolhe, `src/styles.css` anima): View Transitions nativas, sem biblioteca. Trocar de workspace desliza para o lado da guia; o que muda de lugar (visualização, tamanho, ordem, remover) desliza até a posição nova; telas saem pelo caminho por onde entraram. Até 280 ms, um clique no meio encerra a animação e chega ao botão, e sem suporte ou com `prefers-reduced-motion` a troca é imediata.
+- **Pasta entreabre** com o cursor ou o foco e fecha ao clicar. É o único movimento decorativo.
 - **Ícones da interface próprios** (`src/components/ui/icons.tsx`): grade de 24, contorno reto de 2 px e uma única peça cheia. Sem biblioteca de ícones; os símbolos das marcas continuam vindo do `simple-icons`.
 - **Ambientes** são um seletor (só um vale por vez); **sub-rotas** são links. Antes os dois tinham o mesmo desenho.
 - **Rodapé único**: estado dos dados e Dock, no lugar de duas barras sobrepostas ao conteúdo.

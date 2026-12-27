@@ -115,7 +115,7 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
     <Modal title={existing ? 'Editar app' : 'Novo app'} onClose={dismiss}>
       <ModalHeader title={existing ? 'Editar app' : 'Novo app'} onClose={dismiss} />
       <form ref={form} className="editor" onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <label className="label">URL<input className="field" autoFocus={!existing} required value={draft.url} onChange={(e) => set({ url: e.target.value })} placeholder="github.com" /></label>
+        <label className="label">URL<input className="field" data-focus={existing ? undefined : ''} required value={draft.url} onChange={(e) => set({ url: e.target.value })} placeholder="github.com" /></label>
         <label className="label">Título<input className="field" value={draft.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} /></label>
         <div className="grid grid-cols-2 gap-2">
           <label className="label">Grupo

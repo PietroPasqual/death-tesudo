@@ -1,10 +1,10 @@
 import { DownIcon, MoreIcon, PlusIcon, UpIcon } from '../../components/ui/icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { InlineName } from '../../components/ui';
 import { DrawerLabel } from '../../components/ui/DrawerLabel';
 import type { Group, IconStyle, ViewMode } from '../../lib/model';
 import * as ops from '../../lib/ops';
-import { apply, openMenu, removeWithUndo, setDialog, toast, useHub } from '../../state/store';
+import { apply, openMenu, rearrange, removeWithUndo, setDialog, toast, useHub } from '../../state/store';
 import { TileIcon } from '../theming/TileIcon';
 import { openRoutine } from './actions';
 import { Tile } from './Tile';
@@ -36,7 +36,7 @@ function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyl
   }
   return (
     <section aria-label={group.name} className="gaveta" data-open={open}>
-      <div className="front">
+      <div className="front" style={{ '--vt': `gaveta-${group.id}` } as CSSProperties}>
         {renaming ? (
           <InlineName label="Nome do grupo" initial={group.name} onCancel={() => setRenaming(false)} onSave={(name) => { patchGroup(group.id, { name }); setRenaming(false); }} />
         ) : (
@@ -53,14 +53,14 @@ function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyl
         {editing && !renaming && (
           <div className="front-tools">
             <button className="btn" onClick={() => setDialog({ type: 'item', groupId: group.id })}><PlusIcon size={14} /> App</button>
-            <button className="btn btn-quiet btn-icon" aria-label="Mover grupo para cima" disabled={first} onClick={() => apply((s) => ops.moveGroup(s, group.id, -1))}><UpIcon size={16} /></button>
-            <button className="btn btn-quiet btn-icon" aria-label="Mover grupo para baixo" disabled={last} onClick={() => apply((s) => ops.moveGroup(s, group.id, 1))}><DownIcon size={16} /></button>
+            <button className="btn btn-quiet btn-icon" aria-label="Mover grupo para cima" disabled={first} onClick={() => rearrange((s) => ops.moveGroup(s, group.id, -1))}><UpIcon size={16} /></button>
+            <button className="btn btn-quiet btn-icon" aria-label="Mover grupo para baixo" disabled={last} onClick={() => rearrange((s) => ops.moveGroup(s, group.id, 1))}><DownIcon size={16} /></button>
             <button
               className="btn btn-quiet btn-icon" aria-label={`Mais opções do grupo ${group.name}`}
               onClick={(e) => openMenu(e, [
                 { label: 'Renomear grupo', run: () => setRenaming(true) },
                 { label: group.isRoutine ? 'Deixar de ser rotina' : 'Marcar como rotina', run: () => patchGroup(group.id, { isRoutine: !group.isRoutine }) },
-                { label: 'Excluir grupo', run: () => removeWithUndo(ops.removeGroup(useHub.getState().snapshot!, group.id)) },
+                { label: 'Excluir grupo', run: () => removeWithUndo((s) => ops.removeGroup(s, group.id)) },
               ])}
             >
               <MoreIcon size={16} />

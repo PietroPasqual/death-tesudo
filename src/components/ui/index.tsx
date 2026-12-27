@@ -1,5 +1,5 @@
 import { CloseIcon } from './icons';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { dismiss, useHub } from '../../state/store';
 
 export function Modal({ title, onClose, className = '', children }: { title: string; onClose: () => void; className?: string; children: ReactNode }) {
@@ -8,6 +8,8 @@ export function Modal({ title, onClose, className = '', children }: { title: str
   useLayoutEffect(() => {
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
+    // O autoFocus do React age antes de showModal, quando nada aqui ainda aceita foco.
+    dialog.querySelector<HTMLElement>('[data-focus]')?.focus();
     return () => dialog.close();
   }, []);
   return (
@@ -33,6 +35,18 @@ export function ModalHeader({ title, onClose }: { title: string; onClose: () => 
       <button type="button" className="btn btn-quiet btn-icon" aria-label="Fechar" onClick={onClose}><CloseIcon size={18} /></button>
     </header>
   );
+}
+
+/** Setas, Home e End dentro de um tablist. */
+export function tabKeys(e: KeyboardEvent<HTMLElement>): void {
+  const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const at = tabs.indexOf(e.target as HTMLElement);
+  const to = { ArrowRight: at + 1, ArrowLeft: at - 1 + tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+  if (at < 0 || to === undefined) return;
+  e.preventDefault();
+  const tab = tabs[to % tabs.length]!;
+  tab.focus();
+  tab.click();
 }
 
 /** RN-04: ações irreversíveis pedem um segundo clique. */
@@ -74,7 +88,7 @@ export function ToastStack() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className="toast">
+        <div key={t.id} className="toast" style={{ '--life': `${t.ms}ms` } as CSSProperties}>
           <span>{t.message}</span>
           {t.action && (
             <button className="btn btn-primary" onClick={() => { t.action!.run(); dismiss(t.id); }}>{t.action.label}</button>
@@ -93,9 +107,12 @@ export function ContextMenu() {
     const el = ref.current;
     if (!el || !menu) return;
     const opener = document.activeElement as HTMLElement | null;
-    const { width, height } = el.getBoundingClientRect();
-    el.style.left = `${Math.max(8, Math.min(menu.x, innerWidth - width - 8))}px`;
-    el.style.top = `${Math.max(8, Math.min(menu.y, innerHeight - height - 8))}px`;
+    // offsetWidth ignora a escala da animação de entrada.
+    const left = Math.max(8, Math.min(menu.x, innerWidth - el.offsetWidth - 8));
+    const top = Math.max(8, Math.min(menu.y, innerHeight - el.offsetHeight - 8));
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+    el.style.transformOrigin = `${menu.x - left}px ${menu.y - top}px`;
     el.querySelector('button')?.focus();
     return () => {
       if (el.contains(document.activeElement) || document.activeElement === document.body) opener?.focus();
@@ -106,7 +123,8 @@ export function ContextMenu() {
     const outside = (e: Event) => !ref.current?.contains(e.target as Node) && close();
     addEventListener('pointerdown', outside);
     addEventListener('resize', close);
-    return () => { removeEventListener('pointerdown', outside); removeEventListener('resize', close); };
+    addEventListener('scroll', close);
+    return () => { removeEventListener('pointerdown', outside); removeEventListener('resize', close); removeEventListener('scroll', close); };
   }, [menu]);
   if (!menu) return null;
   return (

@@ -23,7 +23,13 @@ export function useShortcuts(): void {
         if (workspace) setWorkspace(workspace.id);
       }
     };
+    // Na captura, para ver o estado antes que o menu, um campo ou o arraste tratem o mesmo Esc.
+    const onEscape = (e: KeyboardEvent) => {
+      const { editing, dialog, menu } = useHub.getState();
+      if (e.key === 'Escape' && editing && !dialog && !menu && !(e.target as HTMLElement).closest('input') && !document.querySelector('[data-dragging]')) toggleEditing();
+    };
     addEventListener('keydown', onKey);
-    return () => removeEventListener('keydown', onKey);
+    addEventListener('keydown', onEscape, true);
+    return () => { removeEventListener('keydown', onKey); removeEventListener('keydown', onEscape, true); };
   }, []);
 }
