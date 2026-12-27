@@ -1,6 +1,7 @@
 import Fuse from 'fuse.js';
 import { aliasesFor } from './icons-catalog';
 import type { HubSnapshot } from './model';
+import { boardItems } from './ops';
 import { hostOf } from './url-guard';
 
 export interface Doc {
@@ -21,7 +22,7 @@ const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
 
 export function buildDocs(s: HubSnapshot): Doc[] {
   const docs: Doc[] = [];
-  for (const i of s.items) {
+  for (const i of boardItems(s)) {
     const base = { itemId: i.id, clicks: i.clickCount, last: i.lastOpenedAt ?? 0 };
     const alias = aliasesFor(i.url);
     docs.push({ ...base, key: i.id, kind: 'app', label: i.title, detail: hostOf(i.url), url: i.url, terms: `${alias} ${hostOf(i.url)} ${i.tags.join(' ')} ${i.note}` });

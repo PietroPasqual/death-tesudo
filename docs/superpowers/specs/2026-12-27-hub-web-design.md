@@ -309,3 +309,15 @@ src/
 - Plaqueta fixa com o estado real dos dados; ela também cumpre o lembrete de backup (RN-07).
 - No Bento, `1x1` é uma linha e `2x1`/`2x2` são cards.
 - Os cinco presets de RF-21 continuam disponíveis.
+
+### Identidade "Gaveta", segunda fase (2026-12-27)
+A primeira fase aplicou a paleta. Esta dá forma ao objeto: o hub é um arquivo de aço.
+- **Grupo = gaveta.** Frente com porta-etiqueta de latão e puxador; clicar abre ou fecha. Fechada, mostra os ícones do que guarda.
+- **Workspace = guia de fichário**, presa no topo do móvel. O modo de visualização fica na mesma linha; no celular, só na edição.
+- **`2x1` e `2x2` = ficha de papel** com filete de latão. `1x1` é uma linha sem caixa. Na interface: Ficha, Ficha grande e Linha.
+- **Ambientes** são um seletor (só um vale por vez); **sub-rotas** são links. Antes os dois tinham o mesmo desenho.
+- **Rodapé único**: estado dos dados e Dock, no lugar de duas barras sobrepostas ao conteúdo.
+- **Edição**: renomear, rotina e excluir ficam no menu ⋯ do grupo e do workspace. Excluir workspace confirma na própria barra (RN-04).
+- IBM Plex Sans Condensed nas etiquetas, guias, títulos e números. Plex Mono continua só nos endereços.
+- O latão é a cor de destaque (`--accent`); papel e tinta são tokens de cada preset (`--paper`, `--ink`).
+- O único movimento de marca é o da gaveta, sempre em resposta a um clique.

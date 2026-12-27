@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Modal, ModalHeader, InlineName } from '../../components/ui';
 import { newItem, uid, type InboxItem, type Scratchpad } from '../../lib/model';
@@ -6,6 +7,7 @@ import * as ops from '../../lib/ops';
 import { urlDoubt, type UrlDoubt } from '../../lib/url-doubt';
 import { UrlDoubtPrompt } from '../../components/ui/UrlDoubtPrompt';
 import { hostOf, sanitizeUrl } from '../../lib/url-guard';
+import { zoneCity, zoneDiff, zoneExists } from '../../lib/zones';
 import { apply, setDialog, toast, useHub } from '../../state/store';
 import { Markdown } from './Markdown';
 import { MODES, clock, pause, reset, start, usePomodoro, type Mode } from './pomodoro';
@@ -22,12 +24,12 @@ function Notes() {
     apply((s) => ({ ...s, scratchpads: ops.upsert(s.scratchpads, record) }));
   };
   return (
-    <section className="grid gap-2">
+    <section className="widget">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="mr-auto font-semibold">Scratchpad</h3>
-        <button className="btn" aria-pressed={global} onClick={() => setGlobal(!global)}>Global</button>
-        <button className="btn" aria-pressed={preview} onClick={() => setPreview(!preview)}>Prévia</button>
-        <button className="btn" disabled={!pad?.content} onClick={() => void navigator.clipboard?.writeText(pad!.content).then(() => toast('Nota copiada'), () => toast('Não foi possível copiar'))}>Copiar</button>
+        <h3 className="mr-auto">Bloco de notas</h3>
+        <button className="btn btn-quiet" aria-pressed={global} title="Usar uma nota única em todos os workspaces" onClick={() => setGlobal(!global)}>Global</button>
+        <button className="btn btn-quiet" aria-pressed={preview} onClick={() => setPreview(!preview)}>Prévia</button>
+        <button className="btn btn-quiet" disabled={!pad?.content} onClick={() => void navigator.clipboard?.writeText(pad!.content).then(() => toast('Nota copiada'), () => toast('Não foi possível copiar'))}>Copiar</button>
       </div>
       {preview ? <div className="field min-h-32"><Markdown source={pad?.content ?? ''} /></div> : (
         <textarea className="field min-h-32" aria-label="Scratchpad" placeholder="Markdown: # título, - lista, **negrito**" value={pad?.content ?? ''} onChange={(e) => save(e.target.value)} />
@@ -67,8 +69,8 @@ function Inbox() {
       };
     });
   return (
-    <section className="grid gap-2">
-      <h3 className="font-semibold">Inbox de links</h3>
+    <section className="widget">
+      <h3>Inbox de links</h3>
       <form className="flex gap-1" onSubmit={(e) => {
         e.preventDefault();
         const url = sanitizeUrl(value);
@@ -91,7 +93,7 @@ function Inbox() {
           <span className="mr-auto min-w-0 truncate text-sm" title={entry.url}>{entry.url}</span>
           <button className="btn" onClick={() => promote(entry)}>+ Grid</button>
           <button className="btn" onClick={() => { if (openUrl(entry.url)) drop(entry.id); else toast('Pop-up bloqueado.'); }}>Abrir e descartar</button>
-          <button className="btn btn-icon" aria-label="Descartar" onClick={() => discard(entry)}>✕</button>
+          <button className="btn btn-quiet btn-icon" aria-label="Descartar" onClick={() => discard(entry)}><X size={16} /></button>
         </div>
       ))}
     </section>
@@ -101,28 +103,20 @@ function Inbox() {
 function Pomodoro() {
   const { mode, left, running } = usePomodoro();
   return (
-    <section className="grid gap-2">
-      <h3 className="font-semibold">Pomodoro</h3>
-      <div className="flex flex-wrap gap-1">
-        {(Object.keys(MODES) as Mode[]).map((m) => <button key={m} className="btn" aria-pressed={mode === m} onClick={() => reset(m)}>{MODES[m][0]} {MODES[m][1]}′</button>)}
+    <section className="widget">
+      <h3>Pomodoro</h3>
+      <div className="segment" role="group" aria-label="Duração">
+        {(Object.keys(MODES) as Mode[]).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => reset(m)}>{MODES[m][0]} {MODES[m][1]}′</button>)}
       </div>
-      <p className="text-center text-4xl font-bold tabular-nums" role="timer">{clock(left)}</p>
-      <div className="flex justify-center gap-2">
-        <button className="btn btn-primary" disabled={!left} onClick={running ? pause : start}>{running ? 'Pausar' : 'Iniciar'}</button>
-        <button className="btn" onClick={() => reset()}>Zerar</button>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="timer" role="timer">{clock(left)}</p>
+        <button className="btn btn-primary ml-auto" disabled={!left} onClick={running ? pause : start}>{running ? 'Pausar' : 'Iniciar'}</button>
+        <button className="btn btn-quiet" onClick={() => reset()}>Zerar</button>
       </div>
+      <div className="gauge" aria-hidden="true"><span style={{ transform: `scaleX(${1 - left / (MODES[mode][1] * 60)})` }} /></div>
     </section>
   );
 }
-
-const zoneExists = (zone: string) => {
-  try {
-    new Intl.DateTimeFormat('pt-BR', { timeZone: zone });
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 function Clocks() {
   const zones = useHub((s) => s.snapshot!.settings.timezones);
@@ -133,18 +127,17 @@ function Clocks() {
   }, []);
   const set = (timezones: string[]) => apply((s) => ({ ...s, settings: { ...s.settings, timezones } }));
   return (
-    <section className="grid gap-2">
-      <h3 className="font-semibold">Relógio e fusos</h3>
-      <p className="text-2xl font-bold tabular-nums">{now.toLocaleTimeString('pt-BR')}</p>
+    <section className="widget">
+      <h3>Fusos</h3>
       {zones.filter(zoneExists).map((z) => (
-        <div key={z} className="flex items-center gap-2 text-sm">
-          <span className="mr-auto">{z.replace(/_/g, ' ')}</span>
-          <span className="tabular-nums">{now.toLocaleTimeString('pt-BR', { timeZone: z, hour: '2-digit', minute: '2-digit' })}</span>
-          <button className="btn btn-icon" aria-label={`Remover ${z}`} onClick={() => set(zones.filter((x) => x !== z))}>✕</button>
+        <div key={z} className="zone">
+          <span className="mr-auto min-w-0">{zoneCity(z)} <span className="muted">{zoneDiff(z, now)}</span></span>
+          <span className="zone-time">{now.toLocaleTimeString('pt-BR', { timeZone: z, hour: '2-digit', minute: '2-digit' })}</span>
+          <button className="btn btn-quiet btn-icon" aria-label={`Remover ${z}`} onClick={() => set(zones.filter((x) => x !== z))}><X size={16} /></button>
         </div>
       ))}
       <select className="field" aria-label="Adicionar fuso" value="" onChange={(e) => e.target.value && !zones.includes(e.target.value) && set([...zones, e.target.value])}>
-        <option value="">+ Adicionar fuso</option>
+        <option value="">Adicionar fuso</option>
         {Intl.supportedValuesOf('timeZone').map((z) => <option key={z}>{z}</option>)}
       </select>
     </section>
@@ -156,21 +149,21 @@ function Checklist() {
   const [adding, setAdding] = useState(0);
   const set = (checklist: typeof list) => apply((s) => ({ ...s, settings: { ...s.settings, checklist } }));
   return (
-    <section className="grid gap-2">
-      <h3 className="font-semibold">Checklist</h3>
+    <section className="widget">
+      <h3>Checklist</h3>
       {list.map((c) => (
         <div key={c.id} className="flex items-center gap-2">
           <label className="mr-auto flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" checked={c.done} onChange={() => set(list.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} />
             <span className={c.done ? 'muted line-through' : ''}>{c.text}</span>
           </label>
-          <button className="btn btn-icon" aria-label={`Remover ${c.text}`} onClick={() => {
+          <button className="btn btn-quiet btn-icon" aria-label={`Remover ${c.text}`} onClick={() => {
             set(list.filter((x) => x.id !== c.id));
             toast(`"${c.text}" removido`, { label: 'Desfazer', run: () => apply((s) => ({ ...s, settings: { ...s.settings, checklist: ops.upsert(s.settings.checklist, c) } })) });
-          }}>✕</button>
+          }}><X size={16} /></button>
         </div>
       ))}
-      <InlineName key={adding} label="Novo item do checklist" onCancel={() => setAdding(adding + 1)} onSave={(text) => { set([...list, { id: uid(), text, done: false }]); setAdding(adding + 1); }} />
+      <InlineName key={adding} label="Novo item do checklist" submit="Adicionar" focus={adding > 0} onSave={(text) => { set([...list, { id: uid(), text, done: false }]); setAdding(adding + 1); }} />
     </section>
   );
 }
@@ -180,11 +173,11 @@ export default function Widgets() {
   return (
     <Modal title="Widgets" className="drawer" onClose={close}>
       <ModalHeader title="Widgets" onClose={close} />
-      <div className="grid gap-6 p-4">
+      <div className="stack">
         <Inbox />
         <Notes />
-        <Pomodoro />
         <Checklist />
+        <Pomodoro />
         <Clocks />
       </div>
     </Modal>

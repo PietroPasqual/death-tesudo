@@ -1,25 +1,47 @@
 import { useState } from 'react';
+import { DrawerLabel } from '../components/ui/DrawerLabel';
+import { TileIcon } from '../features/theming/TileIcon';
 import { buildSnapshot, TEMPLATES } from '../lib/templates';
-import { createHub, toast } from '../state/store';
+import { createHub, setDialog, toast } from '../state/store';
+
+const contents = Object.fromEntries(Object.keys(TEMPLATES).map((id) => [id, buildSnapshot([id]).items]));
 
 export function Onboarding() {
   const [chosen, setChosen] = useState<string[]>(['dev']);
-  const go = (ids: string[]) => createHub(buildSnapshot(ids)).catch((e: Error) => toast(e.message));
+  const go = (ids: string[]) => createHub(buildSnapshot(ids)).then(() => scrollTo(0, 0)).catch((e: Error) => toast(e.message));
+  const toggle = (id: string) => setChosen(chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id]);
   return (
-    <main className="mx-auto grid max-w-xl gap-4 p-6">
-      <h1 className="text-2xl font-bold">Seu hub, só neste dispositivo</h1>
-      <p className="muted">Sem conta e sem servidor. Comece por um modelo ou em branco; dá para mudar tudo depois.</p>
-      {Object.entries(TEMPLATES).map(([id, t]) => (
-        <label key={id} className="panel flex cursor-pointer items-center gap-3 p-4">
-          <input type="checkbox" checked={chosen.includes(id)} onChange={() => setChosen(chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id])} />
-          <span><strong className="block">{t.label}</strong><span className="muted text-sm">{t.description}</span></span>
-        </label>
-      ))}
+    <main className="welcome">
+      <h1>Seu hub, só neste dispositivo</h1>
+      <p className="muted">Abra as gavetas que quer levar. Sem conta e sem servidor, e dá para mudar tudo depois.</p>
+      <div className="movel">
+        <div className="drawers">
+          {Object.entries(TEMPLATES).map(([id, t]) => {
+            const open = chosen.includes(id);
+            return (
+              <div key={id} className="gaveta" data-open={open}>
+                <label className="front pull">
+                  <DrawerLabel>{t.label}</DrawerLabel>
+                  <span className="count">{t.description}</span>
+                  <input type="checkbox" checked={open} aria-label={t.label} onChange={() => toggle(id)} />
+                </label>
+                <div className="tray" inert={!open}>
+                  <div className="tray-clip">
+                    <ul className="preview">
+                      {contents[id]!.map((item) => <li key={item.id}><TileIcon item={item} style="color" size={20} /> {item.title}</li>)}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
       <div className="flex flex-wrap gap-2">
         <button className="btn btn-primary" disabled={!chosen.length} onClick={() => go(chosen)}>Usar modelos</button>
         <button className="btn" onClick={() => go([])}>Começar do zero</button>
+        <button className="btn btn-quiet" onClick={() => void go([]).then(() => setDialog({ type: 'settings', tab: 'data' }))}>Já tenho um backup</button>
       </div>
-      <p className="muted text-sm">Já tem um backup? Comece do zero e importe em Configurações → Portabilidade.</p>
     </main>
   );
 }

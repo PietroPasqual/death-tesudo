@@ -106,7 +106,9 @@ export function removeWithUndo(removal: ops.Removal | null): void {
 export const setDialog = (dialog: Dialog) => useHub.setState({ dialog, menu: null });
 export const setWorkspace = (workspaceId: string) => useHub.setState({ workspaceId });
 export const toggleEditing = () => useHub.setState((st) => ({ editing: !st.editing, menu: null }));
-export const openMenu = (e: { clientX: number; clientY: number; preventDefault(): void }, entries: MenuEntry[]) => {
+export const openMenu = (e: { clientX: number; clientY: number; detail: number; type: string; currentTarget: Element; preventDefault(): void }, entries: MenuEntry[]) => {
   e.preventDefault();
-  useHub.setState({ menu: { x: e.clientX, y: e.clientY, entries } });
+  // Pelo teclado o clique não tem posição: o menu abre junto do botão.
+  const box = e.type === 'click' && !e.detail ? e.currentTarget.getBoundingClientRect() : null;
+  useHub.setState({ menu: { x: box?.left ?? e.clientX, y: box?.bottom ?? e.clientY, entries } });
 };

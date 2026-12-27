@@ -32,6 +32,8 @@ para levar os dados, exporte de um e importe no outro.
 | `E` | Modo de edição (arrastar, redimensionar, excluir) |
 | `1`–`9` | Trocar de workspace |
 
+Clique na frente de uma gaveta para abrir ou fechar o grupo.
+
 Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
 
 ## Dados e backup

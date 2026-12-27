@@ -6,6 +6,11 @@ import { buildSnapshot } from '../src/lib/templates';
 const base = () => buildSnapshot(['dev']);
 
 describe('ops', () => {
+  it('keeps the dock in board order whatever order the database returns', () => {
+    const s = buildSnapshot(['dev', 'study', 'personal']);
+    const shuffled = { ...s, items: [...s.items].reverse(), groups: [...s.groups].reverse(), workspaces: [...s.workspaces].reverse() };
+    expect(ops.dockOf(shuffled).map((i) => i.title)).toEqual(['GitHub', 'YouTube', 'Gmail']);
+  });
   it('never removes the last workspace', () => {
     const s = base();
     expect(ops.removeWorkspace(s, s.workspaces[0]!.id)).toBe(s);

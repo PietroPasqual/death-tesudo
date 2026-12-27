@@ -57,12 +57,12 @@ export default function Palette() {
     entries = snapshot.searchEngines
       .filter((e) => (term ? e.prefix === prefix : e.prefix.startsWith(prefix)))
       .map((e) => ({
-        key: e.id, label: term ? `${e.name}: ${term}` : `!${e.prefix} — ${e.name}`, detail: 'busca',
+        key: e.id, label: term ? `${e.name}: ${term}` : e.name, detail: `!${e.prefix}`,
         run: () => { if (!term) return setQuery(`!${e.prefix} `); open(e.template.replace('{q}', encodeURIComponent(term))); close(); },
       }));
   } else if (query.startsWith('>')) {
     const q = query.slice(1).trim().toLowerCase();
-    entries = actions.filter(([name]) => name.includes(q)).map(([name, run]) => ({ key: name, label: `> ${name}`, detail: 'ação', run }));
+    entries = actions.filter(([name]) => name.includes(q)).map(([name, run]) => ({ key: name, label: name[0]!.toUpperCase() + name.slice(1), detail: 'ação', run }));
   } else {
     entries = search(docs, query).map((d) => ({
       key: d.key, label: d.label, detail: d.detail, doc: d,
@@ -91,7 +91,7 @@ export default function Palette() {
   return (
     <Modal title="Command Palette" className="palette" onClose={close}>
       <Command shouldFilter={false} label="Command Palette" loop value={selected} onValueChange={setSelected}>
-        <Command.Input autoFocus value={query} onValueChange={setQuery} placeholder="Buscar…  ! web  > ações  = conta" />
+        <Command.Input autoFocus value={query} onValueChange={setQuery} placeholder="Buscar apps, notas e na web" />
         <Command.List>
           <Command.Empty className="muted p-4 text-sm">Nada encontrado.</Command.Empty>
           {entries.map((e) => {
@@ -105,6 +105,12 @@ export default function Palette() {
             );
           })}
         </Command.List>
+        <div className="legend">
+          {([['!', 'busca na web'], ['>', 'ações'], ['=', 'conta']] as const).map(([key, text]) => (
+            <button key={key} type="button" onClick={() => { setQuery(key); document.querySelector<HTMLInputElement>('[cmdk-input]')?.focus(); }}><kbd>{key}</kbd> {text}</button>
+          ))}
+          <span className="fine-only ml-auto"><kbd>Enter</kbd> abre</span>
+        </div>
       </Command>
     </Modal>
   );

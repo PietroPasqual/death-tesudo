@@ -34,7 +34,7 @@ export function Sortable({ id, children }: { id: string; children: (drag: DragPr
   const drag = useSortable({ id });
   return children({
     ref: drag.setNodeRef,
-    style: { transform: CSS.Translate.toString(drag.transform), transition: drag.transition, opacity: drag.isDragging ? 0.5 : 1 },
+    style: { transform: CSS.Translate.toString(drag.transform), transition: drag.transition, zIndex: drag.isDragging ? 5 : undefined, opacity: drag.isDragging ? 0.85 : 1 },
     ...drag.attributes,
     ...drag.listeners,
   });

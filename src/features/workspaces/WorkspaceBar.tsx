@@ -1,68 +1,116 @@
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
-import { ConfirmButton, InlineName } from '../../components/ui';
+import { ArrowLeft, ArrowRight, Columns3, LayoutGrid, MoreHorizontal, Plus, Rows3 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { InlineName } from '../../components/ui';
 import type { ViewMode } from '../../lib/model';
 import * as ops from '../../lib/ops';
-import { apply, setWorkspace, useHub } from '../../state/store';
+import { apply, openMenu, setWorkspace, toast, useHub } from '../../state/store';
 
-const VIEWS: [ViewMode, string][] = [['bento', 'Bento'], ['columns', 'Colunas'], ['focus', 'Foco']];
+const VIEWS = [['bento', 'Grade', LayoutGrid], ['columns', 'Colunas', Columns3], ['focus', 'Foco', Rows3]] as const;
 
-export function WorkspaceBar() {
+const useCurrent = () => {
   const snapshot = useHub((s) => s.snapshot!);
   const workspaceId = useHub((s) => s.workspaceId);
-  const editing = useHub((s) => s.editing);
-  const [naming, setNaming] = useState<'new' | 'rename' | null>(null);
   const list = ops.sortedWorkspaces(snapshot);
   const current = list.find((w) => w.id === workspaceId)!;
-  const at = list.indexOf(current);
   const patch = (changes: Partial<typeof current>) => apply((s) => ({ ...s, workspaces: ops.patch(s.workspaces, current.id, changes) }));
-  const isDefault = snapshot.settings.defaultWorkspaceId === current.id;
+  return { snapshot, list, current, patch };
+};
 
+function ViewSwitch() {
+  const { current, patch } = useCurrent();
+  return (
+    <div className="views" role="group" aria-label="Modo de visualização">
+      {VIEWS.map(([view, label, Icon]) => (
+        <button key={view} type="button" className="view" aria-label={label} title={label} aria-pressed={current.viewMode === view} onClick={() => patch({ viewMode: view as ViewMode })}><Icon size={16} /></button>
+      ))}
+    </div>
+  );
+}
+
+/** Guias de fichário, presas no topo do móvel. */
+export function WorkspaceTabs() {
+  const { list, current } = useCurrent();
+  const [naming, setNaming] = useState(false);
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = tabs.current!;
+    const tab = row.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+  }, [current.id]);
   return (
     <>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <div className="flex max-w-full gap-1 overflow-x-auto p-1" role="tablist" aria-label="Workspaces">
-          {list.map((w, i) => (
-            <button key={w.id} role="tab" aria-selected={w.id === workspaceId} className="btn" title={i < 9 ? `Tecla ${i + 1}` : undefined} onClick={() => setWorkspace(w.id)}>{w.name}</button>
-          ))}
-        </div>
-        <button className="btn btn-icon" aria-label="Novo workspace" onClick={() => setNaming('new')}><Plus size={16} /></button>
-        <select className="field !w-auto" aria-label="Modo de visualização" value={current.viewMode} onChange={(e) => patch({ viewMode: e.target.value as ViewMode })}>
-          {VIEWS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-        </select>
-      </div>
       {naming && (
-        <div className="order-last w-full max-w-sm">
+        <div className="mb-3 max-w-sm">
           <InlineName
-            key={naming} label="Nome do workspace" initial={naming === 'rename' ? current.name : ''} onCancel={() => setNaming(null)}
+            label="Nome do workspace" onCancel={() => setNaming(false)}
             onSave={(name) => {
-              if (naming === 'rename') patch({ name });
-              else {
-                const { snapshot: next, id } = ops.addWorkspace(useHub.getState().snapshot!, name);
-                apply(() => next);
-                setWorkspace(id);
-              }
-              setNaming(null);
+              const { snapshot: next, id } = ops.addWorkspace(useHub.getState().snapshot!, name);
+              apply(() => next);
+              setWorkspace(id);
+              setNaming(false);
             }}
           />
         </div>
       )}
-      {editing && (
-        <div className="order-last flex w-full flex-wrap gap-1">
-          <button className="btn" onClick={() => setNaming('rename')}>Renomear workspace</button>
-          <button className="btn" disabled={at === 0} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, -1))}>← Mover</button>
-          <button className="btn" disabled={at === list.length - 1} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, 1))}>Mover →</button>
-          <button className="btn" aria-pressed={isDefault} disabled={isDefault} onClick={() => apply((s) => ({ ...s, settings: { ...s.settings, defaultWorkspaceId: current.id } }))}>Padrão</button>
-          <ConfirmButton
-            confirm="Clique de novo: apaga grupos e tiles" disabled={list.length <= 1}
-            title={list.length <= 1 ? 'É preciso ter pelo menos um workspace.' : undefined}
-            onConfirm={() => apply((s) => ops.removeWorkspace(s, current.id))}
-          >
-            Excluir workspace
-          </ConfirmButton>
-          {list.length <= 1 && <span className="muted self-center text-xs">É preciso ter pelo menos um workspace.</span>}
+      <div className="guides">
+        <div ref={tabs} className="guide-list" role="tablist" aria-label="Workspaces">
+          {list.map((w, i) => (
+            <button
+              key={w.id} role="tab" aria-selected={w.id === current.id} aria-controls="movel" className="guide" title={i < 9 ? `Tecla ${i + 1}` : undefined}
+              onClick={() => setWorkspace(w.id)}
+            >
+              <span className="truncate">{w.name}</span>
+            </button>
+          ))}
         </div>
-      )}
+        <button className="btn btn-quiet btn-icon" aria-label="Novo workspace" title="Novo workspace" onClick={() => setNaming(true)}><Plus size={16} /></button>
+        <ViewSwitch />
+      </div>
     </>
+  );
+}
+
+export function WorkspaceTools() {
+  const { snapshot, list, current, patch } = useCurrent();
+  const [step, setStep] = useState<'rename' | 'remove' | null>(null);
+  const at = list.indexOf(current);
+  const apps = snapshot.items.filter((i) => i.workspaceId === current.id).length;
+  const isDefault = snapshot.settings.defaultWorkspaceId === current.id;
+  if (step === 'rename') {
+    return (
+      <div className="workspace-tools">
+        <InlineName label="Nome do workspace" initial={current.name} onCancel={() => setStep(null)} onSave={(name) => { patch({ name }); setStep(null); }} />
+      </div>
+    );
+  }
+  if (step === 'remove') {
+    return (
+      <div className="workspace-tools" role="alert">
+        <p className="edit-hint">Excluir “{current.name}” e {apps === 1 ? 'o app que está nele' : `os ${apps} apps que estão nele`}? Não dá para desfazer.</p>
+        <button className="btn" autoFocus onClick={() => setStep(null)}>Manter</button>
+        <button className="btn btn-danger" data-armed="true" onClick={() => apply((s) => ops.removeWorkspace(s, current.id))}>Excluir workspace</button>
+      </div>
+    );
+  }
+  return (
+    <div className="workspace-tools">
+      <p className="edit-hint">
+        <span className="fine-only">Arraste os apps para reorganizar. Clique em um para editar.</span>
+        <span className="touch-only">Segure um app para arrastar. Toque para editar.</span>
+      </p>
+      <ViewSwitch />
+      <button className="btn btn-quiet btn-icon" aria-label="Mover workspace para a esquerda" title="Mover workspace para a esquerda" disabled={at === 0} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, -1))}><ArrowLeft size={16} /></button>
+      <button className="btn btn-quiet btn-icon" aria-label="Mover workspace para a direita" title="Mover workspace para a direita" disabled={at === list.length - 1} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, 1))}><ArrowRight size={16} /></button>
+      <button
+        className="btn btn-quiet btn-icon" aria-label={`Mais opções do workspace ${current.name}`} title="Mais opções do workspace"
+        onClick={(e) => openMenu(e, [
+          { label: 'Renomear workspace', run: () => setStep('rename') },
+          ...(isDefault ? [] : [{ label: 'Abrir por padrão', run: () => apply((s) => ({ ...s, settings: { ...s.settings, defaultWorkspaceId: current.id } })) }]),
+          { label: 'Excluir workspace', run: () => (list.length > 1 ? setStep('remove') : toast('É preciso ter pelo menos um workspace.')) },
+        ])}
+      >
+        <MoreHorizontal size={16} />
+      </button>
+    </div>
   );
 }

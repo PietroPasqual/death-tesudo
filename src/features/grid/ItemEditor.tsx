@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Modal, ModalHeader } from '../../components/ui';
 import { UrlDoubtPrompt } from '../../components/ui/UrlDoubtPrompt';
@@ -17,10 +18,10 @@ function LinkList({ label, addLabel, links, onChange }: { label: string; addLabe
         <div key={l.id} className="link-row">
           <input className="field link-label" aria-label={`${label}: rótulo`} placeholder="Rótulo" value={l.label} onChange={(e) => set(l.id, { label: e.target.value })} />
           <input className="field" aria-label={`${label}: URL`} placeholder="URL" value={l.url} onChange={(e) => set(l.id, { url: e.target.value })} />
-          <button type="button" className="btn btn-icon" aria-label="Remover linha" onClick={() => onChange(links.filter((x) => x.id !== l.id))}>✕</button>
+          <button type="button" className="btn btn-quiet btn-icon" aria-label="Remover linha" onClick={() => onChange(links.filter((x) => x.id !== l.id))}><X size={16} /></button>
         </div>
       ))}
-      <button type="button" className="btn justify-self-start" onClick={() => onChange([...links, { id: uid(), label: '', url: '' }])}>{addLabel}</button>
+      <button type="button" className="btn btn-quiet justify-self-start" onClick={() => onChange([...links, { id: uid(), label: '', url: '' }])}>{addLabel}</button>
     </fieldset>
   );
 }
@@ -113,7 +114,7 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
   return (
     <Modal title={existing ? 'Editar app' : 'Novo app'} onClose={dismiss}>
       <ModalHeader title={existing ? 'Editar app' : 'Novo app'} onClose={dismiss} />
-      <form ref={form} className="grid gap-3 p-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <form ref={form} className="editor" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <label className="label">URL<input className="field" autoFocus={!existing} required value={draft.url} onChange={(e) => set({ url: e.target.value })} placeholder="github.com" /></label>
         <label className="label">Título<input className="field" value={draft.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} /></label>
         <div className="grid grid-cols-2 gap-2">
@@ -125,9 +126,9 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
           </label>
           <label className="label">Tamanho
             <select className="field" value={draft.size} onChange={(e) => set({ size: e.target.value as TileSize })}>
-              <option value="1x1">1x1 · linha</option>
-              <option value="2x1">2x1 · card</option>
-              <option value="2x2">2x2 · card grande</option>
+              <option value="1x1">Linha</option>
+              <option value="2x1">Ficha</option>
+              <option value="2x2">Ficha grande</option>
             </select>
           </label>
         </div>
@@ -143,9 +144,9 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
         </label>
         {(draft.iconAssetId || icon) && icon !== null && <button type="button" className="btn justify-self-start" onClick={() => setIcon(null)}>Remover ícone próprio</button>}
         <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isDockPinned} onChange={(e) => set({ isDockPinned: e.target.checked })} /> Fixar no Dock</label>
-        {error && <p role="alert" className="text-sm font-semibold">⚠ {error}</p>}
+        {error && <p role="alert" key={error} ref={(el) => el?.scrollIntoView({ block: 'nearest' })} className="text-sm font-semibold">⚠ {error}</p>}
         {doubt && <UrlDoubtPrompt doubt={doubt} onUse={applySuggestion} onKeep={keep} onFix={fix} />}
-        <div className="flex justify-end gap-2">
+        <div className="form-end">
           <button type="button" className="btn" onClick={close}>Cancelar</button>
           <button className="btn btn-primary">Salvar</button>
         </div>

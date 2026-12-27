@@ -105,7 +105,8 @@ try {
     await page.locator('[cmdk-input]').fill('app local');
     assert.equal(await opened(() => page.keyboard.press('Enter')), 'https://staging.example.com/');
     await page.keyboard.press('e');
-    await page.getByRole('button', { name: 'Rotina' }).last().click();
+    await page.getByRole('button', { name: 'Mais opções do grupo Deploy' }).click();
+    await page.getByRole('menuitem', { name: 'Marcar como rotina' }).click();
     await page.keyboard.press('e');
     const before = context.pages().length;
     await page.getByRole('button', { name: 'Abrir rotina' }).click();
@@ -353,6 +354,42 @@ try {
     }
     const extra = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     must(extra <= 0, `sobram ${extra}px`);
+    await c.close();
+  });
+
+  await step('gaveta fecha, guarda o estado e tira os apps do teclado', async () => {
+    const [c, p] = await second();
+    const pull = p.getByRole('button', { name: /Código/, expanded: true });
+    await pull.click();
+    await p.getByRole('button', { name: /Código/, expanded: false }).waitFor();
+    await p.waitForTimeout(400);
+    const front = await p.locator('.gaveta').first().boundingBox();
+    must(front.height < 80, `gaveta fechada com ${front.height}px`);
+    must((await p.getByRole('button', { name: 'Menu de MDN' }).count()) === 0, 'app acessível com a gaveta fechada');
+    await p.reload();
+    await p.getByRole('button', { name: /Código/, expanded: false }).press('Enter');
+    await p.locator('.tile-main', { hasText: 'MDN' }).click({ trial: true });
+    await c.close();
+  });
+
+  await step('dock segue a ordem do hub; excluir workspace pede confirmação', async () => {
+    const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 } });
+    const p = await c.newPage();
+    await p.goto(base);
+    for (const name of ['Estudo', 'Pessoal']) await p.getByRole('checkbox', { name }).check();
+    await p.getByRole('button', { name: 'Usar modelos' }).click();
+    await p.locator('.dock-item').first().waitFor();
+    const dock = () => p.locator('.dock-item').evaluateAll((all) => all.map((e) => e.title).join());
+    must((await dock()) === 'GitHub,YouTube,Gmail', `dock: ${await dock()}`);
+    await p.keyboard.press('3');
+    await p.keyboard.press('e');
+    await p.getByRole('button', { name: 'Mais opções do workspace Pessoal' }).press('Enter');
+    const menu = await p.locator('.menu').boundingBox();
+    must(menu.x > 200, 'menu aberto pelo teclado foi para o canto');
+    await p.getByRole('menuitem', { name: 'Excluir workspace' }).press('Enter');
+    must((await p.getByRole('tab').count()) === 3, 'excluiu sem confirmar');
+    await p.getByRole('button', { name: 'Excluir workspace' }).click();
+    must((await p.getByRole('tab').count()) === 2, 'não excluiu');
     await c.close();
   });
 

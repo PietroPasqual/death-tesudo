@@ -8,6 +8,10 @@ export const sortedWorkspaces = (s: S) => [...s.workspaces].sort(bySort);
 export const groupsOf = (s: S, workspaceId: string) => s.groups.filter((g) => g.workspaceId === workspaceId).sort(bySort);
 export const itemsOf = (s: S, groupId: string) => s.items.filter((i) => i.groupId === groupId).sort(bySort);
 
+/** O banco devolve os itens por id; aqui eles vêm na ordem em que aparecem no hub. */
+export const boardItems = (s: S): Item[] => sortedWorkspaces(s).flatMap((w) => groupsOf(s, w.id)).flatMap((g) => itemsOf(s, g.id));
+export const dockOf = (s: S): Item[] => boardItems(s).filter((i) => i.isDockPinned);
+
 export function upsert<T extends { id: string }>(list: T[], record: T): T[] {
   return list.some((r) => r.id === record.id) ? list.map((r) => (r.id === record.id ? record : r)) : [...list, record];
 }

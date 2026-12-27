@@ -8,15 +8,17 @@ import { TileIcon } from '../theming/TileIcon';
 import { itemMenu, openItem } from './actions';
 
 const NEXT: Record<TileSize, TileSize> = { '1x1': '2x1', '2x1': '2x2', '2x2': '1x1' };
+const SIZE: Record<TileSize, string> = { '1x1': 'Linha', '2x1': 'Ficha', '2x2': 'Ficha grande' };
 
 export type DragProps = HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElement> };
 
 export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconStyle; drag?: DragProps }) {
   const editing = useHub((s) => s.editing);
-  const large = useHub((s) => s.snapshot!.workspaces.find((w) => w.id === item.workspaceId)?.viewMode === 'bento') && item.size !== '1x1';
+  const bento = useHub((s) => s.snapshot!.workspaces.find((w) => w.id === item.workspaceId)?.viewMode === 'bento');
+  const large = bento && item.size !== '1x1';
   return (
     <div
-      {...drag} className="tile panel" data-size={item.size}
+      {...drag} className={large ? 'tile card' : 'tile'} data-size={item.size}
       onContextMenu={(e) => (editing ? e.preventDefault() : openMenu(e, itemMenu(item)))}
     >
       <button
@@ -25,34 +27,38 @@ export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconSty
       >
         <TileIcon item={item} style={iconStyle} size={large ? 36 : 24} />
         <span className="tile-text">
-          <span className="tile-title truncate font-medium">{item.title}</span>
+          <span className="tile-title truncate">{item.title}</span>
           <span className="tile-host">{hostOf(itemUrl(item))}</span>
-          {item.size === '2x2' && item.note && <span className="muted line-clamp-3 text-xs">{item.note}</span>}
         </span>
+        {large && item.note && <span className="tile-note">{item.note}</span>}
       </button>
       {!editing && (item.subLinks.length > 0 || item.environments.length > 0) && (
         <div className="tile-chips">
-          {item.environments.map((env) => (
-            <button
-              key={env.id} type="button" className="chip" aria-pressed={item.activeEnvId === env.id} title={`Usar ambiente ${env.label}`}
-              onClick={() => apply((s) => ({ ...s, items: ops.patch(s.items, item.id, { activeEnvId: item.activeEnvId === env.id ? undefined : env.id }) }), { touch: false })}
-            >
-              {env.label}
-            </button>
-          ))}
+          {item.environments.length > 0 && (
+            <div className="envs" role="group" aria-label={`Ambiente de ${item.title}`}>
+              {item.environments.map((env) => (
+                <button
+                  key={env.id} type="button" className="env" aria-pressed={item.activeEnvId === env.id} title={`Usar ambiente ${env.label}`}
+                  onClick={() => apply((s) => ({ ...s, items: ops.patch(s.items, item.id, { activeEnvId: item.activeEnvId === env.id ? undefined : env.id }) }), { touch: false })}
+                >
+                  {env.label}
+                </button>
+              ))}
+            </div>
+          )}
           {item.subLinks.map((l) => (
-            <button key={l.id} type="button" className="chip" onClick={() => openItem(item, l.url)}>{l.label}<span aria-hidden="true"> ↗</span></button>
+            <button key={l.id} type="button" className="sublink" title={l.url} onClick={() => openItem(item, l.url)}>{l.label}</button>
           ))}
         </div>
       )}
       {editing ? (
         <div className="tile-edit" onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-          <button type="button" className="chip" aria-label={`Tamanho de ${item.title}: ${item.size}`} onClick={() => apply((s) => ({ ...s, items: ops.patch(s.items, item.id, { size: NEXT[item.size] }) }))}>{item.size}</button>
-          <button type="button" className="chip" aria-label={`Remover ${item.title}`} onClick={() => removeWithUndo(ops.removeItem(useHub.getState().snapshot!, item.id))}><Trash2 size={14} /></button>
+          {bento && <button type="button" className="tile-tool" title="Trocar tamanho" aria-label={`Tamanho de ${item.title}: ${SIZE[item.size]}`} onClick={() => apply((s) => ({ ...s, items: ops.patch(s.items, item.id, { size: NEXT[item.size] }) }))}>{SIZE[item.size]}</button>}
+          <button type="button" className="tile-tool" title="Remover" aria-label={`Remover ${item.title}`} onClick={() => removeWithUndo(ops.removeItem(useHub.getState().snapshot!, item.id))}><Trash2 size={15} /></button>
         </div>
       ) : (
         <button type="button" className="tile-menu" aria-label={`Menu de ${item.title}`} onClick={(e) => openMenu(e, itemMenu(item))}>
-          <MoreHorizontal size={14} />
+          <MoreHorizontal size={16} />
         </button>
       )}
     </div>

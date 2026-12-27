@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { dismiss, useHub } from '../../state/store';
 
@@ -27,9 +28,9 @@ export function Modal({ title, onClose, className = '', children }: { title: str
 
 export function ModalHeader({ title, onClose }: { title: string; onClose: () => void }) {
   return (
-    <header className="flex items-center justify-between gap-2 p-4 pb-2">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <button type="button" className="btn btn-icon" aria-label="Fechar" onClick={onClose}>✕</button>
+    <header className="modal-head">
+      <h2>{title}</h2>
+      <button type="button" className="btn btn-quiet btn-icon" aria-label="Fechar" onClick={onClose}><X size={18} /></button>
     </header>
   );
 }
@@ -54,16 +55,16 @@ export function ConfirmButton({ children, confirm, onConfirm, disabled, title }:
   );
 }
 
-export function InlineName({ label, initial = '', onSave, onCancel }: { label: string; initial?: string; onSave: (name: string) => void; onCancel: () => void }) {
+export function InlineName({ label, initial = '', submit = 'Salvar', focus = true, onSave, onCancel }: { label: string; initial?: string; submit?: string; focus?: boolean; onSave: (name: string) => void; onCancel?: () => void }) {
   const [value, setValue] = useState(initial);
   return (
     <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSave(value.trim()); }}>
       <input
-        autoFocus className="field" aria-label={label} placeholder={label} value={value} maxLength={60}
-        onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && onCancel()}
+        autoFocus={focus} className="field" aria-label={label} placeholder={label} value={value} maxLength={60}
+        onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && onCancel?.()}
       />
-      <button className="btn btn-primary">OK</button>
-      <button type="button" className="btn btn-icon" aria-label="Cancelar" onClick={onCancel}>✕</button>
+      <button className="btn btn-primary">{submit}</button>
+      {onCancel && <button type="button" className="btn btn-quiet btn-icon" aria-label="Cancelar" onClick={onCancel}><X size={16} /></button>}
     </form>
   );
 }
@@ -73,7 +74,7 @@ export function ToastStack() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className="panel flex items-center gap-3 p-3 text-sm shadow-lg" style={{ background: 'var(--s2)' }}>
+        <div key={t.id} className="toast">
           <span>{t.message}</span>
           {t.action && (
             <button className="btn btn-primary" onClick={() => { t.action!.run(); dismiss(t.id); }}>{t.action.label}</button>
