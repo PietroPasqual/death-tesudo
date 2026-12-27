@@ -1,6 +1,7 @@
 import type { Theme } from '../../lib/model';
 
 export const PRESETS = [
+  { id: 'gaveta', label: 'Gaveta', mode: 'dark' },
   { id: 'graphite', label: 'Dark Graphite', mode: 'dark' },
   { id: 'oled', label: 'OLED Pitch', mode: 'dark' },
   { id: 'nordic', label: 'Nordic Slate', mode: 'dark' },

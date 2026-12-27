@@ -19,7 +19,7 @@ const link = z.object({ id, label: text, url });
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const gradient = z.string().max(200).regex(/^(#[0-9a-f]{6}|linear-gradient\([#0-9a-z ,%.]+\))?$/i);
 const theme = z.object({
-  preset: z.enum(['graphite', 'oled', 'nordic', 'paper', 'editorial']),
+  preset: z.enum(['gaveta', 'graphite', 'oled', 'nordic', 'paper', 'editorial']),
   accent: color,
   radius: z.number().min(0).max(32),
   density: z.enum(['compact', 'comfortable', 'spacious']),

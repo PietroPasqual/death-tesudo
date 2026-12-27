@@ -34,17 +34,9 @@ describe('ops', () => {
     const off = { ...s, settings: { ...s.settings, behavior: { ...s.settings.behavior, trackFrecency: false } } };
     expect(ops.recordOpen(off, id)).toBe(off);
   });
-  it('reminds of backup after N days with changes', () => {
-    const s = base();
-    const day = 86_400_000;
-    const changed = { ...s, settings: { ...s.settings, lastBackupAt: day, lastChangeAt: 2 * day } };
-    expect(ops.needsBackup(changed, 10 * day)).toBe(false);
-    expect(ops.needsBackup(changed, 16 * day)).toBe(true);
-    expect(ops.needsBackup(s, 100 * day)).toBe(false);
-  });
   it('workspace theme overrides only what it defines', () => {
     const t = effectiveTheme(defaultTheme(), { accent: '#ff0000' });
     expect(t.accent).toBe('#ff0000');
-    expect(t.preset).toBe('graphite');
+    expect(t.preset).toBe('gaveta');
   });
 });

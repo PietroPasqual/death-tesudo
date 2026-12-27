@@ -2,6 +2,7 @@ import { MoreHorizontal, Trash2 } from 'lucide-react';
 import type { HTMLAttributes, Ref } from 'react';
 import type { IconStyle, Item, TileSize } from '../../lib/model';
 import * as ops from '../../lib/ops';
+import { hostOf } from '../../lib/url-guard';
 import { apply, openMenu, removeWithUndo, setDialog, useHub } from '../../state/store';
 import { TileIcon } from '../theming/TileIcon';
 import { itemMenu, openItem } from './actions';
@@ -12,6 +13,7 @@ export type DragProps = HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElem
 
 export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconStyle; drag?: DragProps }) {
   const editing = useHub((s) => s.editing);
+  const large = useHub((s) => s.snapshot!.workspaces.find((w) => w.id === item.workspaceId)?.viewMode === 'bento') && item.size !== '1x1';
   return (
     <div
       {...drag} className="tile panel" data-size={item.size}
@@ -21,9 +23,12 @@ export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconSty
         type="button" className="tile-main" title={item.note || item.url} tabIndex={editing ? -1 : 0}
         onClick={() => (editing ? setDialog({ type: 'item', id: item.id }) : openItem(item))}
       >
-        <TileIcon item={item} style={iconStyle} size={item.size === '2x2' ? 56 : 34} />
-        <span className="max-w-full truncate text-sm font-medium">{item.title}</span>
-        {item.size === '2x2' && item.note && <span className="muted line-clamp-3 text-xs">{item.note}</span>}
+        <TileIcon item={item} style={iconStyle} size={large ? 36 : 24} />
+        <span className="tile-text">
+          <span className="tile-title truncate font-medium">{item.title}</span>
+          <span className="tile-host">{hostOf(item.url)}</span>
+          {item.size === '2x2' && item.note && <span className="muted line-clamp-3 text-xs">{item.note}</span>}
+        </span>
       </button>
       {!editing && (item.subLinks.length > 0 || item.environments.length > 0) && (
         <div className="tile-chips">
@@ -41,7 +46,7 @@ export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconSty
         </div>
       )}
       {editing ? (
-        <div className="absolute inset-x-1 top-1 flex justify-between" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <div className="tile-edit" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <button type="button" className="chip" aria-label={`Tamanho de ${item.title}: ${item.size}`} onClick={() => apply((s) => ({ ...s, items: ops.patch(s.items, item.id, { size: NEXT[item.size] }) }))}>{item.size}</button>
           <button type="button" className="chip" aria-label={`Remover ${item.title}`} onClick={() => removeWithUndo(ops.removeItem(useHub.getState().snapshot!, item.id))}><Trash2 size={14} /></button>
         </div>

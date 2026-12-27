@@ -91,7 +91,9 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
           </label>
           <label className="label">Tamanho
             <select className="field" value={draft.size} onChange={(e) => set({ size: e.target.value as TileSize })}>
-              {['1x1', '2x1', '2x2'].map((s) => <option key={s}>{s}</option>)}
+              <option value="1x1">1x1 · linha</option>
+              <option value="2x1">2x1 · card</option>
+              <option value="2x2">2x2 · card grande</option>
             </select>
           </label>
         </div>

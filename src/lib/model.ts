@@ -1,4 +1,4 @@
-export type PresetId = 'graphite' | 'oled' | 'nordic' | 'paper' | 'editorial';
+export type PresetId = 'gaveta' | 'graphite' | 'oled' | 'nordic' | 'paper' | 'editorial';
 export type Density = 'compact' | 'comfortable' | 'spacious';
 export type Surface = 'solid' | 'soft' | 'glass';
 export type IconStyle = 'color' | 'mono' | 'monogram';
@@ -74,7 +74,7 @@ export const slugify = (name: string): string =>
   name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'workspace';
 
 export const defaultTheme = (): Theme => ({
-  preset: 'graphite', accent: '#7c9cff', radius: 14, density: 'comfortable', surface: 'solid', iconStyle: 'color',
+  preset: 'gaveta', accent: '#d0a85c', radius: 10, density: 'comfortable', surface: 'solid', iconStyle: 'color',
   wallpaper: { kind: 'none', value: '', blur: 0, scrim: 0.5 },
 });
 

@@ -52,8 +52,8 @@ function General() {
 
 const TABS = { theme: ['Aparência', ThemePanel], data: ['Portabilidade & Vault', DataPanel], general: ['Geral', General] } as const;
 
-export default function SettingsDialog() {
-  const [tab, setTab] = useState<keyof typeof TABS>('theme');
+export default function SettingsDialog({ initial = 'theme' }: { initial?: keyof typeof TABS }) {
+  const [tab, setTab] = useState<keyof typeof TABS>(initial);
   const Panel = TABS[tab][1];
   const close = () => setDialog(null);
   return (

@@ -127,10 +127,3 @@ export function recordOpen(s: S, id: string, now = Date.now()): S {
   const item = s.items.find((i) => i.id === id);
   return item ? { ...s, items: patch(s.items, id, { clickCount: item.clickCount + 1, lastOpenedAt: now }) } : s;
 }
-
-/** RN-07 */
-export function needsBackup(s: S, now = Date.now()): boolean {
-  const { lastBackupAt = 0, lastChangeAt = 0, behavior } = s.settings;
-  if (!lastChangeAt || lastChangeAt <= lastBackupAt) return false;
-  return now - (lastBackupAt || lastChangeAt) >= behavior.backupReminderDays * 86_400_000;
-}

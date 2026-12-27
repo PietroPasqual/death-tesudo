@@ -7,7 +7,7 @@ export const adapter = new IndexedDBAdapter();
 
 export type Dialog =
   | { type: 'item'; id?: string; groupId?: string }
-  | { type: 'settings' }
+  | { type: 'settings'; tab?: 'data' }
   | { type: 'widgets' }
   | { type: 'palette' }
   | null;

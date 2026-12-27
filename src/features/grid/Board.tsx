@@ -72,7 +72,7 @@ export function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyl
   useEffect(() => { if (editing && !loaded) void import('./dnd').then(setLoaded); }, [editing, loaded]);
   const dnd = editing ? loaded : null;
   const content = (
-    <div data-editing={editing} className={view === 'columns' ? 'columns' : view === 'focus' ? 'focus' : 'grid gap-6'}>
+    <div data-editing={editing} className={view === 'columns' ? 'columns' : view === 'focus' ? 'focus' : 'bento grid gap-6'}>
       {groups.map((g, i) => <GroupSection key={g.id} group={g} iconStyle={iconStyle} first={i === 0} last={i === groups.length - 1} dnd={dnd} />)}
     </div>
   );

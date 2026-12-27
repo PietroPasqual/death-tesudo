@@ -302,3 +302,10 @@ src/
 - Zod, Command Palette, ajustes e widgets ficam em chunks carregados sob demanda (RNF-02).
 - Backups usam `schemaVersion: 3`, como no fluxo 5.5.
 - Checklist e fusos do relógio ficam em `settings`.
+
+### Identidade "Gaveta" (aprovada em 2026-12-27)
+- Tema padrão `gaveta`: chumbo #161C1D, gaveta #222B2C, papel #E6E9E4, latão #D0A85C; verde #8DC3A0 só para o estado dos dados.
+- IBM Plex Sans; Plex Mono para endereços. Fontes dentro do app.
+- Plaqueta fixa com o estado real dos dados; ela também cumpre o lembrete de backup (RN-07).
+- No Bento, `1x1` é uma linha e `2x1`/`2x2` são cards.
+- Os cinco presets de RF-21 continuam disponíveis.

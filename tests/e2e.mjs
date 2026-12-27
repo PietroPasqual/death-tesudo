@@ -62,7 +62,7 @@ try {
   });
 
   await step('arrastar reordena só no modo edição e persiste', async () => {
-    const titles = () => page.locator('section').first().locator('.tile-main').allInnerTexts();
+    const titles = () => page.locator('section').first().locator('.tile-title').allInnerTexts();
     const drag = async (from, to) => {
       const a = await tile(page, from).boundingBox();
       const b = await tile(page, to).boundingBox();
@@ -235,6 +235,12 @@ try {
     await openSettings(page, 'Portabilidade & Vault');
     await page.getByText('foi alterado fora do hub').waitFor();
     await page.getByRole('button', { name: 'Desvincular' }).click();
+    await close(page);
+  });
+
+  await step('plaqueta mostra o estado e abre os dados', async () => {
+    await page.getByRole('button', { name: /Salvo neste dispositivo.*backup hoje/ }).click();
+    await page.getByRole('heading', { name: 'Armazenamento local' }).waitFor();
     await close(page);
   });
 

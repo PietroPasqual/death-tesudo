@@ -48,7 +48,7 @@ describe('contrast (WCAG AA)', () => {
   const css = readFileSync('src/styles.css', 'utf8');
   const presets = [...css.matchAll(/\[data-preset='(\w+)'\] \{ ([^}]*--s0[^}]*)\}/g)];
   it('text and muted text pass 4.5:1 on every surface of every preset', () => {
-    expect(presets).toHaveLength(5);
+    expect(presets).toHaveLength(6);
     for (const [, name, body] of presets) {
       const v = Object.fromEntries([...body!.matchAll(/--(\w+):(#\w{6})/g)].map((m) => [m[1], m[2]!]));
       for (const fg of ['text', 'muted']) for (const bg of ['s0', 's1', 's2', 's3']) {
@@ -61,6 +61,10 @@ describe('contrast (WCAG AA)', () => {
       const v = Object.fromEntries([...body!.matchAll(/--([\w-]+):(#\w{6})/g)].map((m) => [m[1], m[2]!]));
       for (const bg of ['s0', 's1']) expect(contrast(v['line-field']!, v[bg]!), `${name} ${bg}`).toBeGreaterThanOrEqual(3);
     }
+  });
+  it('the Gaveta status colors and accent are readable on cards', () => {
+    for (const c of ['#d0a85c', '#8dc3a0', '#e8a15a']) for (const bg of ['#161c1d', '#222b2c']) expect(contrast(c, bg)).toBeGreaterThanOrEqual(4.5);
+    for (const c of ['#2b6645', '#8a4b0b']) for (const bg of ['#ffffff', '#fdf9f1']) expect(contrast(c, bg)).toBeGreaterThanOrEqual(4.5);
   });
   it('on-accent is readable for any accent', () => {
     for (const c of ['#000000', '#ffffff', '#777777', '#7c9cff', '#ff0000', '#1a7f37']) expect(contrast(c, onAccent(c))).toBeGreaterThanOrEqual(4.5);
