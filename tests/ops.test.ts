@@ -15,6 +15,18 @@ describe('ops', () => {
     const s = base();
     expect(ops.removeWorkspace(s, s.workspaces[0]!.id)).toBe(s);
   });
+  it('keeps each workspace color when others move or leave, and gives new ones a free color', () => {
+    const s = buildSnapshot(['dev', 'study', 'personal']);
+    const colors = (x: typeof s) => Object.fromEntries(x.workspaces.map((w) => [w.name, ops.tabColor(w)]));
+    const before = colors(s);
+    expect(new Set(Object.values(before)).size).toBe(3);
+    const [first, second] = ops.sortedWorkspaces(s);
+    expect(colors(ops.moveWorkspace(s, first!.id, 1))).toEqual(before);
+    const { [second!.name]: _gone, ...rest } = before;
+    expect(colors(ops.removeWorkspace(s, second!.id))).toEqual(rest);
+    const { snapshot, id } = ops.addWorkspace(ops.moveWorkspace(s, first!.id, 1), 'Casa');
+    expect(Object.values(before)).not.toContain(ops.tabColor(snapshot.workspaces.find((w) => w.id === id)!));
+  });
   it('undo restores a group and its tiles in place', () => {
     const s = base();
     const group = ops.groupsOf(s, s.workspaces[0]!.id)[0]!;

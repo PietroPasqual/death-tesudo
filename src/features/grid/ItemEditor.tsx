@@ -74,7 +74,7 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
     const clean = (links: Link[]) => links.filter((l) => l.label.trim() || l.url.trim()).map((l) => ({ ...l, label: l.label.trim() || hostOf(sanitizeUrl(l.url) ?? ''), url: sanitizeUrl(l.url) }));
     const subLinks = clean(values.subLinks);
     const environments = clean(values.environments);
-    if ([...subLinks, ...environments].some((l) => !l.url)) return setError('Há uma sub-rota ou um ambiente com URL inválida.');
+    if ([...subLinks, ...environments].some((l) => !l.url)) return setError('Há um atalho ou um ambiente com URL inválida.');
     setError('');
     for (const link of [url, ...[...subLinks, ...environments].map((l) => l.url!)]) {
       const found = confirmed.has(link) ? null : urlDoubt(link);
@@ -134,7 +134,7 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
         </div>
         <label className="label">Nota curta<input className="field" value={draft.note} maxLength={280} onChange={(e) => set({ note: e.target.value })} /></label>
         <label className="label">Tags (separadas por vírgula)<input className="field" value={tags} onChange={(e) => setTags(e.target.value)} /></label>
-        <LinkList label="Sub-rotas" addLabel="+ Sub-rota" links={draft.subLinks} onChange={(subLinks) => set({ subLinks })} />
+        <LinkList label="Atalhos" addLabel="+ Atalho" links={draft.subLinks} onChange={(subLinks) => set({ subLinks })} />
         <LinkList label="Ambientes" addLabel="+ Ambiente" links={draft.environments} onChange={(environments) => set({ environments })} />
         <label className="label">Ícone próprio (imagem)
           <input className="field" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={async (e) => {

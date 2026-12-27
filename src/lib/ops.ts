@@ -1,5 +1,5 @@
 /** Mutações puras do snapshot. Registros não alterados mantêm a mesma referência (o adapter depende disso). */
-import { slugify, uid, type Group, type HubSnapshot, type Item, type Workspace } from './model';
+import { slugify, TAB_COLORS, uid, type Group, type HubSnapshot, type Item, type TabColor, type Workspace } from './model';
 
 type S = HubSnapshot;
 const bySort = <T extends { sortOrder: number }>(a: T, b: T) => a.sortOrder - b.sortOrder;
@@ -18,11 +18,15 @@ export function upsert<T extends { id: string }>(list: T[], record: T): T[] {
 export const patch = <T extends { id: string }>(list: T[], id: string, changes: Partial<T>): T[] =>
   list.map((r) => (r.id === id ? { ...r, ...changes } : r));
 
+export const tabColor = (w: Workspace): TabColor => w.color ?? TAB_COLORS[Math.abs(Math.trunc(w.sortOrder)) % TAB_COLORS.length]!;
+
 export function addWorkspace(s: S, name: string): { snapshot: S; id: string } {
   const id = uid();
+  const used = new Set(s.workspaces.map(tabColor));
   const workspace: Workspace = {
     id, name, slug: slugify(name), viewMode: 'bento',
     sortOrder: Math.max(-1, ...s.workspaces.map((w) => w.sortOrder)) + 1,
+    color: TAB_COLORS.find((c) => !used.has(c)),
   };
   return { snapshot: { ...s, workspaces: [...s.workspaces, workspace] }, id };
 }
@@ -33,7 +37,7 @@ export function moveWorkspace(s: S, id: string, delta: -1 | 1): S {
   const to = from + delta;
   if (from < 0 || to < 0 || to >= list.length) return s;
   [list[from], list[to]] = [list[to]!, list[from]!];
-  return { ...s, workspaces: list.map((w, i) => (w.sortOrder === i ? w : { ...w, sortOrder: i })) };
+  return { ...s, workspaces: list.map((w, i) => (w.sortOrder === i ? w : { ...w, sortOrder: i, color: tabColor(w) })) };
 }
 
 /** RN-05: o último workspace não pode ser excluído. */

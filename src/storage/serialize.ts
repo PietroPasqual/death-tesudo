@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { slugify, uid, type Asset, type HubSnapshot } from '../lib/model';
+import { TAB_COLORS, slugify, uid, type Asset, type HubSnapshot } from '../lib/model';
 import { sanitizeUrl } from '../lib/url-guard';
 import type { ImportReport } from './adapter';
 
@@ -46,6 +46,7 @@ const settings = z.object({
 const workspace = z.object({
   id, name: text.min(1), slug: text, sortOrder: z.number(), viewMode: z.enum(['bento', 'columns', 'focus']),
   themeOverride: theme.partial().optional(),
+  color: z.enum(TAB_COLORS).optional().catch(undefined),
 });
 const group = z.object({ id, workspaceId: id, name: text, sortOrder: z.number(), isCollapsed: z.boolean(), isRoutine: z.boolean() });
 const item = z.object({

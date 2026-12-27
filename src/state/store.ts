@@ -134,7 +134,8 @@ export function setWorkspace(workspaceId: string): void {
   document.documentElement.style.setProperty('--dir', at(workspaceId) < at(current) ? '-1' : '1');
   void move('workspace', () => {
     useHub.setState({ workspaceId, menu: null });
-    scrollTo(0, 0);
+    // Se a página estava rolada, as guias continuam presas onde o dedo está.
+    scrollTo(0, Math.min(scrollY, document.querySelector<HTMLElement>('.arquivo')?.offsetTop ?? 0));
   });
 }
 export const toggleEditing = () => void move('layout', () => useHub.setState((st) => ({ editing: !st.editing, menu: null })));

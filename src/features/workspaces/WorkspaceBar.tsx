@@ -1,12 +1,14 @@
 import { ColumnsIcon, FocusIcon, GridIcon, LeftIcon, MoreIcon, PlusIcon, RightIcon } from '../../components/ui/icons';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { InlineName, tabKeys } from '../../components/ui';
-import type { ViewMode } from '../../lib/model';
+import { TAB_COLORS, type ViewMode } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { move } from '../../state/motion';
 import { apply, openMenu, rearrange, setWorkspace, toast, useHub } from '../../state/store';
 
 const VIEWS = [['bento', 'Grade', GridIcon], ['columns', 'Colunas', ColumnsIcon], ['focus', 'Foco', FocusIcon]] as const;
+
+const COLOR_NAMES = ['Azul', 'Coral', 'Musgo', 'Lilás', 'Rosa', 'Areia'];
 
 const useCurrent = () => {
   const snapshot = useHub((s) => s.snapshot!);
@@ -61,7 +63,7 @@ export function WorkspaceTabs() {
         <div ref={tabs} className="guide-list" role="tablist" aria-label="Workspaces" onKeyDown={tabKeys}>
           {list.map((w, i) => (
             <button
-              key={w.id} role="tab" aria-selected={w.id === current.id} aria-controls="movel" tabIndex={w.id === current.id ? 0 : -1} style={{ '--vt': `guia-${w.id}` } as CSSProperties} className="guide" title={i < 9 ? `Tecla ${i + 1}` : undefined}
+              key={w.id} role="tab" aria-selected={w.id === current.id} aria-controls="movel" tabIndex={w.id === current.id ? 0 : -1} style={{ '--vt': `guia-${w.id}` } as CSSProperties} className="guide" data-tab={ops.tabColor(w)} title={i < 9 ? `Tecla ${i + 1}` : undefined}
               onClick={() => setWorkspace(w.id)}
             >
               <span className="truncate">{w.name}</span>
@@ -77,7 +79,7 @@ export function WorkspaceTabs() {
 
 export function WorkspaceTools() {
   const { snapshot, list, current, patch } = useCurrent();
-  const [step, setStep] = useState<'rename' | 'remove' | null>(null);
+  const [step, setStep] = useState<'rename' | 'color' | 'remove' | null>(null);
   const at = list.indexOf(current);
   const apps = snapshot.items.filter((i) => i.workspaceId === current.id).length;
   const isDefault = snapshot.settings.defaultWorkspaceId === current.id;
@@ -85,6 +87,18 @@ export function WorkspaceTools() {
     return (
       <div className="workspace-tools">
         <InlineName label="Nome do workspace" initial={current.name} onCancel={() => setStep(null)} onSave={(name) => { patch({ name }); setStep(null); }} />
+      </div>
+    );
+  }
+  if (step === 'color') {
+    return (
+      <div className="workspace-tools">
+        <div className="tab-colors" role="group" aria-label={`Cor da guia ${current.name}`}>
+          {TAB_COLORS.map((color, i) => (
+            <button key={color} type="button" className="tab-color" data-tab={color} aria-label={COLOR_NAMES[i]} title={COLOR_NAMES[i]} aria-pressed={ops.tabColor(current) === color} autoFocus={ops.tabColor(current) === color} onClick={() => patch({ color })} />
+          ))}
+        </div>
+        <button className="btn" onClick={() => setStep(null)}>Pronto</button>
       </div>
     );
   }
@@ -110,6 +124,7 @@ export function WorkspaceTools() {
         className="btn btn-quiet btn-icon" aria-label={`Mais opções do workspace ${current.name}`} title="Mais opções do workspace"
         onClick={(e) => openMenu(e, [
           { label: 'Renomear workspace', run: () => setStep('rename') },
+          { label: 'Mudar cor da guia', run: () => setStep('color') },
           ...(isDefault ? [] : [{ label: 'Abrir por padrão', run: () => apply((s) => ({ ...s, settings: { ...s.settings, defaultWorkspaceId: current.id } })) }]),
           { label: 'Excluir workspace', run: () => (list.length > 1 ? setStep('remove') : toast('É preciso ter pelo menos um workspace.')) },
         ])}

@@ -127,11 +127,11 @@ try {
     await tile(page, 'Figma').waitFor();
   });
 
-  await step('palette: sub-rota, conta, bang', async () => {
+  await step('palette: atalho, conta, bang', async () => {
     await page.keyboard.press('Control+k');
     const input = page.locator('[cmdk-input]');
     await input.fill('gh pr');
-    assert.match(await page.locator('[cmdk-item]').first().innerText(), /GitHub › PRs/);
+    assert.match(await page.locator('[cmdk-item]').first().innerText(), /GitHub › PRs[\s\S]*atalho/);
     await input.fill('= 100 * 1.15');
     assert.match(await page.locator('[cmdk-item]').first().innerText(), /^›?\s*115/);
     await input.fill('!gh hub local');
@@ -564,6 +564,34 @@ try {
     await c.close();
   });
 
+  await step('guias: presas ao rolar, cor escolhida persiste, busca cabe no celular', async () => {
+    const [c, p] = await second({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
+    await p.getByRole('button', { name: 'Novo workspace' }).click();
+    await p.getByLabel('Nome do workspace').fill('Casa');
+    await p.keyboard.press('Enter');
+    await p.getByRole('tab', { name: 'Casa', selected: true }).waitFor();
+    await settled(p);
+    await p.getByRole('tab').first().click();
+    await settled(p);
+    must(await p.locator('.search-hint:visible').evaluate((e) => e.scrollWidth <= e.clientWidth), 'texto da busca cortado');
+    await p.evaluate(() => scrollTo(0, 9999));
+    const top = await p.locator('.guides').evaluate((e) => e.getBoundingClientRect().top);
+    must((await p.evaluate(() => scrollY)) > 60 && top === 0, `guias não ficaram presas: ${top}`);
+    await p.getByRole('tab').last().click();
+    await settled(p);
+    must((await p.getByRole('tab').last().getAttribute('aria-selected')) === 'true', 'guia presa não trocou');
+    await p.getByRole('button', { name: 'Modo de edição' }).click();
+    await p.getByRole('button', { name: /^Mais opções do workspace/ }).click();
+    await p.getByRole('menuitem', { name: 'Mudar cor da guia' }).click();
+    await p.getByRole('button', { name: 'Rosa' }).click();
+    must((await p.locator('.arquivo').getAttribute('data-tab')) === 'rosa', 'cor não aplicada');
+    await p.getByRole('button', { name: 'Pronto' }).click();
+    await p.waitForTimeout(500);
+    await p.reload();
+    await p.locator('.guide[data-tab="rosa"]').waitFor();
+    await c.close();
+  });
+
   await step('endereço duvidoso pede confirmação', async () => {
     const [c, p] = await second();
     const hosts = () => p.locator('.tile-host').allInnerTexts();
@@ -585,8 +613,8 @@ try {
     await p.getByRole('button', { name: 'Está certo' }).click();
     await p.locator('.tile-host', { hasText: /^intranet$/ }).waitFor();
     await openEditor(p);
-    await p.getByRole('button', { name: '+ Sub-rota' }).click();
-    await p.getByLabel('Sub-rotas: URL').fill('mozilla.con');
+    await p.getByRole('button', { name: '+ Atalho' }).click();
+    await p.getByLabel('Atalhos: URL').fill('mozilla.con');
     await p.getByRole('button', { name: 'Salvar' }).click();
     await p.getByRole('button', { name: 'Usar sugestão' }).click();
     await settled(p);
