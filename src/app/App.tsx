@@ -1,4 +1,4 @@
-import { LayoutPanelLeft, Pencil, Search, Settings } from 'lucide-react';
+import { EditIcon, SearchIcon, SettingsIcon, ToolsIcon } from '../components/ui/icons';
 import { lazy, Suspense, useEffect } from 'react';
 import { ContextMenu, ToastStack } from '../components/ui';
 import { Boundary } from '../components/ui/Boundary';
@@ -71,12 +71,12 @@ export function App() {
         <header className="top">
           <Clock />
           <button className="search" aria-label="Buscar" onClick={() => setDialog({ type: 'palette' })} aria-keyshortcuts="Control+K">
-            <Search size={18} /> <span className="search-hint">Buscar apps, notas e na web</span> <kbd>{MOD} K</kbd>
+            <SearchIcon size={18} /> <span className="search-hint">Buscar apps, notas e na web</span> <kbd>{MOD} K</kbd>
           </button>
           <div className="tools">
-            <button className="btn btn-quiet btn-icon" aria-label="Widgets" title="Widgets" onClick={() => setDialog({ type: 'widgets' })}><LayoutPanelLeft size={18} /></button>
-            <button className="btn btn-quiet btn-icon" aria-label="Modo de edição" title="Modo de edição (E)" aria-pressed={editing} onClick={toggleEditing}><Pencil size={18} /></button>
-            <button className="btn btn-quiet btn-icon" aria-label="Configurações" title="Configurações" onClick={() => setDialog({ type: 'settings' })}><Settings size={18} /></button>
+            <button className="btn btn-quiet btn-icon" aria-label="Widgets" title="Widgets" onClick={() => setDialog({ type: 'widgets' })}><ToolsIcon size={20} /></button>
+            <button className="btn btn-quiet btn-icon" aria-label="Modo de edição" title="Modo de edição (E)" aria-pressed={editing} onClick={toggleEditing}><EditIcon size={20} /></button>
+            <button className="btn btn-quiet btn-icon" aria-label="Configurações" title="Configurações" onClick={() => setDialog({ type: 'settings' })}><SettingsIcon size={20} /></button>
           </div>
         </header>
         <main className="arquivo" data-view={workspace.viewMode}>

@@ -13,7 +13,7 @@ export function Dock({ iconStyle }: { iconStyle: IconStyle }) {
     <nav className="dock" aria-label="Dock">
       {pinned.map((item) => (
         <button key={item.id} type="button" className="dock-item" title={item.title} aria-label={`Dock: ${item.title}`} onClick={() => openItem(item)} onContextMenu={(e) => openMenu(e, itemMenu(item))}>
-          <TileIcon item={item} style={iconStyle} size={24} />
+          <TileIcon item={item} style={iconStyle} size={34} />
         </button>
       ))}
     </nav>

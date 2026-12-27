@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { CloseIcon } from './icons';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { dismiss, useHub } from '../../state/store';
 
@@ -30,7 +30,7 @@ export function ModalHeader({ title, onClose }: { title: string; onClose: () => 
   return (
     <header className="modal-head">
       <h2>{title}</h2>
-      <button type="button" className="btn btn-quiet btn-icon" aria-label="Fechar" onClick={onClose}><X size={18} /></button>
+      <button type="button" className="btn btn-quiet btn-icon" aria-label="Fechar" onClick={onClose}><CloseIcon size={18} /></button>
     </header>
   );
 }
@@ -64,7 +64,7 @@ export function InlineName({ label, initial = '', submit = 'Salvar', focus = tru
         onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && onCancel?.()}
       />
       <button className="btn btn-primary">{submit}</button>
-      {onCancel && <button type="button" className="btn btn-quiet btn-icon" aria-label="Cancelar" onClick={onCancel}><X size={16} /></button>}
+      {onCancel && <button type="button" className="btn btn-quiet btn-icon" aria-label="Cancelar" onClick={onCancel}><CloseIcon size={16} /></button>}
     </form>
   );
 }

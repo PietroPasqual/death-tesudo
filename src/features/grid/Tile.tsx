@@ -1,14 +1,14 @@
-import { MoreHorizontal, Trash2 } from 'lucide-react';
-import type { HTMLAttributes, Ref } from 'react';
+import { MoreIcon, TrashIcon } from '../../components/ui/icons';
+import type { CSSProperties, HTMLAttributes, Ref } from 'react';
 import { itemUrl, type IconStyle, type Item, type TileSize } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { hostOf } from '../../lib/url-guard';
 import { apply, openMenu, removeWithUndo, setDialog, useHub } from '../../state/store';
-import { TileIcon } from '../theming/TileIcon';
+import { folderColor, TileIcon } from '../theming/TileIcon';
 import { itemMenu, openItem } from './actions';
 
 const NEXT: Record<TileSize, TileSize> = { '1x1': '2x1', '2x1': '2x2', '2x2': '1x1' };
-const SIZE: Record<TileSize, string> = { '1x1': 'Linha', '2x1': 'Ficha', '2x2': 'Ficha grande' };
+const SIZE: Record<TileSize, string> = { '1x1': 'Linha', '2x1': 'Pasta', '2x2': 'Pasta grande' };
 
 export type DragProps = HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElement> };
 
@@ -16,16 +16,18 @@ export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconSty
   const editing = useHub((s) => s.editing);
   const bento = useHub((s) => s.snapshot!.workspaces.find((w) => w.id === item.workspaceId)?.viewMode === 'bento');
   const large = bento && item.size !== '1x1';
+  const color = large ? folderColor(item, iconStyle) : undefined;
+  const style = { ...drag?.style, '--folder': color } as CSSProperties;
   return (
     <div
-      {...drag} className={large ? 'tile card' : 'tile'} data-size={item.size}
+      {...drag} style={style} className={large ? `tile card ${color ? '' : 'plain'}` : 'tile'} data-size={item.size}
       onContextMenu={(e) => (editing ? e.preventDefault() : openMenu(e, itemMenu(item)))}
     >
       <button
         type="button" className="tile-main" title={item.note || itemUrl(item)} tabIndex={editing ? -1 : 0}
         onClick={() => (editing ? setDialog({ type: 'item', id: item.id }) : openItem(item))}
       >
-        <TileIcon item={item} style={iconStyle} size={large ? 36 : 24} />
+        <TileIcon item={item} style={iconStyle} size={large ? 48 : 34} />
         <span className="tile-text">
           <span className="tile-title truncate">{item.title}</span>
           <span className="tile-host">{hostOf(itemUrl(item))}</span>
@@ -54,11 +56,11 @@ export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconSty
       {editing ? (
         <div className="tile-edit" onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           {bento && <button type="button" className="tile-tool" title="Trocar tamanho" aria-label={`Tamanho de ${item.title}: ${SIZE[item.size]}`} onClick={() => apply((s) => ({ ...s, items: ops.patch(s.items, item.id, { size: NEXT[item.size] }) }))}>{SIZE[item.size]}</button>}
-          <button type="button" className="tile-tool" title="Remover" aria-label={`Remover ${item.title}`} onClick={() => removeWithUndo(ops.removeItem(useHub.getState().snapshot!, item.id))}><Trash2 size={15} /></button>
+          <button type="button" className="tile-tool" title="Remover" aria-label={`Remover ${item.title}`} onClick={() => removeWithUndo(ops.removeItem(useHub.getState().snapshot!, item.id))}><TrashIcon size={15} /></button>
         </div>
       ) : (
         <button type="button" className="tile-menu" aria-label={`Menu de ${item.title}`} onClick={(e) => openMenu(e, itemMenu(item))}>
-          <MoreHorizontal size={16} />
+          <MoreIcon size={16} />
         </button>
       )}
     </div>

@@ -1,6 +1,7 @@
 import { Command } from 'cmdk';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../../components/ui';
+import { ActionIcon, CalcIcon, GuideIcon, LinkIcon, NoteIcon, SearchIcon } from '../../components/ui/icons';
 import { focusTab, listTabs, searchBookmarks, type Tab } from '../../lib/extension';
 import { calculate, formatResult } from '../../lib/math-parser';
 import { openUrl } from '../../lib/open';
@@ -11,7 +12,13 @@ import { openItem } from '../grid/actions';
 import { PRESETS } from '../theming/apply';
 import { TileIcon } from '../theming/TileIcon';
 
-interface Entry { key: string; label: string; detail: string; run: () => void; doc?: Doc }
+interface Entry { key: string; label: string; detail: string; run: () => void; doc?: Doc; icon?: keyof typeof ICONS }
+
+const ICONS = { workspace: GuideIcon, note: NoteIcon, inbox: LinkIcon, link: LinkIcon, search: SearchIcon, action: ActionIcon, calc: CalcIcon };
+const EntryIcon = ({ kind = 'link' }: { kind?: string }) => {
+  const Icon = ICONS[kind as keyof typeof ICONS] ?? LinkIcon;
+  return <Icon size={20} />;
+};
 
 export default function Palette() {
   const snapshot = useHub((s) => s.snapshot!);
@@ -49,7 +56,7 @@ export default function Palette() {
   if (query.startsWith('=')) {
     const result = calculate(query.slice(1));
     entries = result === null ? [] : [{
-      key: 'calc', label: formatResult(result), detail: 'Enter copia',
+      key: 'calc', icon: 'calc', label: formatResult(result), detail: 'Enter copia',
       run: () => { void navigator.clipboard?.writeText(formatResult(result)).then(() => toast('Resultado copiado'), () => toast('Não foi possível copiar')); close(); },
     }];
   } else if (query.startsWith('!')) {
@@ -57,12 +64,12 @@ export default function Palette() {
     entries = snapshot.searchEngines
       .filter((e) => (term ? e.prefix === prefix : e.prefix.startsWith(prefix)))
       .map((e) => ({
-        key: e.id, label: term ? `${e.name}: ${term}` : e.name, detail: `!${e.prefix}`,
+        key: e.id, icon: 'search', label: term ? `${e.name}: ${term}` : e.name, detail: `!${e.prefix}`,
         run: () => { if (!term) return setQuery(`!${e.prefix} `); open(e.template.replace('{q}', encodeURIComponent(term))); close(); },
       }));
   } else if (query.startsWith('>')) {
     const q = query.slice(1).trim().toLowerCase();
-    entries = actions.filter(([name]) => name.includes(q)).map(([name, run]) => ({ key: name, label: name[0]!.toUpperCase() + name.slice(1), detail: 'ação', run }));
+    entries = actions.filter(([name]) => name.includes(q)).map(([name, run]) => ({ key: name, label: name[0]!.toUpperCase() + name.slice(1), detail: 'ação', icon: 'action' as const, run }));
   } else {
     entries = search(docs, query).map((d) => ({
       key: d.key, label: d.label, detail: d.detail, doc: d,
@@ -83,7 +90,7 @@ export default function Palette() {
     const engine = snapshot.searchEngines.find((e) => e.prefix === 'g') ?? snapshot.searchEngines[0];
     const term = query.trim();
     if (!entries.length && term && engine) {
-      entries.push({ key: 'web', label: `Buscar “${term}” em ${engine.name}`, detail: 'busca', run: () => { open(engine.template.replace('{q}', encodeURIComponent(term))); close(); } });
+      entries.push({ key: 'web', icon: 'search', label: `Buscar “${term}” em ${engine.name}`, detail: 'busca', run: () => { open(engine.template.replace('{q}', encodeURIComponent(term))); close(); } });
     }
   }
 
@@ -98,7 +105,7 @@ export default function Palette() {
             const item = e.doc?.itemId ? snapshot.items.find((i) => i.id === e.doc!.itemId) : undefined;
             return (
               <Command.Item key={e.key} value={e.key} onSelect={e.run}>
-                {item ? <TileIcon item={item} style={style} size={24} /> : <span className="w-6 text-center" aria-hidden="true">›</span>}
+                {item ? <TileIcon item={item} style={style} size={28} /> : <span className="entry-icon"><EntryIcon kind={e.doc?.kind ?? e.icon} /></span>}
                 <span className="min-w-0 flex-1 truncate">{e.label}</span>
                 <span className="muted text-xs">{e.detail}</span>
               </Command.Item>

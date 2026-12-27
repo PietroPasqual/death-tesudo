@@ -28,7 +28,7 @@ export function Onboarding() {
                 <div className="tray" inert={!open}>
                   <div className="tray-clip">
                     <ul className="preview">
-                      {contents[id]!.map((item) => <li key={item.id}><TileIcon item={item} style="color" size={20} /> {item.title}</li>)}
+                      {contents[id]!.map((item) => <li key={item.id}><TileIcon item={item} style="color" size={26} /> {item.title}</li>)}
                     </ul>
                   </div>
                 </div>

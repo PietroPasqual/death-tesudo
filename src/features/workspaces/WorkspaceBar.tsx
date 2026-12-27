@@ -1,11 +1,11 @@
-import { ArrowLeft, ArrowRight, Columns3, LayoutGrid, MoreHorizontal, Plus, Rows3 } from 'lucide-react';
+import { ColumnsIcon, FocusIcon, GridIcon, LeftIcon, MoreIcon, PlusIcon, RightIcon } from '../../components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { InlineName } from '../../components/ui';
 import type { ViewMode } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { apply, openMenu, setWorkspace, toast, useHub } from '../../state/store';
 
-const VIEWS = [['bento', 'Grade', LayoutGrid], ['columns', 'Colunas', Columns3], ['focus', 'Foco', Rows3]] as const;
+const VIEWS = [['bento', 'Grade', GridIcon], ['columns', 'Colunas', ColumnsIcon], ['focus', 'Foco', FocusIcon]] as const;
 
 const useCurrent = () => {
   const snapshot = useHub((s) => s.snapshot!);
@@ -21,7 +21,7 @@ function ViewSwitch() {
   return (
     <div className="views" role="group" aria-label="Modo de visualização">
       {VIEWS.map(([view, label, Icon]) => (
-        <button key={view} type="button" className="view" aria-label={label} title={label} aria-pressed={current.viewMode === view} onClick={() => patch({ viewMode: view as ViewMode })}><Icon size={16} /></button>
+        <button key={view} type="button" className="view" aria-label={label} title={label} aria-pressed={current.viewMode === view} onClick={() => patch({ viewMode: view as ViewMode })}><Icon size={18} /></button>
       ))}
     </div>
   );
@@ -63,7 +63,7 @@ export function WorkspaceTabs() {
             </button>
           ))}
         </div>
-        <button className="btn btn-quiet btn-icon" aria-label="Novo workspace" title="Novo workspace" onClick={() => setNaming(true)}><Plus size={16} /></button>
+        <button className="btn btn-quiet btn-icon" aria-label="Novo workspace" title="Novo workspace" onClick={() => setNaming(true)}><PlusIcon size={16} /></button>
         <ViewSwitch />
       </div>
     </>
@@ -99,8 +99,8 @@ export function WorkspaceTools() {
         <span className="touch-only">Segure um app para arrastar. Toque para editar.</span>
       </p>
       <ViewSwitch />
-      <button className="btn btn-quiet btn-icon" aria-label="Mover workspace para a esquerda" title="Mover workspace para a esquerda" disabled={at === 0} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, -1))}><ArrowLeft size={16} /></button>
-      <button className="btn btn-quiet btn-icon" aria-label="Mover workspace para a direita" title="Mover workspace para a direita" disabled={at === list.length - 1} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, 1))}><ArrowRight size={16} /></button>
+      <button className="btn btn-quiet btn-icon" aria-label="Mover workspace para a esquerda" title="Mover workspace para a esquerda" disabled={at === 0} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, -1))}><LeftIcon size={16} /></button>
+      <button className="btn btn-quiet btn-icon" aria-label="Mover workspace para a direita" title="Mover workspace para a direita" disabled={at === list.length - 1} onClick={() => apply((s) => ops.moveWorkspace(s, current.id, 1))}><RightIcon size={16} /></button>
       <button
         className="btn btn-quiet btn-icon" aria-label={`Mais opções do workspace ${current.name}`} title="Mais opções do workspace"
         onClick={(e) => openMenu(e, [
@@ -109,7 +109,7 @@ export function WorkspaceTools() {
           { label: 'Excluir workspace', run: () => (list.length > 1 ? setStep('remove') : toast('É preciso ter pelo menos um workspace.')) },
         ])}
       >
-        <MoreHorizontal size={16} />
+        <MoreIcon size={16} />
       </button>
     </div>
   );

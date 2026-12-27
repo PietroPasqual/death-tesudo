@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { CloseIcon } from '../components/ui/icons';
 import { useState } from 'react';
 import { Modal, ModalHeader } from '../components/ui';
 import DataPanel from '../features/import-export/DataPanel';
@@ -34,7 +34,7 @@ function General() {
         {engines.map((e) => (
           <div key={e.id} className="flex items-center gap-2 text-sm">
             <code>!{e.prefix}</code><span className="mr-auto min-w-0 truncate" title={e.template}>{e.name}</span>
-            <button className="btn btn-quiet btn-icon" aria-label={`Remover !${e.prefix}`} onClick={() => apply((s) => ({ ...s, searchEngines: s.searchEngines.filter((x) => x.id !== e.id) }))}><X size={16} /></button>
+            <button className="btn btn-quiet btn-icon" aria-label={`Remover !${e.prefix}`} onClick={() => apply((s) => ({ ...s, searchEngines: s.searchEngines.filter((x) => x.id !== e.id) }))}><CloseIcon size={16} /></button>
           </div>
         ))}
         <form className="grid gap-1" onSubmit={(ev) => {

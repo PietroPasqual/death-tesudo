@@ -243,7 +243,7 @@ export interface StorageAdapter {
 - **Persistência Local:** Dexie.js (`IndexedDB`) + `BroadcastChannel` + File System Access API (Fase 2)
 - **Estado & Busca:** Zustand + `useLiveQuery` + `cmdk` + `fuse.js` + Zod
 - **Layout Interativo:** `@dnd-kit`
-- **Ícones Offline:** `lucide-react` + subset local de `simple-icons` + gerador SVG de monogramas
+- **Ícones Offline:** conjunto próprio + subset local de `simple-icons` + gerador SVG de monogramas
 - **Empacotamento & Deploy:** `vite-plugin-pwa` + Cloudflare Pages estático (custo zero)
 
 ### 7.2 Arquitetura de Diretórios
@@ -314,7 +314,8 @@ src/
 A primeira fase aplicou a paleta. Esta dá forma ao objeto: o hub é um arquivo de aço.
 - **Grupo = gaveta.** Frente com porta-etiqueta de latão e puxador; clicar abre ou fecha. Fechada, mostra os ícones do que guarda.
 - **Workspace = guia de fichário**, presa no topo do móvel. O modo de visualização fica na mesma linha; no celular, só na edição.
-- **`2x1` e `2x2` = ficha de papel** com filete de latão. `1x1` é uma linha sem caixa. Na interface: Ficha, Ficha grande e Linha.
+- **App = pasta.** O ícone é uma pasta com aba na cor da marca (papel, se a marca for preta ou branca); `2x1` e `2x2` são a mesma pasta aberta, tingida com essa cor. `1x1` é uma linha sem caixa. Na interface: Pasta, Pasta grande e Linha.
+- **Ícones da interface próprios** (`src/components/ui/icons.tsx`): grade de 24, contorno reto de 2 px e uma única peça cheia. Sem biblioteca de ícones; os símbolos das marcas continuam vindo do `simple-icons`.
 - **Ambientes** são um seletor (só um vale por vez); **sub-rotas** são links. Antes os dois tinham o mesmo desenho.
 - **Rodapé único**: estado dos dados e Dock, no lugar de duas barras sobrepostas ao conteúdo.
 - **Edição**: renomear, rotina e excluir ficam no menu ⋯ do grupo e do workspace. Excluir workspace confirma na própria barra (RN-04).

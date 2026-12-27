@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { CloseIcon } from '../../components/ui/icons';
 import { useEffect, useState } from 'react';
 import { Modal, ModalHeader, InlineName } from '../../components/ui';
 import { newItem, uid, type InboxItem, type Scratchpad } from '../../lib/model';
@@ -93,7 +93,7 @@ function Inbox() {
           <span className="mr-auto min-w-0 truncate text-sm" title={entry.url}>{entry.url}</span>
           <button className="btn" onClick={() => promote(entry)}>+ Grid</button>
           <button className="btn" onClick={() => { if (openUrl(entry.url)) drop(entry.id); else toast('Pop-up bloqueado.'); }}>Abrir e descartar</button>
-          <button className="btn btn-quiet btn-icon" aria-label="Descartar" onClick={() => discard(entry)}><X size={16} /></button>
+          <button className="btn btn-quiet btn-icon" aria-label="Descartar" onClick={() => discard(entry)}><CloseIcon size={16} /></button>
         </div>
       ))}
     </section>
@@ -133,7 +133,7 @@ function Clocks() {
         <div key={z} className="zone">
           <span className="mr-auto min-w-0">{zoneCity(z)} <span className="muted">{zoneDiff(z, now)}</span></span>
           <span className="zone-time">{now.toLocaleTimeString('pt-BR', { timeZone: z, hour: '2-digit', minute: '2-digit' })}</span>
-          <button className="btn btn-quiet btn-icon" aria-label={`Remover ${z}`} onClick={() => set(zones.filter((x) => x !== z))}><X size={16} /></button>
+          <button className="btn btn-quiet btn-icon" aria-label={`Remover ${z}`} onClick={() => set(zones.filter((x) => x !== z))}><CloseIcon size={16} /></button>
         </div>
       ))}
       <select className="field" aria-label="Adicionar fuso" value="" onChange={(e) => e.target.value && !zones.includes(e.target.value) && set([...zones, e.target.value])}>
@@ -160,7 +160,7 @@ function Checklist() {
           <button className="btn btn-quiet btn-icon" aria-label={`Remover ${c.text}`} onClick={() => {
             set(list.filter((x) => x.id !== c.id));
             toast(`"${c.text}" removido`, { label: 'Desfazer', run: () => apply((s) => ({ ...s, settings: { ...s.settings, checklist: ops.upsert(s.settings.checklist, c) } })) });
-          }}><X size={16} /></button>
+          }}><CloseIcon size={16} /></button>
         </div>
       ))}
       <InlineName key={adding} label="Novo item do checklist" submit="Adicionar" focus={adding > 0} onSave={(text) => { set([...list, { id: uid(), text, done: false }]); setAdding(adding + 1); }} />

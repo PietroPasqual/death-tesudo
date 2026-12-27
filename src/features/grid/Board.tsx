@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, MoreHorizontal, Plus } from 'lucide-react';
+import { DownIcon, MoreIcon, PlusIcon, UpIcon } from '../../components/ui/icons';
 import { useEffect, useState } from 'react';
 import { InlineName } from '../../components/ui';
 import { DrawerLabel } from '../../components/ui/DrawerLabel';
@@ -30,7 +30,7 @@ function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyl
   if (!items.length) {
     tiles.push(
       <button key="add" type="button" className="tile-empty" onClick={() => setDialog({ type: 'item', groupId: group.id })}>
-        <Plus size={18} /> Gaveta vazia. Adicionar app
+        <PlusIcon size={18} /> Gaveta vazia. Adicionar app
       </button>,
     );
   }
@@ -44,17 +44,17 @@ function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyl
             <button type="button" className="pull" aria-expanded={open} aria-controls={tray} title={open ? 'Fechar gaveta' : 'Abrir gaveta'} onClick={() => patchGroup(group.id, { isCollapsed: open })}>
               <DrawerLabel>{group.name}</DrawerLabel>
               <span className="count">{items.length} {items.length === 1 ? 'app' : 'apps'}</span>
-              <span className="handle" aria-hidden="true" />
-              {!open && !editing && <span className="peek" aria-hidden="true">{items.slice(0, 6).map((item) => <TileIcon key={item.id} item={item} style={iconStyle} size={18} />)}</span>}
+              {!open && !editing && <span className="peek" aria-hidden="true">{items.slice(0, 6).map((item) => <TileIcon key={item.id} item={item} style={iconStyle} size={24} />)}</span>}
+              {!editing && <span className="handle" aria-hidden="true" />}
             </button>
           </h2>
         )}
         {group.isRoutine && !editing && items.length > 0 && <button type="button" className="btn front-action" onClick={() => openRoutine(items)}>Abrir rotina</button>}
         {editing && !renaming && (
           <div className="front-tools">
-            <button className="btn" onClick={() => setDialog({ type: 'item', groupId: group.id })}><Plus size={14} /> App</button>
-            <button className="btn btn-quiet btn-icon" aria-label="Mover grupo para cima" disabled={first} onClick={() => apply((s) => ops.moveGroup(s, group.id, -1))}><ArrowUp size={16} /></button>
-            <button className="btn btn-quiet btn-icon" aria-label="Mover grupo para baixo" disabled={last} onClick={() => apply((s) => ops.moveGroup(s, group.id, 1))}><ArrowDown size={16} /></button>
+            <button className="btn" onClick={() => setDialog({ type: 'item', groupId: group.id })}><PlusIcon size={14} /> App</button>
+            <button className="btn btn-quiet btn-icon" aria-label="Mover grupo para cima" disabled={first} onClick={() => apply((s) => ops.moveGroup(s, group.id, -1))}><UpIcon size={16} /></button>
+            <button className="btn btn-quiet btn-icon" aria-label="Mover grupo para baixo" disabled={last} onClick={() => apply((s) => ops.moveGroup(s, group.id, 1))}><DownIcon size={16} /></button>
             <button
               className="btn btn-quiet btn-icon" aria-label={`Mais opções do grupo ${group.name}`}
               onClick={(e) => openMenu(e, [
@@ -63,7 +63,7 @@ function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyl
                 { label: 'Excluir grupo', run: () => removeWithUndo(ops.removeGroup(useHub.getState().snapshot!, group.id)) },
               ])}
             >
-              <MoreHorizontal size={16} />
+              <MoreIcon size={16} />
             </button>
           </div>
         )}
@@ -100,7 +100,7 @@ export function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyl
           {adding ? (
             <InlineName label="Nome do grupo" onCancel={() => setAdding(false)} onSave={(name) => { apply((s) => ops.addGroup(s, workspaceId, name).snapshot); setAdding(false); }} />
           ) : (
-            <button className="btn btn-quiet" onClick={() => setAdding(true)}><Plus size={16} /> Novo grupo</button>
+            <button className="btn btn-quiet" onClick={() => setAdding(true)}><PlusIcon size={16} /> Novo grupo</button>
           )}
         </div>
       )}
