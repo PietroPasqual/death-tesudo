@@ -1,0 +1,95 @@
+export type PresetId = 'graphite' | 'oled' | 'nordic' | 'paper' | 'editorial';
+export type Density = 'compact' | 'comfortable' | 'spacious';
+export type Surface = 'solid' | 'soft' | 'glass';
+export type IconStyle = 'color' | 'mono' | 'monogram';
+export type ViewMode = 'bento' | 'columns' | 'focus';
+export type TileSize = '1x1' | '2x1' | '2x2';
+
+export interface Wallpaper {
+  kind: 'none' | 'color' | 'gradient' | 'image';
+  value: string;
+  assetId?: string;
+  blur: number;
+  scrim: number;
+}
+export interface Theme {
+  preset: PresetId;
+  accent: string;
+  radius: number;
+  density: Density;
+  surface: Surface;
+  iconStyle: IconStyle;
+  wallpaper: Wallpaper;
+}
+export interface Link { id: string; label: string; url: string }
+export interface ChecklistEntry { id: string; text: string; done: boolean }
+
+export interface Settings {
+  id: 'singleton';
+  globalTheme: Theme;
+  behavior: { trackFrecency: boolean; openInNewTab: boolean; backupReminderDays: number };
+  defaultWorkspaceId: string;
+  lastBackupAt?: number;
+  lastChangeAt?: number;
+  checklist: ChecklistEntry[];
+  timezones: string[];
+}
+export interface Workspace {
+  id: string; name: string; slug: string; sortOrder: number; viewMode: ViewMode;
+  themeOverride?: Partial<Theme>;
+}
+export interface Group {
+  id: string; workspaceId: string; name: string; sortOrder: number; isCollapsed: boolean; isRoutine: boolean;
+}
+export interface Item {
+  id: string; workspaceId: string; groupId: string; title: string; url: string; size: TileSize;
+  note: string; tags: string[]; subLinks: Link[]; environments: Link[]; activeEnvId?: string;
+  iconAssetId?: string; isDockPinned: boolean; sortOrder: number; clickCount: number; lastOpenedAt?: number;
+}
+export interface InboxItem { id: string; url: string; title: string; createdAt: number }
+export interface Scratchpad { id: string; workspaceId: string | null; content: string; updatedAt: number }
+export interface SearchEngine { id: string; prefix: string; name: string; template: string }
+export interface Asset { id: string; kind: 'icon' | 'wallpaper'; blob: Blob }
+
+export interface HubSnapshot {
+  settings: Settings;
+  workspaces: Workspace[];
+  groups: Group[];
+  items: Item[];
+  inboxItems: InboxItem[];
+  scratchpads: Scratchpad[];
+  searchEngines: SearchEngine[];
+  assets: Asset[];
+}
+
+export const TABLES = ['workspaces', 'groups', 'items', 'inboxItems', 'scratchpads', 'searchEngines', 'assets'] as const;
+export type TableName = (typeof TABLES)[number];
+
+export const uid = (): string => crypto.randomUUID();
+
+export const slugify = (name: string): string =>
+  name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'workspace';
+
+export const defaultTheme = (): Theme => ({
+  preset: 'graphite', accent: '#7c9cff', radius: 14, density: 'comfortable', surface: 'solid', iconStyle: 'color',
+  wallpaper: { kind: 'none', value: '', blur: 0, scrim: 0.5 },
+});
+
+export const defaultEngines = (): SearchEngine[] =>
+  [
+    ['g', 'Google', 'https://www.google.com/search?q={q}'],
+    ['gh', 'GitHub', 'https://github.com/search?q={q}'],
+    ['mdn', 'MDN', 'https://developer.mozilla.org/search?q={q}'],
+    ['yt', 'YouTube', 'https://www.youtube.com/results?search_query={q}'],
+  ].map(([prefix, name, template]) => ({ id: `engine-${prefix}`, prefix: prefix!, name: name!, template: template! }));
+
+export const newItem = (data: Partial<Item> & Pick<Item, 'workspaceId' | 'groupId' | 'title' | 'url'>): Item => ({
+  id: uid(), size: '1x1', note: '', tags: [], subLinks: [], environments: [], isDockPinned: false,
+  sortOrder: 0, clickCount: 0, ...data,
+});
+
+/** RN-02: o workspace sobrescreve só o que definir. */
+export const effectiveTheme = (global: Theme, override?: Partial<Theme>): Theme => ({ ...global, ...override });
+
+export const itemUrl = (item: Item, envId = item.activeEnvId): string =>
+  item.environments.find((e) => e.id === envId)?.url ?? item.url;
