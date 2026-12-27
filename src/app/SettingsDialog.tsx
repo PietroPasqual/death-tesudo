@@ -1,10 +1,12 @@
+import { CloseIcon } from '../components/ui/icons';
 import { useState } from 'react';
-import { Modal, ModalHeader } from '../components/ui';
+import { Modal, ModalHeader, tabKeys } from '../components/ui';
 import DataPanel from '../features/import-export/DataPanel';
 import ThemePanel from '../features/theming/ThemePanel';
 import { uid, type SearchEngine } from '../lib/model';
 import * as ops from '../lib/ops';
 import { sanitizeUrl } from '../lib/url-guard';
+import { move } from '../state/motion';
 import { apply, setDialog, toast, useHub } from '../state/store';
 
 function General() {
@@ -15,7 +17,8 @@ function General() {
   const { behavior } = settings;
   const [days, setDays] = useState<string | null>(null);
   return (
-    <div className="grid gap-4">
+    <div className="stack">
+      <section>
       <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.openInNewTab} onChange={(e) => set({ openInNewTab: e.target.checked })} /> Abrir links em nova aba</label>
       <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.trackFrecency} onChange={(e) => set({ trackFrecency: e.target.checked })} /> Contar usos para ordenar a busca (fica só neste dispositivo)</label>
       <label className="label">Lembrar de fazer backup após (dias)
@@ -25,12 +28,14 @@ function General() {
           if (n >= 1 && n <= 3650) set({ backupReminderDays: n });
         }} />
       </label>
-      <section className="grid gap-2">
-        <h3 className="font-semibold">Bangs da busca</h3>
+      </section>
+      <section>
+        <h3>Atalhos da busca na web</h3>
+        <p className="muted text-sm">Digite <code>!gh termo</code> na busca para pesquisar direto no site.</p>
         {engines.map((e) => (
           <div key={e.id} className="flex items-center gap-2 text-sm">
             <code>!{e.prefix}</code><span className="mr-auto min-w-0 truncate" title={e.template}>{e.name}</span>
-            <button className="btn btn-icon" aria-label={`Remover !${e.prefix}`} onClick={() => apply((s) => ({ ...s, searchEngines: s.searchEngines.filter((x) => x.id !== e.id) }))}>✕</button>
+            <button className="btn btn-quiet btn-icon" aria-label={`Remover !${e.prefix}`} onClick={() => apply((s) => ({ ...s, searchEngines: s.searchEngines.filter((x) => x.id !== e.id) }))}><CloseIcon size={16} /></button>
           </div>
         ))}
         <form className="grid gap-1" onSubmit={(ev) => {
@@ -47,10 +52,17 @@ function General() {
           <input className="field" aria-label="Prefixo" placeholder="prefixo (ex.: npm)" value={draft.prefix} onChange={(e) => setDraft({ ...draft, prefix: e.target.value })} />
           <input className="field" aria-label="Nome do buscador" placeholder="Nome" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           <input className="field" aria-label="URL do buscador" placeholder="https://site.com/search?q={q}" value={draft.template} onChange={(e) => setDraft({ ...draft, template: e.target.value })} />
-          <button className="btn justify-self-start">Salvar bang</button>
+          <button className="btn justify-self-start">Salvar atalho</button>
         </form>
       </section>
-      <p className="muted text-xs">Atalhos: Ctrl/⌘+K ou / busca · E edita · 1–9 troca de workspace.</p>
+      <section>
+        <h3>Teclado</h3>
+        <dl className="keys">
+          <dt><kbd>Ctrl</kbd> <kbd>K</kbd> ou <kbd>/</kbd></dt><dd>Buscar</dd>
+          <dt><kbd>E</kbd></dt><dd>Entrar e sair da edição</dd>
+          <dt><kbd>1</kbd> a <kbd>9</kbd></dt><dd>Trocar de workspace</dd>
+        </dl>
+      </section>
     </div>
   );
 }
@@ -64,10 +76,10 @@ export default function SettingsDialog({ initial = 'theme' }: { initial?: keyof 
   return (
     <Modal title="Configurações" onClose={close}>
       <ModalHeader title="Configurações" onClose={close} />
-      <div className="flex flex-wrap gap-1 px-4" role="tablist">
-        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} className="btn" onClick={() => setTab(k)}>{TABS[k][0]}</button>)}
+      <div className="tabs" role="tablist" aria-label="Seções" onKeyDown={tabKeys}>
+        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} onClick={() => void move('dialog', () => setTab(k))}>{TABS[k][0]}</button>)}
       </div>
-      <div className="p-4"><Panel /></div>
+      <Panel />
     </Modal>
   );
 }

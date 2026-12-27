@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { brandFor, monogram } from '../../lib/icons-catalog';
 import type { IconStyle, Item } from '../../lib/model';
 import { useHub } from '../../state/store';
-import { luminance } from './apply';
+import { contrast, luminance } from './apply';
 
 export function useAssetUrl(assetId?: string): string | undefined {
   const blob = useHub((s) => s.snapshot?.assets.find((a) => a.id === assetId)?.blob);
@@ -16,25 +16,37 @@ export function useAssetUrl(assetId?: string): string | undefined {
   return url;
 }
 
-export function TileIcon({ item, style, size = 36 }: { item: Item; style: IconStyle; size?: number }) {
+/** Cor da pasta do app. Marcas quase pretas ou quase brancas não têm cor própria: usam a pasta de papel. */
+export function folderColor(item: Item, style: IconStyle): string | undefined {
+  if (style === 'mono') return undefined;
+  const brand = style === 'color' ? brandFor(item.url) : undefined;
+  if (!brand) return monogram(item.title, item.url).color;
+  const l = luminance(`#${brand.hex}`);
+  return l > 0.04 && l < 0.75 ? `#${brand.hex}` : undefined;
+}
+
+/** O ícone do Hub: uma pasta com aba, na cor da marca, com o símbolo ou as iniciais na frente. */
+export function TileIcon({ item, style, size = 34 }: { item: Item; style: IconStyle; size?: number }) {
   const upload = useAssetUrl(item.iconAssetId);
-  if (style !== 'monogram') {
-    if (upload) {
-      return <img src={upload} alt="" width={size} height={size} draggable={false} style={{ borderRadius: 8, objectFit: 'contain', filter: style === 'mono' ? 'grayscale(1)' : undefined }} />;
-    }
-    const brand = brandFor(item.url);
-    if (brand) {
-      // Marcas quase pretas ou quase brancas seguem a cor do texto para não sumirem no fundo.
-      const l = luminance(`#${brand.hex}`);
-      const fill = style === 'color' && l > 0.04 && l < 0.75 ? `#${brand.hex}` : 'currentColor';
-      return <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} aria-hidden="true" style={{ flexShrink: 0 }}><path d={brand.path} /></svg>;
-    }
+  if (upload && style !== 'monogram') {
+    return <img src={upload} alt="" width={size} height={size} draggable={false} style={{ borderRadius: 4, objectFit: 'contain', flexShrink: 0, filter: style === 'mono' ? 'grayscale(1)' : undefined }} />;
   }
-  const m = monogram(item.title, item.url);
+  const brand = style === 'monogram' ? undefined : brandFor(item.url);
+  const color = folderColor(item, style);
+  const dark = color?.startsWith('#') && contrast(color, '#ffffff') < 3;
+  const colors = color ? { '--folder': color, '--glyph': dark ? 'var(--on-folder-light)' : 'var(--on-folder)' } : {};
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" style={{ flexShrink: 0 }}>
-      <rect width="40" height="40" rx="10" fill={style === 'mono' ? 'var(--s3)' : m.color} />
-      <text x="20" y="26" textAnchor="middle" fontSize="16" fontWeight="700" fill={style === 'mono' ? 'var(--text)' : 'var(--on-monogram)'}>{m.text}</text>
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="folder" style={colors as CSSProperties}>
+      <path className="folder-back" d="M2 8a3 3 0 0 1 3-3h10.5a3 3 0 0 1 2.3 1.1L20.500 9H35a3 3 0 0 1 3 3v10H2z" />
+      <path className="folder-sheet" d="M6 14h28v14H6z" />
+      <g className="folder-lid">
+      <path className="folder-front" d="M2 13h36v20a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" />
+      {brand ? (
+        <path className="folder-glyph" transform="translate(10.2 14.7) scale(.82)" d={brand.path} />
+      ) : (
+        <text className="folder-glyph" x="20" y="30.5" textAnchor="middle" fontSize="17" fontWeight="600">{monogram(item.title, item.url).text}</text>
+      )}
+      </g>
     </svg>
   );
 }

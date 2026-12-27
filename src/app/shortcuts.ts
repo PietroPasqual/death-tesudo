@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { sortedWorkspaces } from '../lib/ops';
-import { setDialog, setWorkspace, toggleEditing, useHub } from '../state/store';
+import { openDialog, setDialog, setWorkspace, toggleEditing, useHub } from '../state/store';
 
 export function useShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const { snapshot, dialog } = useHub.getState();
+      const { snapshot } = useHub.getState();
+      const dialog = openDialog();
       if (!snapshot) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -23,7 +24,13 @@ export function useShortcuts(): void {
         if (workspace) setWorkspace(workspace.id);
       }
     };
+    // Na captura, para ver o estado antes que o menu, um campo ou o arraste tratem o mesmo Esc.
+    const onEscape = (e: KeyboardEvent) => {
+      const { editing, menu } = useHub.getState();
+      if (e.key === 'Escape' && editing && !openDialog() && !menu && !(e.target as HTMLElement).closest('input') && !document.querySelector('[data-dragging]')) toggleEditing();
+    };
     addEventListener('keydown', onKey);
-    return () => removeEventListener('keydown', onKey);
+    addEventListener('keydown', onEscape, true);
+    return () => { removeEventListener('keydown', onKey); removeEventListener('keydown', onEscape, true); };
   }, []);
 }

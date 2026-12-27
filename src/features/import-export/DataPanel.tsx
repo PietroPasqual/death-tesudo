@@ -28,11 +28,11 @@ export default function DataPanel() {
   const bookmarks = chosen && isBookmarksFile(chosen);
 
   return (
-    <div className="grid gap-5">
-      <section className="grid gap-2">
-        <h3 className="font-semibold">Armazenamento local</h3>
+    <div className="stack">
+      <section>
+        <h3>Armazenamento local</h3>
         <p className="text-sm">
-          Persistência: <strong data-testid="persist">{usage ? (usage.persistent ? 'ativa' : 'não garantida') : '…'}</strong> · Espaço usado: <strong>{usage ? size(usage.bytes) : '…'}</strong>
+          Persistência: <strong data-testid="persist">{usage ? (usage.persistent ? 'ativa' : 'não garantida') : '…'}</strong>. Espaço usado: <strong>{usage ? size(usage.bytes) : '…'}</strong>
         </p>
         {usage && !usage.persistent && (
           <button className="btn justify-self-start" onClick={() => run(async () => {
@@ -43,8 +43,8 @@ export default function DataPanel() {
         )}
       </section>
 
-      <section className="grid gap-2">
-        <h3 className="font-semibold">Exportar</h3>
+      <section>
+        <h3>Exportar</h3>
         <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={includeAssets} onChange={(e) => setIncludeAssets(e.target.checked)} /> Incluir ícones e wallpapers</label>
         <label className="label">Senha (opcional, gera .hub.enc)<input className="field" type="password" autoComplete="new-password" value={exportPassword} onChange={(e) => setExportPassword(e.target.value)} /></label>
         {exportPassword && (
@@ -56,8 +56,8 @@ export default function DataPanel() {
         <button className="btn btn-primary justify-self-start" disabled={!!exportPassword && exportRepeat !== exportPassword} onClick={() => run(() => exportBackup({ includeAssets, password: exportPassword }))}>Baixar backup</button>
       </section>
 
-      <section className="grid gap-2">
-        <h3 className="font-semibold">Importar</h3>
+      <section>
+        <h3>Importar</h3>
         <label className="label">Backup (.json, .hub.enc) ou favoritos (.html)
           <input className="field" type="file" accept=".json,.enc,.html,.htm" onChange={(e) => setChosen(e.target.files?.[0])} />
         </label>
@@ -70,8 +70,8 @@ export default function DataPanel() {
         )}
       </section>
 
-      <section className="grid gap-2">
-        <h3 className="font-semibold">Vault local</h3>
+      <section>
+        <h3>Vault: salvar em um arquivo</h3>
         {status === 'unsupported' ? (
           <p className="muted text-sm">Este navegador não permite salvar direto em um arquivo. Use “Baixar backup”; o hub lembra você de tempos em tempos.</p>
         ) : (
@@ -117,8 +117,9 @@ export default function DataPanel() {
 
       {result && <p key={result} role="status" ref={(el) => el?.scrollIntoView({ block: 'nearest' })} className="panel p-3 text-sm">{result}</p>}
 
-      <section className="grid gap-2">
-        <h3 className="font-semibold">Zona de perigo</h3>
+      <section>
+        <h3>Apagar</h3>
+        <p className="muted text-sm">Remove tudo deste navegador. Baixe um backup antes, se quiser voltar.</p>
         <ConfirmButton confirm="Clique de novo para apagar tudo" onConfirm={() => run(async () => {
           await vault.unlinkVault();
           await wipeHub();

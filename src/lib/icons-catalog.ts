@@ -49,5 +49,5 @@ export function monogram(title: string, url: string): { text: string; color: str
   const text = (words.length > 1 ? words[0]![0]! + words[1]![0]! : (words[0] ?? '?').slice(0, 2)).toUpperCase();
   let hash = 0;
   for (const c of hostOf(url) || title) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-  return { text, color: `hsl(${hash % 360} 55% 32%)` };
+  return { text, color: `hsl(${hash % 360} 34% 35%)` };
 }

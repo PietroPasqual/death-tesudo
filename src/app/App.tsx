@@ -1,4 +1,4 @@
-import { LayoutPanelLeft, Pencil, Search, Settings } from 'lucide-react';
+import { EditIcon, SearchIcon, SettingsIcon, ToolsIcon } from '../components/ui/icons';
 import { lazy, Suspense, useEffect } from 'react';
 import { ContextMenu, ToastStack } from '../components/ui';
 import { Boundary } from '../components/ui/Boundary';
@@ -8,9 +8,10 @@ import { initVault } from '../storage/file-vault';
 import { Board } from '../features/grid/Board';
 import { Wallpaper } from '../features/theming/Wallpaper';
 import { applyTheme } from '../features/theming/apply';
-import { WorkspaceBar } from '../features/workspaces/WorkspaceBar';
+import { WorkspaceTabs, WorkspaceTools } from '../features/workspaces/WorkspaceBar';
 import { effectiveTheme } from '../lib/model';
 import { setDialog, toast, toggleEditing, useHub } from '../state/store';
+import { Clock } from './Clock';
 import { Onboarding } from './Onboarding';
 import { useShortcuts } from './shortcuts';
 
@@ -18,6 +19,8 @@ const Palette = lazy(() => import('../features/command-palette/Palette'));
 const ItemEditor = lazy(() => import('../features/grid/ItemEditor'));
 const SettingsDialog = lazy(() => import('./SettingsDialog'));
 const Widgets = lazy(() => import('../features/widgets/Widgets'));
+
+const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
 function loadFailed() {
   setDialog(null);
@@ -63,22 +66,31 @@ export function App() {
   return (
     <>
       <Wallpaper wallpaper={theme.wallpaper} />
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 p-4 pb-44">
-        <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-          <WorkspaceBar />
-          <div className="ml-auto flex gap-1">
-            <button className="btn" onClick={() => setDialog({ type: 'palette' })} aria-keyshortcuts="Control+K"><Search size={16} /> Buscar</button>
-            <button className="btn btn-icon" aria-label="Widgets" title="Widgets" onClick={() => setDialog({ type: 'widgets' })}><LayoutPanelLeft size={16} /></button>
-            <button className="btn btn-icon" aria-label="Modo de edição" title="Modo de edição (E)" aria-pressed={editing} onClick={toggleEditing}><Pencil size={16} /></button>
-            <button className="btn btn-icon" aria-label="Configurações" title="Configurações" onClick={() => setDialog({ type: 'settings' })}><Settings size={16} /></button>
+      <div className="page">
+        <h1 className="sr-only">Hub: {workspace.name}</h1>
+        <header className="top">
+          <Clock />
+          <button className="search" aria-label="Buscar" onClick={() => setDialog({ type: 'palette' })} aria-keyshortcuts="Control+K">
+            <SearchIcon size={18} /> <span className="search-hint">Buscar apps, notas e na web</span> <kbd>{MOD} K</kbd>
+          </button>
+          <div className="tools">
+            <button className="btn btn-quiet btn-icon" aria-label="Widgets" title="Widgets" onClick={() => setDialog({ type: 'widgets' })}><ToolsIcon size={20} /></button>
+            <button className="btn btn-quiet btn-icon" aria-label="Modo de edição" title="Modo de edição (E)" aria-pressed={editing} onClick={toggleEditing}><EditIcon size={20} /></button>
+            <button className="btn btn-quiet btn-icon" aria-label="Configurações" title="Configurações" onClick={() => setDialog({ type: 'settings' })}><SettingsIcon size={20} /></button>
           </div>
         </header>
-        <main>
-          <Board view={workspace.viewMode} iconStyle={theme.iconStyle} />
+        <main className="arquivo" data-view={workspace.viewMode}>
+          <WorkspaceTabs />
+          <div className="movel" id="movel" role="tabpanel" aria-label={workspace.name}>
+            {editing && <WorkspaceTools key={`edicao-${workspace.id}`} />}
+            <Board key={workspace.id} view={workspace.viewMode} iconStyle={theme.iconStyle} />
+          </div>
         </main>
       </div>
-      <Dock iconStyle={theme.iconStyle} />
-      <Plate />
+      <footer className="base">
+        <Plate />
+        <Dock iconStyle={theme.iconStyle} />
+      </footer>
       <Dialogs />
       <ContextMenu />
       {!dialog && <ToastStack />}

@@ -13,13 +13,12 @@ export function Plate() {
   }, []);
   const state = plateState(settings, vault, Math.max(now, settings.lastBackupAt ?? 0, settings.lastChangeAt ?? 0));
   return (
-    <footer className="plate">
-      <button type="button" className="plate-button" data-tone={state.tone} onClick={() => setDialog({ type: 'settings', tab: 'data' })}>
-        <span className="plate-dot" aria-hidden="true" />
-        <span>Salvo neste dispositivo</span>
-        <span className="plate-detail">{state.detail}</span>
-        {state.action && <span className="underline">Resolver</span>}
-      </button>
-    </footer>
+    <button type="button" className="plate" data-tone={state.tone} title="Abrir backup e armazenamento" onClick={() => setDialog({ type: 'settings', tab: 'data' })}>
+      <span className="plate-dot" aria-hidden="true" />
+      <span className="plate-text">
+        <span className="plate-saved">Salvo neste dispositivo</span>{' '}
+        <span className="plate-detail">{state.detail}{state.action && <> <span className="underline">Resolver</span></>}</span>
+      </span>
+    </button>
   );
 }

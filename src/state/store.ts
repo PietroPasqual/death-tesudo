@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { HubSnapshot } from '../lib/model';
 import * as ops from '../lib/ops';
 import { IndexedDBAdapter } from '../storage/indexeddb';
+import { move } from './motion';
 
 export const adapter = new IndexedDBAdapter();
 
@@ -45,14 +46,14 @@ const resolveWorkspace = (s: HubSnapshot | null, wanted: string) =>
   '';
 
 let revision = 0;
-export async function reload(): Promise<void> {
+export async function reload(show = (commit: () => void): void | Promise<void> => commit()): Promise<void> {
   // Se houve edição durante a leitura, o resultado está velho: lê de novo.
   let snapshot, seen;
   do {
     seen = revision;
     snapshot = await adapter.loadSnapshot();
   } while (seen !== revision);
-  useHub.setState((st) => ({ snapshot, ready: true, workspaceId: resolveWorkspace(snapshot, st.workspaceId) }));
+  await show(() => useHub.setState((st) => ({ snapshot, ready: true, workspaceId: resolveWorkspace(snapshot, st.workspaceId) })));
 }
 
 export async function boot(): Promise<void> {
@@ -89,7 +90,7 @@ export function apply(change: (s: HubSnapshot) => HubSnapshot, { touch = true } 
 
 export async function createHub(snapshot: HubSnapshot): Promise<void> {
   await adapter.replaceSnapshot(snapshot);
-  await reload();
+  await reload((commit) => move('enter', commit));
 }
 
 export async function wipeHub(): Promise<void> {
@@ -97,16 +98,49 @@ export async function wipeHub(): Promise<void> {
   channel?.postMessage('changed');
 }
 
-export function removeWithUndo(removal: ops.Removal | null): void {
+/** Como `apply`, mas o que mudou de lugar desliza até a nova posição. */
+export const rearrange = (change: (s: HubSnapshot) => HubSnapshot) => void move('layout', () => apply(change));
+
+export const removeWithUndo = (remove: (s: HubSnapshot) => ops.Removal | null) => void move('layout', () => {
+  const removal = remove(useHub.getState().snapshot!);
   if (!removal) return;
   apply(() => removal.snapshot);
-  toast(`"${removal.label}" removido`, { label: 'Desfazer', run: () => apply(removal.restore) });
+  toast(`"${removal.label}" removido`, { label: 'Desfazer', run: () => rearrange(removal.restore) });
+});
+
+let asked = 0;
+let closing = false;
+/** A tela aberta. Uma que já está saindo não conta: o próximo atalho não pode se perder. */
+export const openDialog = (): Dialog => (closing ? null : useHub.getState().dialog);
+export function setDialog(dialog: Dialog): void {
+  const id = ++asked;
+  // Se outra tela foi pedida enquanto esta fechava, vale a última.
+  closing = !dialog;
+  const commit = () => {
+    if (id !== asked) return;
+    closing = false;
+    useHub.setState({ dialog, menu: null });
+  };
+  if (dialog || !useHub.getState().dialog) return commit();
+  // A tela que sai solta o teclado; ao terminar, o foco volta para quem a abriu.
+  (document.activeElement as HTMLElement | null)?.blur();
+  void move('dialog', commit);
 }
 
-export const setDialog = (dialog: Dialog) => useHub.setState({ dialog, menu: null });
-export const setWorkspace = (workspaceId: string) => useHub.setState({ workspaceId });
-export const toggleEditing = () => useHub.setState((st) => ({ editing: !st.editing, menu: null }));
-export const openMenu = (e: { clientX: number; clientY: number; preventDefault(): void }, entries: MenuEntry[]) => {
+export function setWorkspace(workspaceId: string): void {
+  const { snapshot, workspaceId: current } = useHub.getState();
+  if (workspaceId === current) return;
+  const at = (id: string) => ops.sortedWorkspaces(snapshot!).findIndex((w) => w.id === id);
+  document.documentElement.style.setProperty('--dir', at(workspaceId) < at(current) ? '-1' : '1');
+  void move('workspace', () => {
+    useHub.setState({ workspaceId, menu: null });
+    scrollTo(0, 0);
+  });
+}
+export const toggleEditing = () => void move('layout', () => useHub.setState((st) => ({ editing: !st.editing, menu: null })));
+export const openMenu = (e: { clientX: number; clientY: number; detail: number; type: string; currentTarget: Element; preventDefault(): void }, entries: MenuEntry[]) => {
   e.preventDefault();
-  useHub.setState({ menu: { x: e.clientX, y: e.clientY, entries } });
+  // Pelo teclado o clique não tem posição: o menu abre junto do botão.
+  const box = e.type === 'click' && !e.detail ? e.currentTarget.getBoundingClientRect() : null;
+  useHub.setState({ menu: { x: box?.left ?? e.clientX, y: box?.bottom ?? e.clientY, entries } });
 };

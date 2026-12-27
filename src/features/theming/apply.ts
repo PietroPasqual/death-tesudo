@@ -20,6 +20,7 @@ export const contrast = (a: string, b: string): number => {
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
   return (x! + 0.05) / (y! + 0.05);
 };
+
 /** Preto ou branco, o que tiver mais contraste (sempre >= 4.5:1). */
 export const onAccent = (accent: string): string => (contrast(accent, '#000000') >= contrast(accent, '#ffffff') ? '#000000' : '#ffffff');
 

@@ -34,6 +34,8 @@ const openSettings = async (page, tab) => {
   await page.getByRole('tab', { name: tab }).click();
 };
 const close = (page) => page.getByRole('button', { name: 'Fechar' }).click();
+/** Espera a animação de troca de tela terminar, como faria quem usa. */
+const settled = (page) => page.waitForFunction(() => !document.documentElement.dataset.move && !document.querySelector('dialog[open]'));
 const tile = (page, name) => page.locator('.tile-main', { hasText: name }).first();
 
 try {
@@ -62,6 +64,7 @@ try {
     await page.getByRole('button', { name: 'Salvar' }).click();
     await tile(page, 'Figma').waitFor();
     await tile(other, 'Figma').waitFor({ timeout: 2000 });
+    await settled(page);
   });
 
   await step('arrastar reordena só no modo edição e persiste', async () => {
@@ -77,6 +80,7 @@ try {
     await drag('npm', 'MDN');
     assert.deepEqual((await titles()).map((t) => t.trim()).slice(0, 4), ['GitHub', 'npm', 'MDN', 'Stack Overflow']);
     await page.keyboard.press('e');
+    await settled(page);
     const before = await titles();
     await drag('npm', 'MDN');
     await page.waitForTimeout(300);
@@ -105,7 +109,8 @@ try {
     await page.locator('[cmdk-input]').fill('app local');
     assert.equal(await opened(() => page.keyboard.press('Enter')), 'https://staging.example.com/');
     await page.keyboard.press('e');
-    await page.getByRole('button', { name: 'Rotina' }).last().click();
+    await page.getByRole('button', { name: 'Mais opções do grupo Deploy' }).click();
+    await page.getByRole('menuitem', { name: 'Marcar como rotina' }).click();
     await page.keyboard.press('e');
     const before = context.pages().length;
     await page.getByRole('button', { name: 'Abrir rotina' }).click();
@@ -328,6 +333,7 @@ try {
     const at = await notice.boundingBox();
     must(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.toasts'), [at.x + 3, at.y + 3]), 'aviso escondido');
     await p.keyboard.press('Escape');
+    await settled(p);
     await p.getByRole('button', { name: 'Menu de MDN' }).focus();
     await p.keyboard.press('Enter');
     await p.keyboard.press('Escape');
@@ -338,6 +344,8 @@ try {
   await step('falha ao carregar uma tela não derruba o app', async () => {
     const [c, p] = await second();
     await p.route('**/assets/Palette-*.js', (r) => r.abort());
+    await p.reload(); // com o bloqueio já ativo desde o começo da página
+    await p.locator('.tile-main').first().waitFor();
     await p.keyboard.press('Control+k');
     await p.getByText('Não foi possível carregar esta tela.').waitFor({ timeout: 5000 });
     must((await p.locator('.tile-main').count()) > 0, 'tela em branco');
@@ -356,6 +364,104 @@ try {
     await c.close();
   });
 
+  await step('gaveta fecha, guarda o estado e tira os apps do teclado', async () => {
+    const [c, p] = await second();
+    const pull = p.getByRole('button', { name: /Código/, expanded: true });
+    await pull.click();
+    await p.getByRole('button', { name: /Código/, expanded: false }).waitFor();
+    await p.waitForTimeout(400);
+    const front = await p.locator('.gaveta').first().boundingBox();
+    must(front.height < 80, `gaveta fechada com ${front.height}px`);
+    must((await p.getByRole('button', { name: 'Menu de MDN' }).count()) === 0, 'app acessível com a gaveta fechada');
+    await p.reload();
+    await p.getByRole('button', { name: /Código/, expanded: false }).press('Enter');
+    await p.locator('.tile-main', { hasText: 'MDN' }).click({ trial: true });
+    await c.close();
+  });
+
+  await step('dock segue a ordem do hub; excluir workspace pede confirmação', async () => {
+    const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 } });
+    const p = await c.newPage();
+    await p.goto(base);
+    for (const name of ['Estudo', 'Pessoal']) await p.getByRole('checkbox', { name }).check();
+    await p.getByRole('button', { name: 'Usar modelos' }).click();
+    await p.locator('.dock-item').first().waitFor();
+    const dock = () => p.locator('.dock-item').evaluateAll((all) => all.map((e) => e.title).join());
+    must((await dock()) === 'GitHub,YouTube,Gmail', `dock: ${await dock()}`);
+    await p.keyboard.press('3');
+    await p.keyboard.press('e');
+    await p.getByRole('button', { name: 'Mais opções do workspace Pessoal' }).press('Enter');
+    const menu = await p.locator('.menu').boundingBox();
+    must(menu.x > 200, 'menu aberto pelo teclado foi para o canto');
+    await p.getByRole('menuitem', { name: 'Excluir workspace' }).press('Enter');
+    must((await p.getByRole('tab').count()) === 3, 'excluiu sem confirmar');
+    await p.getByRole('button', { name: 'Excluir workspace' }).click();
+    await settled(p);
+    must((await p.getByRole('tab').count()) === 2, 'não excluiu');
+    await c.close();
+  });
+
+  await step('só teclado: buscar, trocar de guia, editar e sair', async () => {
+    const [c, p] = await second();
+    const guide = (name) => p.getByRole('tab', { name, selected: true }).waitFor({ timeout: 2000 });
+    await p.getByRole('button', { name: 'Novo workspace' }).click();
+    await p.getByLabel('Nome do workspace').fill('Casa');
+    await p.keyboard.press('Enter');
+    await guide('Casa');
+    await p.waitForFunction(() => document.activeElement.textContent === 'Casa', null, { timeout: 2000 });
+    await p.keyboard.press('Home');
+    await settled(p);
+    must(!(await p.getByRole('tab', { name: 'Casa' }).getAttribute('aria-selected')).includes('true'), 'Home não trocou a guia');
+    await p.keyboard.press('Control+k');
+    await p.locator('dialog[open]').waitFor();
+    await p.keyboard.type('casa');
+    await p.locator('[cmdk-item][data-selected="true"]', { hasText: 'Casa' }).waitFor({ timeout: 2000 });
+    await p.keyboard.press('Enter');
+    await guide('Casa');
+    await settled(p);
+    for (let i = 0; i < 3; i++) {
+      await p.keyboard.press('e');
+      await p.locator('[data-editing="true"]').waitFor();
+      must((await p.locator('.workspace-tools').count()) === 1, 'barra de edição duplicada');
+      await p.keyboard.press('Escape');
+      await p.locator('[data-editing="false"]').waitFor();
+    }
+    await p.getByRole('button', { name: /Adicionar app/ }).click();
+    await p.locator('dialog[open]').waitFor();
+    await p.keyboard.type('figma.com');
+    await p.keyboard.press('Enter');
+    await tile(p, 'figma.com').waitFor({ timeout: 2000 });
+    await settled(p);
+    await c.close();
+  });
+
+  await step('clique no meio da troca de tela não se perde; movimento reduzido troca na hora', async () => {
+    const [c, p] = await second();
+    // Uma ida e volta garante que o módulo de arraste já carregou.
+    await p.keyboard.press('e');
+    await p.locator('.tile[aria-roledescription]').first().waitFor();
+    await p.keyboard.press('Escape');
+    await p.locator('[data-editing="false"]').waitFor();
+    await settled(p);
+    const box = await p.getByRole('button', { name: 'Widgets' }).boundingBox();
+    // Animação esticada, para o clique cair no meio dela em qualquer máquina.
+    await p.addStyleTag({ content: '::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 3s !important; }' });
+    await p.keyboard.press('e');
+    await p.locator('[data-editing="true"]').waitFor();
+    must(await p.evaluate(() => !!document.documentElement.dataset.move), 'a troca de tela não animou');
+    await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await p.locator('dialog[open]').waitFor({ timeout: 2000 });
+    await c.close();
+    const [c2, q] = await second({ reducedMotion: 'reduce' });
+    const moved = await q.evaluate(() => {
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+      return document.documentElement.dataset.move ?? null;
+    }).catch((e) => e.message);
+    must(moved === null, `animou com movimento reduzido: ${moved}`);
+    await q.locator('[data-editing="true"]').waitFor({ timeout: 2000 });
+    await c2.close();
+  });
+
   const settingsTab = async (p, name) => {
     await p.getByRole('button', { name: 'Configurações' }).click();
     await p.getByRole('tab', { name }).click();
@@ -371,10 +477,10 @@ try {
     must((await p.getByLabel('Nota curta').inputValue()) === 'rascunho', 'perdeu o texto');
     await p.getByRole('button', { name: 'Fechar' }).click();
     await p.getByRole('button', { name: 'Descartar' }).click();
-    must((await p.locator('dialog[open]').count()) === 0, 'não fechou');
+    await settled(p);
     await openEditor(p);
     await p.keyboard.press('Escape');
-    must((await p.locator('dialog[open]').count()) === 0, 'avisou sem haver alteração');
+    await settled(p);
     await c.close();
   });
 
@@ -483,7 +589,7 @@ try {
     await p.getByLabel('Sub-rotas: URL').fill('mozilla.con');
     await p.getByRole('button', { name: 'Salvar' }).click();
     await p.getByRole('button', { name: 'Usar sugestão' }).click();
-    must((await p.locator('dialog[open]').count()) === 0, 'editor não fechou');
+    await settled(p);
     must(!(await hosts()).includes('githubcom'), 'guardou o endereço errado');
     await p.getByRole('button', { name: 'Widgets' }).click();
     await p.getByLabel('URL para a Inbox').fill('exemplocom');

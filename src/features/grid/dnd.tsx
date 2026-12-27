@@ -1,4 +1,4 @@
-/** Arrastar e soltar: carregado só no modo de edição (mantém o bundle inicial pequeno). */
+/** Arrastar e soltar: carregado depois da primeira tela (mantém o bundle inicial pequeno). */
 import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -7,6 +7,16 @@ import * as ops from '../../lib/ops';
 import { apply, useHub } from '../../state/store';
 import type { DragProps } from './Tile';
 
+/** Ao soltar, o app desliza do ponto onde estava até o lugar novo. */
+function settle(id: string, from: { left: number; top: number } | null): void {
+  if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`[data-app="${id}"]`);
+    const to = el?.getBoundingClientRect();
+    if (to) el!.animate({ translate: [`${from.left - to.left}px ${from.top - to.top}px`, '0 0'] }, { duration: 220, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+  });
+}
+
 export function Area({ children }: { children: ReactNode }) {
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -14,6 +24,7 @@ export function Area({ children }: { children: ReactNode }) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    settle(String(active.id), active.rect.current.translated);
     if (!over) return;
     const target = useHub.getState().snapshot!.items.find((i) => i.id === over.id);
     apply((s) => ops.moveItem(s, String(active.id), target?.groupId ?? String(over.id), target?.id));
@@ -34,7 +45,8 @@ export function Sortable({ id, children }: { id: string; children: (drag: DragPr
   const drag = useSortable({ id });
   return children({
     ref: drag.setNodeRef,
-    style: { transform: CSS.Translate.toString(drag.transform), transition: drag.transition, opacity: drag.isDragging ? 0.5 : 1 },
+    style: { transform: CSS.Translate.toString(drag.transform), transition: drag.transition, zIndex: drag.isDragging ? 5 : undefined, opacity: drag.isDragging ? 0.85 : 1 },
+    'data-dragging': drag.isDragging || undefined,
     ...drag.attributes,
     ...drag.listeners,
   });

@@ -31,16 +31,24 @@ export default function ThemePanel() {
   const setWall = (changes: Partial<Wallpaper>) => set({ wallpaper: { ...wall, ...changes } });
 
   return (
-    <div className="grid gap-4">
+    <div className="stack">
+      <section>
       <Choice label="Aplicar em" value={scope} onChange={setScope} options={[['global', 'Todos os workspaces'], ['workspace', `Só “${workspace.name}”`]]} />
       {workspace.themeOverride && (
         <button className="btn justify-self-start" onClick={() => { apply((s) => ({ ...s, workspaces: ops.patch(s.workspaces, workspaceId, { themeOverride: undefined }) })); setScope('global'); }}>
           Voltar “{workspace.name}” ao tema global
         </button>
       )}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Presets">
-        {PRESETS.map((p) => <button key={p.id} className="btn" aria-pressed={theme.preset === p.id} onClick={() => set({ preset: p.id })}>{p.label}</button>)}
+      <div className="presets" role="group" aria-label="Presets">
+        {PRESETS.map((p) => (
+          <button key={p.id} type="button" className="preset" aria-pressed={theme.preset === p.id} onClick={() => set({ preset: p.id })}>
+            <span className="swatch" data-preset={p.id} data-theme={p.mode} aria-hidden="true"><i /><i /><i /></span>
+            {p.label}
+          </button>
+        ))}
       </div>
+      </section>
+      <section>
       <div className="grid grid-cols-2 gap-3">
         <label className="label">Cor de destaque<input className="field" type="color" value={theme.accent} onChange={(e) => set({ accent: e.target.value })} /></label>
         <label className="label">Raio da borda: {theme.radius}px<input type="range" min={0} max={28} value={theme.radius} onChange={(e) => set({ radius: Number(e.target.value) })} /></label>
@@ -77,6 +85,7 @@ export default function ThemePanel() {
           <label className="label">Véu de contraste: {Math.round(wall.scrim * 100)}%<input type="range" min={0.2} max={0.9} step={0.05} value={wall.scrim} onChange={(e) => setWall({ scrim: Number(e.target.value) })} /></label>
         </div>
       )}
+      </section>
     </div>
   );
 }
