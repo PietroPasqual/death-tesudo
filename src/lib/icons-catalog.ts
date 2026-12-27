@@ -11,7 +11,7 @@ import { hostOf } from './url-guard';
 export interface BrandIcon { title: string; path: string; hex: string }
 
 /** [domínio, ícone, apelidos de busca]. Domínios mais específicos primeiro. */
-const CATALOG: [string, BrandIcon, string?][] = [
+export const CATALOG: [string, BrandIcon, string?][] = [
   ['mail.google.com', siGmail, 'email'], ['drive.google.com', siGoogledrive], ['calendar.google.com', siGooglecalendar, 'agenda'],
   ['docs.google.com/spreadsheets', siGooglesheets], ['docs.google.com', siGoogledocs], ['meet.google.com', siGooglemeet],
   ['translate.google.com', siGoogletranslate], ['gemini.google.com', siGooglegemini], ['google.com', siGoogle, 'g'],

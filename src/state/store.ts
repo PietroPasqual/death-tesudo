@@ -60,6 +60,7 @@ export async function boot(): Promise<void> {
   channel?.addEventListener('message', () => void reload().then(() => afterWrite.forEach((fn) => fn())));
   try {
     await reload();
+    apply(ops.dropUnusedAssets, { touch: false });
     void navigator.storage?.persist?.();
   } catch (e) {
     useHub.setState({ ready: true, error: `Não foi possível abrir o banco local. ${(e as Error).message}` });

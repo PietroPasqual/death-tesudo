@@ -1,5 +1,5 @@
 import { DownIcon, MoreIcon, PlusIcon, UpIcon } from '../../components/ui/icons';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useState, type CSSProperties } from 'react';
 import { InlineName } from '../../components/ui';
 import { DrawerLabel } from '../../components/ui/DrawerLabel';
 import type { Group, IconStyle, ViewMode } from '../../lib/model';
@@ -55,12 +55,14 @@ function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyl
         {editing && !renaming && (
           <div className="front-tools">
             <button className="btn" onClick={() => setDialog({ type: 'item', groupId: group.id })}><PlusIcon size={14} /> App</button>
-            <button className="btn btn-quiet btn-icon" aria-label="Mover grupo para cima" disabled={first} onClick={() => rearrange((s) => ops.moveGroup(s, group.id, -1))}><UpIcon size={16} /></button>
-            <button className="btn btn-quiet btn-icon" aria-label="Mover grupo para baixo" disabled={last} onClick={() => rearrange((s) => ops.moveGroup(s, group.id, 1))}><DownIcon size={16} /></button>
+            <button className="btn btn-quiet btn-icon wide-only" aria-label="Mover grupo para cima" disabled={first} onClick={() => rearrange((s) => ops.moveGroup(s, group.id, -1))}><UpIcon size={16} /></button>
+            <button className="btn btn-quiet btn-icon wide-only" aria-label="Mover grupo para baixo" disabled={last} onClick={() => rearrange((s) => ops.moveGroup(s, group.id, 1))}><DownIcon size={16} /></button>
             <button
               className="btn btn-quiet btn-icon" aria-label={`Mais opções do grupo ${group.name}`}
               onClick={(e) => openMenu(e, [
                 { label: 'Renomear grupo', run: () => setRenaming(true) },
+                ...(first ? [] : [{ label: 'Mover para cima', run: () => rearrange((s) => ops.moveGroup(s, group.id, -1)) }]),
+                ...(last ? [] : [{ label: 'Mover para baixo', run: () => rearrange((s) => ops.moveGroup(s, group.id, 1)) }]),
                 { label: group.isRoutine ? 'Deixar de ser rotina' : 'Marcar como rotina', run: () => patchGroup(group.id, { isRoutine: !group.isRoutine }) },
                 { label: 'Excluir grupo', run: () => removeWithUndo((s) => ops.removeGroup(s, group.id)) },
               ])}
@@ -79,7 +81,7 @@ function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyl
   );
 }
 
-export function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyle }) {
+export const Board = memo(function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyle }) {
   const snapshot = useHub((s) => s.snapshot!);
   const workspaceId = useHub((s) => s.workspaceId);
   const editing = useHub((s) => s.editing);
@@ -114,4 +116,4 @@ export function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyl
       )}
     </>
   );
-}
+});

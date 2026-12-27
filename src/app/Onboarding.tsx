@@ -6,7 +6,7 @@ import { createHub, setDialog, toast } from '../state/store';
 
 const contents = Object.fromEntries(Object.keys(TEMPLATES).map((id) => [id, buildSnapshot([id]).items]));
 
-export function Onboarding() {
+export default function Onboarding() {
   const [chosen, setChosen] = useState<string[]>(['dev']);
   const go = (ids: string[]) => createHub(buildSnapshot(ids)).then(() => scrollTo(0, 0)).catch((e: Error) => toast(e.message));
   const toggle = (id: string) => setChosen(chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id]);

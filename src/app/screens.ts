@@ -1,0 +1,21 @@
+import { lazy } from 'react';
+
+const load = {
+  palette: () => import('../features/command-palette/Palette'),
+  item: () => import('../features/grid/ItemEditor'),
+  settings: () => import('./SettingsDialog'),
+  widgets: () => import('../features/widgets/Widgets'),
+};
+
+export const Palette = lazy(load.palette);
+export const ItemEditor = lazy(load.item);
+export const SettingsDialog = lazy(load.settings);
+export const Widgets = lazy(load.widgets);
+
+/**
+ * Busca as telas que ainda não foram abertas. Elas passam a abrir na hora e continuam
+ * funcionando se uma versão nova apagar os arquivos desta com a página aberta.
+ */
+export async function preloadScreens(): Promise<void> {
+  for (const screen of [...Object.values(load), () => import('../storage/serialize')]) await screen().catch(() => {});
+}

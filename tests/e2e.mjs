@@ -56,19 +56,19 @@ try {
     await page.bringToFront();
     await page.keyboard.press('e');
     await page.getByRole('button', { name: 'App', exact: true }).first().click();
-    await page.getByLabel('URL', { exact: true }).fill('javascript:alert(1)');
-    await page.getByRole('button', { name: 'Salvar' }).click();
+    await page.getByLabel('Endereço').fill('javascript:alert(1)');
+    await page.getByRole('button', { name: 'Adicionar' }).click();
     await page.getByRole('alert').waitFor();
-    await page.getByLabel('URL', { exact: true }).fill('figma.com');
-    await page.getByLabel('Título').fill('Figma');
-    await page.getByRole('button', { name: 'Salvar' }).click();
+    await page.getByLabel('Endereço').fill('figma.com');
+    await page.getByLabel('Nome', { exact: true }).fill('Figma');
+    await page.getByRole('button', { name: 'Adicionar' }).click();
     await tile(page, 'Figma').waitFor();
     await tile(other, 'Figma').waitFor({ timeout: 2000 });
     await settled(page);
   });
 
   await step('arrastar reordena só no modo edição e persiste', async () => {
-    const titles = () => page.locator('section').first().locator('.tile-title').allInnerTexts();
+    const titles = () => page.locator('section').first().locator('.tile-title').allTextContents();
     const drag = async (from, to) => {
       const a = await tile(page, from).boundingBox();
       const b = await tile(page, to).boundingBox();
@@ -159,8 +159,8 @@ try {
     await page.getByRole('button', { name: 'Widgets' }).click();
     await page.getByLabel('URL para a Inbox').fill('linear.app');
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await page.getByRole('button', { name: '+ Grid' }).click();
-    await page.getByLabel('Scratchpad').fill('# Ideia abacaxi');
+    await page.getByRole('button', { name: 'Adicionar ao grupo' }).click();
+    await page.getByLabel('Bloco de notas').fill('# Ideia abacaxi');
     await page.getByRole('button', { name: 'Iniciar' }).click();
     await page.waitForFunction(() => /Foco — Hub/.test(document.title));
     await page.getByRole('button', { name: 'Pausar' }).click();
@@ -288,7 +288,7 @@ try {
         await b.waitForTimeout(15);
       }
     })();
-    await a.getByLabel('Scratchpad').pressSequentially('x'.repeat(120), { delay: 8 });
+    await a.getByLabel('Bloco de notas').pressSequentially('x'.repeat(120), { delay: 8 });
     await links;
     await a.waitForTimeout(800);
     await a.reload();
@@ -316,7 +316,7 @@ try {
     const [c, p] = await second();
     await openEditor(p);
     await p.getByLabel('Nota curta').fill('importante');
-    const box = await p.getByLabel('Título').boundingBox();
+    const box = await p.getByLabel('Nome', { exact: true }).boundingBox();
     await p.mouse.move(box.x + 100, box.y + 18);
     await p.mouse.down();
     await p.mouse.move(20, 400, { steps: 8 });
@@ -592,6 +592,51 @@ try {
     await c.close();
   });
 
+  await step('celular: adicionar app sem entrar na edição', async () => {
+    const [c, p] = await second({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] });
+    const add = p.getByRole('button', { name: 'Novo app' });
+    const box = await add.boundingBox();
+    must(box.width >= 44 && box.height >= 44 && box.y + box.height <= 640, 'botão pequeno ou fora da tela');
+    await p.locator('.pull').first().tap();
+    await add.tap();
+    await p.getByLabel('Endereço').fill('spot');
+    await p.getByRole('group', { name: 'Apps conhecidos' }).getByRole('button', { name: 'Spotify' }).tap();
+    await p.getByRole('button', { name: 'Adicionar' }).tap();
+    await p.locator('.gaveta[data-open="true"] .tile-title', { hasText: /^Spotify$/ }).waitFor();
+    await settled(p);
+    await add.tap();
+    await p.evaluate(() => navigator.clipboard.writeText('sem link aqui'));
+    await p.getByRole('button', { name: 'Colar' }).tap();
+    await p.getByRole('alert').waitFor();
+    await p.evaluate(() => navigator.clipboard.writeText('Veja isto: https://exemplo.com/pagina.'));
+    await p.getByRole('button', { name: 'Colar' }).tap();
+    await p.waitForFunction(() => document.querySelector('.address input').value === 'https://exemplo.com/pagina');
+    must((await p.getByRole('alert').count()) === 0, 'erro antigo continuou na tela');
+    await p.getByRole('button', { name: 'Adicionar' }).tap();
+    await p.locator('.tile-title', { hasText: /^exemplo\.com$/ }).waitFor();
+    must((await p.evaluate(() => document.documentElement.scrollWidth)) <= 360, 'rolagem lateral');
+    await c.close();
+  });
+
+  await step('versão nova não espera fechar as abas', async () => {
+    const sw = await page.evaluate(() => fetch('./sw.js').then((r) => r.text()));
+    must(sw.includes('skipWaiting()') && !sw.includes('SKIP_WAITING'), 'o service worker novo ficaria esperando');
+  });
+
+  await step('telas abrem mesmo sem os arquivos da versão aberta', async () => {
+    const [c, p] = await second();
+    await p.waitForFunction(() => ['Palette', 'ItemEditor', 'SettingsDialog', 'Widgets', 'serialize'].every((n) => performance.getEntriesByType('resource').some((r) => r.name.includes(`/${n}-`))));
+    await c.route('**/assets/**', (r) => r.abort());
+    for (const name of ['Widgets', 'Configurações', 'Buscar']) {
+      await p.getByRole('button', { name }).click();
+      await p.locator('dialog[open]').waitFor();
+      await p.keyboard.press('Escape');
+      await p.locator('dialog[open]').waitFor({ state: 'detached' });
+    }
+    must(!(await p.getByText('Não foi possível carregar').count()), 'uma tela dependia de arquivo da versão antiga');
+    await c.close();
+  });
+
   await step('endereço duvidoso pede confirmação', async () => {
     const [c, p] = await second();
     const hosts = () => p.locator('.tile-host').allInnerTexts();
@@ -599,16 +644,16 @@ try {
       await p.keyboard.press('Control+k');
       await p.locator('[cmdk-input]').fill('>novo');
       await p.keyboard.press('Enter');
-      await p.getByLabel('URL', { exact: true }).fill(url);
-      await p.getByRole('button', { name: 'Salvar' }).click();
+      await p.getByLabel('Endereço').fill(url);
+      await p.getByRole('button', { name: 'Adicionar' }).click();
     };
     await add('githubcom');
     await p.getByText('Esse endereço está certo?').waitFor();
     await p.getByRole('button', { name: 'Corrigir' }).click();
-    must(await p.getByLabel('URL', { exact: true }).evaluate((e) => e === document.activeElement), 'não focou o campo');
-    await p.getByRole('button', { name: 'Salvar' }).click();
+    must(await p.getByLabel('Endereço').evaluate((e) => e === document.activeElement), 'não focou o campo');
+    await p.getByRole('button', { name: 'Adicionar' }).click();
     await p.getByRole('button', { name: 'Usar sugestão' }).click();
-    await p.locator('.tile-title', { hasText: /^github\.com$/ }).waitFor();
+    await p.locator('.tile-title', { hasText: /^GitHub$/ }).nth(1).waitFor();
     await add('intranet');
     await p.getByRole('button', { name: 'Está certo' }).click();
     await p.locator('.tile-host', { hasText: /^intranet$/ }).waitFor();

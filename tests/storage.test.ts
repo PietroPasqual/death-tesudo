@@ -4,6 +4,7 @@ import { newItem } from '../src/lib/model';
 import { buildSnapshot } from '../src/lib/templates';
 import * as ops from '../src/lib/ops';
 import { decryptText, encryptText, isEncrypted } from '../src/storage/crypto-backup';
+import { dropUnusedAssets } from '../src/lib/ops';
 import { HubDB } from '../src/storage/db';
 import { IndexedDBAdapter } from '../src/storage/indexeddb';
 import { mergeSnapshots, parseBackup, serializeSnapshot } from '../src/storage/serialize';
@@ -135,6 +136,24 @@ describe('backup', () => {
     expect(snapshot.workspaces).toHaveLength(2);
     expect(snapshot.settings).toBe(current.settings);
     expect(mergeSnapshots(snapshot, incoming).report.items).toBe(0);
+  });
+
+  it('junta as notas do mesmo workspace em vez de esconder uma', () => {
+    const pad = (id: string, content: string) => ({ id, workspaceId: null, content, updatedAt: 1 });
+    const base = buildSnapshot(['dev']);
+    const incoming = { ...base, scratchpads: [pad('b', 'outra')] };
+    const { snapshot } = mergeSnapshots({ ...base, scratchpads: [pad('a', 'minha')] }, incoming);
+    expect(snapshot.scratchpads).toEqual([pad('a', 'minha\n\noutra')]);
+    expect(mergeSnapshots(snapshot, incoming).snapshot.scratchpads).toEqual(snapshot.scratchpads);
+  });
+
+  it('remove só as imagens que ninguém usa', () => {
+    const base = buildSnapshot(['dev']);
+    const asset = (id: string) => ({ id, kind: 'icon' as const, blob: new Blob([id]) });
+    const s = { ...base, items: base.items.map((i, n) => (n ? i : { ...i, iconAssetId: 'a' })), assets: [asset('a'), asset('b')] };
+    expect(dropUnusedAssets(s).assets.map((a) => a.id)).toEqual(['a']);
+    const clean = dropUnusedAssets(s);
+    expect(dropUnusedAssets(clean)).toBe(clean);
   });
 });
 

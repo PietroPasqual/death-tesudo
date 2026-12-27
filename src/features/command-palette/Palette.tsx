@@ -98,8 +98,8 @@ export default function Palette() {
   const current = entries.some((e) => e.key === selected) ? selected : entries[0]?.key ?? '';
   const style = snapshot.workspaces.find((w) => w.id === workspaceId)?.themeOverride?.iconStyle ?? snapshot.settings.globalTheme.iconStyle;
   return (
-    <Modal title="Command Palette" className="palette" onClose={close}>
-      <Command shouldFilter={false} label="Command Palette" loop value={current} onValueChange={setSelected}>
+    <Modal title="Busca" className="palette" onClose={close}>
+      <Command shouldFilter={false} label="Busca" loop value={current} onValueChange={setSelected}>
         <Command.Input data-focus value={query} onValueChange={setQuery} placeholder="Buscar apps, notas e na web" />
         <Command.List>
           <Command.Empty className="muted p-4 text-sm">Nada encontrado.</Command.Empty>
