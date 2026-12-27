@@ -18,11 +18,14 @@ const context = await browser.newContext({ acceptDownloads: true, viewport: { wi
 const problems = [];
 const external = [];
 // Abrir um link é uma navegação pedida pelo usuário; qualquer outra requisição externa é vazamento.
-context.on('request', (r) => { if (!r.isNavigationRequest() && !/^(http:\/\/localhost:4317|blob:|data:)/.test(r.url())) external.push(r.url()); });
-context.on('page', (p) => {
-  p.on('pageerror', (e) => problems.push(e.message));
-  p.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
-});
+const monitor = (target) => {
+  target.on('request', (r) => { if (!r.isNavigationRequest() && !/^(http:\/\/localhost:4317|blob:|data:)/.test(r.url())) external.push(r.url()); });
+  target.on('page', (p) => {
+    p.on('pageerror', (e) => problems.push(e.message));
+    p.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+  });
+};
+monitor(context);
 
 const step = async (name, fn) => { try { await fn(); console.log(`ok  ${name}`); } catch (e) { console.log(`FALHOU  ${name}`); throw e; } };
 const shot = async (page, name) => shots && page.screenshot({ path: join(shots, `${name}.png`) });
@@ -205,6 +208,13 @@ try {
   });
 
   await step('vault grava no arquivo e detecta alteração externa', async () => {
+    // Perfil normal: no perfil temporário o Chromium oficial cai ao reler do IndexedDB um arquivo do OPFS.
+    const profile = await chromium.launchPersistentContext(join(tmp, 'vault-profile'), { viewport: { width: 1280, height: 820 }, serviceWorkers: 'block' });
+    monitor(profile);
+    const page = await profile.newPage();
+    await page.goto(base);
+    await page.getByRole('button', { name: 'Usar modelos' }).click();
+    await tile(page, 'GitHub').waitFor();
     // O seletor nativo não é automatizável: usa um arquivo real do OPFS.
     await page.evaluate(() => {
       window.showSaveFilePicker = async () => {
@@ -218,10 +228,10 @@ try {
     await page.getByText('Salvando em vault.json.').waitFor();
     assert.match(await read(), /"app": "hub"/);
     await close(page);
-    await page.getByRole('button', { name: 'Menu de Figma' }).click();
+    await page.getByRole('button', { name: 'Menu de MDN' }).click();
     await page.getByRole('menuitem', { name: 'Duplicar' }).click();
     await page.waitForTimeout(1800);
-    assert.match(await read(), /Figma \(cópia\)/);
+    assert.match(await read(), /MDN \(cópia\)/);
     await page.waitForTimeout(50);
     await page.evaluate(async () => {
       const h = await (await navigator.storage.getDirectory()).getFileHandle('vault.json');
@@ -229,14 +239,14 @@ try {
       await w.write('alterado por fora');
       await w.close();
     });
-    await page.getByRole('button', { name: 'Menu de Figma', exact: true }).click();
+    await page.getByRole('button', { name: 'Menu de MDN', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Duplicar' }).click();
     await page.waitForTimeout(1800);
     assert.equal(await read(), 'alterado por fora');
     await openSettings(page, 'Portabilidade & Vault');
     await page.getByText('foi alterado fora do hub').waitFor();
     await page.getByRole('button', { name: 'Desvincular' }).click();
-    await close(page);
+    await profile.close();
   });
 
   await step('plaqueta mostra o estado e abre os dados', async () => {
