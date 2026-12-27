@@ -78,6 +78,7 @@ export function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyl
   );
   return (
     <>
+      {editing && <p className="touch-hint muted mb-3 text-sm">Toque e segure um app para arrastar.</p>}
       {dnd ? <dnd.Area>{content}</dnd.Area> : content}
       {!groups.length && <p className="muted text-sm">Este workspace ainda não tem grupos. Crie um para começar a guardar seus apps.</p>}
       {(editing || !groups.length) && (

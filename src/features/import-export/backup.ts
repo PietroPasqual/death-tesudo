@@ -30,6 +30,11 @@ export async function importFile(file: File, mode: 'merge' | 'replace', password
     if (!password) throw new Error('Arquivo criptografado: informe a senha.');
     text = await decryptText(text, password);
   }
+  try {
+    JSON.parse(text);
+  } catch {
+    throw new Error('Este arquivo não é um backup do hub, ou está incompleto.');
+  }
   const report = await adapter.importJSON(text, mode);
   await reload();
   const skipped = report.skipped.length ? ` Descartados (${report.skipped.length}): ${report.skipped.slice(0, 5).join('; ')}.` : '';

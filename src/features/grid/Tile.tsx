@@ -1,6 +1,6 @@
 import { MoreHorizontal, Trash2 } from 'lucide-react';
 import type { HTMLAttributes, Ref } from 'react';
-import type { IconStyle, Item, TileSize } from '../../lib/model';
+import { itemUrl, type IconStyle, type Item, type TileSize } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { hostOf } from '../../lib/url-guard';
 import { apply, openMenu, removeWithUndo, setDialog, useHub } from '../../state/store';
@@ -17,16 +17,16 @@ export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconSty
   return (
     <div
       {...drag} className="tile panel" data-size={item.size}
-      onContextMenu={(e) => openMenu(e, itemMenu(item))}
+      onContextMenu={(e) => (editing ? e.preventDefault() : openMenu(e, itemMenu(item)))}
     >
       <button
-        type="button" className="tile-main" title={item.note || item.url} tabIndex={editing ? -1 : 0}
+        type="button" className="tile-main" title={item.note || itemUrl(item)} tabIndex={editing ? -1 : 0}
         onClick={() => (editing ? setDialog({ type: 'item', id: item.id }) : openItem(item))}
       >
         <TileIcon item={item} style={iconStyle} size={large ? 36 : 24} />
         <span className="tile-text">
           <span className="tile-title truncate font-medium">{item.title}</span>
-          <span className="tile-host">{hostOf(item.url)}</span>
+          <span className="tile-host">{hostOf(itemUrl(item))}</span>
           {item.size === '2x2' && item.note && <span className="muted line-clamp-3 text-xs">{item.note}</span>}
         </span>
       </button>
@@ -41,12 +41,12 @@ export function Tile({ item, iconStyle, drag }: { item: Item; iconStyle: IconSty
             </button>
           ))}
           {item.subLinks.map((l) => (
-            <button key={l.id} type="button" className="chip" onClick={() => openItem(item, l.url)}>{l.label}</button>
+            <button key={l.id} type="button" className="chip" onClick={() => openItem(item, l.url)}>{l.label}<span aria-hidden="true"> ↗</span></button>
           ))}
         </div>
       )}
       {editing ? (
-        <div className="tile-edit" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <div className="tile-edit" onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <button type="button" className="chip" aria-label={`Tamanho de ${item.title}: ${item.size}`} onClick={() => apply((s) => ({ ...s, items: ops.patch(s.items, item.id, { size: NEXT[item.size] }) }))}>{item.size}</button>
           <button type="button" className="chip" aria-label={`Remover ${item.title}`} onClick={() => removeWithUndo(ops.removeItem(useHub.getState().snapshot!, item.id))}><Trash2 size={14} /></button>
         </div>

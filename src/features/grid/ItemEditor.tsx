@@ -35,8 +35,11 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
   const [tags, setTags] = useState(draft.tags.join(', '));
   const [icon, setIcon] = useState<Blob | null | undefined>(undefined);
   const [error, setError] = useState('');
+  const [leaving, setLeaving] = useState(false);
+  const [initial] = useState(() => JSON.stringify([draft, tags]));
   const set = (changes: Partial<Item>) => setDraft((d) => ({ ...d, ...changes }));
   const close = () => setDialog(null);
+  const dismiss = () => (icon !== undefined || JSON.stringify([draft, tags]) !== initial ? setLeaving(true) : close());
 
   const save = () => {
     const url = sanitizeUrl(draft.url);
@@ -77,8 +80,8 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
   };
 
   return (
-    <Modal title={existing ? 'Editar app' : 'Novo app'} onClose={close}>
-      <ModalHeader title={existing ? 'Editar app' : 'Novo app'} onClose={close} />
+    <Modal title={existing ? 'Editar app' : 'Novo app'} onClose={dismiss}>
+      <ModalHeader title={existing ? 'Editar app' : 'Novo app'} onClose={dismiss} />
       <form className="grid gap-3 p-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <label className="label">URL<input className="field" autoFocus={!existing} required value={draft.url} onChange={(e) => set({ url: e.target.value })} placeholder="github.com" /></label>
         <label className="label">Título<input className="field" value={draft.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} /></label>
@@ -114,6 +117,13 @@ export default function ItemEditor({ id, groupId }: { id?: string; groupId?: str
           <button type="button" className="btn" onClick={close}>Cancelar</button>
           <button className="btn btn-primary">Salvar</button>
         </div>
+        {leaving && (
+          <div role="alert" ref={(el) => el?.scrollIntoView({ block: 'nearest' })} className="panel flex flex-wrap items-center justify-end gap-2 p-3 text-sm">
+            <strong className="mr-auto">Há alterações não salvas.</strong>
+            <button type="button" className="btn" onClick={() => setLeaving(false)}>Continuar editando</button>
+            <button type="button" className="btn btn-danger" onClick={close}>Descartar</button>
+          </div>
+        )}
       </form>
     </Modal>
   );

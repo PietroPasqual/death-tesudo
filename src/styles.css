@@ -59,7 +59,9 @@
   .tile-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 4px 12px; flex-shrink: 0; max-width: 100%; }
   .tile-menu { position: absolute; top: 50%; right: 4px; translate: 0 -50%; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; color: var(--muted); cursor: pointer; }
   .tile-menu:hover, .tile-menu:focus-visible { background: var(--s2); color: var(--text); }
-  [data-editing='true'] .tile { border-style: dashed; cursor: grab; touch-action: none; padding-right: 0; }
+  [data-editing='true'] .tile { border-style: dashed; cursor: grab; touch-action: manipulation; user-select: none; -webkit-touch-callout: none; padding-right: 0; }
+  .touch-hint { display: none; }
+  @media (pointer: coarse) { .touch-hint { display: block; } }
   .tile-edit { display: flex; justify-content: flex-end; gap: 4px; width: 100%; padding: 0 8px 4px; }
   .bento .tile:not([data-size='1x1']) .tile-edit { position: absolute; top: 4px; right: 0; width: auto; }
 

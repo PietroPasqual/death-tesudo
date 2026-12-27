@@ -42,6 +42,10 @@ function Inbox() {
   const [target, setTarget] = useState('');
   const groupId = groups.some((g) => g.id === target) ? target : groups[0]?.id;
   const drop = (id: string) => apply((s) => ({ ...s, inboxItems: s.inboxItems.filter((i) => i.id !== id) }));
+  const discard = (entry: InboxItem) => {
+    drop(entry.id);
+    toast('Link descartado', { label: 'Desfazer', run: () => apply((s) => ({ ...s, inboxItems: ops.upsert(s.inboxItems, entry) })) });
+  };
   const promote = (entry: InboxItem) =>
     apply((s) => {
       let next = s;
@@ -77,7 +81,7 @@ function Inbox() {
           <span className="mr-auto min-w-0 truncate text-sm" title={entry.url}>{entry.url}</span>
           <button className="btn" onClick={() => promote(entry)}>+ Grid</button>
           <button className="btn" onClick={() => { if (openUrl(entry.url)) drop(entry.id); else toast('Pop-up bloqueado.'); }}>Abrir e descartar</button>
-          <button className="btn btn-icon" aria-label="Descartar" onClick={() => drop(entry.id)}>✕</button>
+          <button className="btn btn-icon" aria-label="Descartar" onClick={() => discard(entry)}>✕</button>
         </div>
       ))}
     </section>
@@ -150,7 +154,10 @@ function Checklist() {
             <input type="checkbox" checked={c.done} onChange={() => set(list.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} />
             <span className={c.done ? 'muted line-through' : ''}>{c.text}</span>
           </label>
-          <button className="btn btn-icon" aria-label={`Remover ${c.text}`} onClick={() => set(list.filter((x) => x.id !== c.id))}>✕</button>
+          <button className="btn btn-icon" aria-label={`Remover ${c.text}`} onClick={() => {
+            set(list.filter((x) => x.id !== c.id));
+            toast(`"${c.text}" removido`, { label: 'Desfazer', run: () => apply((s) => ({ ...s, settings: { ...s.settings, checklist: ops.upsert(s.settings.checklist, c) } })) });
+          }}>✕</button>
         </div>
       ))}
       <InlineName key={adding} label="Novo item do checklist" onCancel={() => setAdding(adding + 1)} onSave={(text) => { set([...list, { id: uid(), text, done: false }]); setAdding(adding + 1); }} />

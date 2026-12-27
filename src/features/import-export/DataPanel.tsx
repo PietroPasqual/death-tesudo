@@ -15,6 +15,8 @@ export default function DataPanel() {
   const [chosen, setChosen] = useState<File>();
   const [importPassword, setImportPassword] = useState('');
   const [vaultPassword, setVaultPassword] = useState('');
+  const [exportRepeat, setExportRepeat] = useState('');
+  const [vaultRepeat, setVaultRepeat] = useState('');
   const [result, setResult] = useState('');
 
   useEffect(() => { void adapter.getStorageUsage().then(setUsage); }, [snapshot]);
@@ -45,7 +47,13 @@ export default function DataPanel() {
         <h3 className="font-semibold">Exportar</h3>
         <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={includeAssets} onChange={(e) => setIncludeAssets(e.target.checked)} /> Incluir ícones e wallpapers</label>
         <label className="label">Senha (opcional, gera .hub.enc)<input className="field" type="password" autoComplete="new-password" value={exportPassword} onChange={(e) => setExportPassword(e.target.value)} /></label>
-        <button className="btn btn-primary justify-self-start" onClick={() => run(() => exportBackup({ includeAssets, password: exportPassword }))}>Baixar backup</button>
+        {exportPassword && (
+          <>
+            <label className="label">Repita a senha<input className="field" type="password" autoComplete="new-password" value={exportRepeat} onChange={(e) => setExportRepeat(e.target.value)} /></label>
+            <p className="muted text-xs">Sem essa senha não há como recuperar o backup.{exportRepeat && exportRepeat !== exportPassword && ' As senhas não conferem.'}</p>
+          </>
+        )}
+        <button className="btn btn-primary justify-self-start" disabled={!!exportPassword && exportRepeat !== exportPassword} onClick={() => run(() => exportBackup({ includeAssets, password: exportPassword }))}>Baixar backup</button>
       </section>
 
       <section className="grid gap-2">
@@ -77,10 +85,16 @@ export default function DataPanel() {
               {status === 'error' && `⚠ Falha ao salvar em ${vaultFile}: ${message}`}
             </p>
             <label className="label">Senha do Vault (opcional)<input className="field" type="password" autoComplete="off" value={vaultPassword} onChange={(e) => setVaultPassword(e.target.value)} /></label>
+            {status === 'off' && vaultPassword && (
+              <>
+                <label className="label">Repita a senha (para criar um arquivo novo)<input className="field" type="password" autoComplete="off" value={vaultRepeat} onChange={(e) => setVaultRepeat(e.target.value)} /></label>
+                <p className="muted text-xs">Sem essa senha não há como abrir o arquivo.{vaultRepeat && vaultRepeat !== vaultPassword && ' As senhas não conferem.'}</p>
+              </>
+            )}
             <div className="flex flex-wrap gap-2">
               {status === 'off' ? (
                 <>
-                  <button className="btn" onClick={() => run(() => vault.createVault(vaultPassword))}>Criar arquivo</button>
+                  <button className="btn" disabled={!!vaultPassword && vaultRepeat !== vaultPassword} onClick={() => run(() => vault.createVault(vaultPassword))}>Criar arquivo</button>
                   <button className="btn" onClick={() => run(() => vault.openVault(vaultPassword, 'merge'))}>Abrir e mesclar</button>
                   <ConfirmButton confirm="Clique de novo para substituir" onConfirm={() => run(() => vault.openVault(vaultPassword, 'replace'))}>Abrir e substituir</ConfirmButton>
                 </>
@@ -101,7 +115,7 @@ export default function DataPanel() {
         )}
       </section>
 
-      {result && <p role="status" className="panel p-3 text-sm">{result}</p>}
+      {result && <p key={result} role="status" ref={(el) => el?.scrollIntoView({ block: 'nearest' })} className="panel p-3 text-sm">{result}</p>}
 
       <section className="grid gap-2">
         <h3 className="font-semibold">Zona de perigo</h3>

@@ -80,6 +80,11 @@ export default function Palette() {
         .map((t) => ({ key: `tab-${t.id}`, label: t.title || t.url || 'Aba', detail: 'aba aberta', run: () => { void focusTab(t); close(); } })),
       ...bookmarks.map((b) => ({ key: `bm-${b.id}`, label: b.title || b.url!, detail: 'favorito do navegador', run: () => { open(b.url!); close(); } })),
     );
+    const engine = snapshot.searchEngines.find((e) => e.prefix === 'g') ?? snapshot.searchEngines[0];
+    const term = query.trim();
+    if (!entries.length && term && engine) {
+      entries.push({ key: 'web', label: `Buscar “${term}” em ${engine.name}`, detail: 'busca', run: () => { open(engine.template.replace('{q}', encodeURIComponent(term))); close(); } });
+    }
   }
 
   const style = snapshot.workspaces.find((w) => w.id === workspaceId)?.themeOverride?.iconStyle ?? snapshot.settings.globalTheme.iconStyle;
@@ -88,7 +93,7 @@ export default function Palette() {
       <Command shouldFilter={false} label="Command Palette" loop value={selected} onValueChange={setSelected}>
         <Command.Input autoFocus value={query} onValueChange={setQuery} placeholder="Buscar…  ! web  > ações  = conta" />
         <Command.List>
-          <Command.Empty className="muted p-4 text-sm">Nada encontrado. Use !g seguido do termo para buscar na web.</Command.Empty>
+          <Command.Empty className="muted p-4 text-sm">Nada encontrado.</Command.Empty>
           {entries.map((e) => {
             const item = e.doc?.itemId ? snapshot.items.find((i) => i.id === e.doc!.itemId) : undefined;
             return (

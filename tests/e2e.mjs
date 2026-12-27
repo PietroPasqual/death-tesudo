@@ -170,6 +170,7 @@ try {
   await step('exportar criptografado, apagar e restaurar', async () => {
     await openSettings(page, 'Portabilidade & Vault');
     await page.getByLabel('Senha (opcional, gera .hub.enc)').fill('s3nha-forte');
+    await page.getByLabel('Repita a senha').fill('s3nha-forte');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar backup' }).click()]);
     backup = join(tmp, download.suggestedFilename());
     await download.saveAs(backup);
@@ -308,7 +309,7 @@ try {
     await p.keyboard.press('Control+k');
     await p.waitForTimeout(300);
     must((await p.getByLabel('Nota curta').inputValue().catch(() => '')) === 'importante', 'o editor foi fechado');
-    await p.keyboard.press('Escape');
+    await p.getByRole('button', { name: 'Cancelar' }).click();
     await p.getByRole('button', { name: 'Widgets' }).click();
     await p.getByLabel('URL para a Inbox').fill('javascript:x');
     await p.getByRole('button', { name: 'Guardar' }).click();
@@ -342,6 +343,108 @@ try {
     }
     const extra = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     must(extra <= 0, `sobram ${extra}px`);
+    await c.close();
+  });
+
+  const settingsTab = async (p, name) => {
+    await p.getByRole('button', { name: 'Configurações' }).click();
+    await p.getByRole('tab', { name }).click();
+  };
+
+  await step('editor avisa antes de descartar alterações', async () => {
+    const [c, p] = await second();
+    await openEditor(p);
+    await p.getByLabel('Nota curta').fill('rascunho');
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('Escape');
+    await p.getByRole('button', { name: 'Continuar editando' }).click();
+    must((await p.getByLabel('Nota curta').inputValue()) === 'rascunho', 'perdeu o texto');
+    await p.getByRole('button', { name: 'Fechar' }).click();
+    await p.getByRole('button', { name: 'Descartar' }).click();
+    must((await p.locator('dialog[open]').count()) === 0, 'não fechou');
+    await openEditor(p);
+    await p.keyboard.press('Escape');
+    must((await p.locator('dialog[open]').count()) === 0, 'avisou sem haver alteração');
+    await c.close();
+  });
+
+  await step('ajustes: prazo editável, senha confirmada, erro visível', async () => {
+    const [c, p] = await second({ viewport: { width: 360, height: 640 } });
+    await settingsTab(p, 'Geral');
+    const days = p.getByLabel(/Lembrar de fazer backup/);
+    await days.fill('');
+    await days.pressSequentially('30');
+    must((await days.inputValue()) === '30', `prazo virou ${await days.inputValue()}`);
+    await p.getByRole('tab', { name: 'Portabilidade & Vault' }).click();
+    await p.getByLabel('Senha (opcional, gera .hub.enc)').fill('abc12345');
+    must(await p.getByRole('button', { name: 'Baixar backup' }).isDisabled(), 'exporta sem confirmar a senha');
+    await p.getByLabel(/Backup \(\.json/).setInputFiles({ name: 'ruim.json', mimeType: 'application/json', buffer: Buffer.from('{oi') });
+    await p.getByRole('button', { name: 'Mesclar', exact: true }).click();
+    const message = p.getByText('não é um backup do hub');
+    await message.waitFor();
+    const box = await message.boundingBox();
+    must(box.y >= 0 && box.y + box.height <= 640, 'erro fora da tela');
+    await c.close();
+  });
+
+  await step('card mostra o ambiente, busca vai à web, exclusões têm desfazer', async () => {
+    const [c, p] = await second();
+    const tile = p.locator('.tile', { hasText: 'App local' });
+    await tile.getByRole('button', { name: 'Prod' }).click();
+    await tile.locator('.tile-host', { hasText: 'example.com' }).waitFor();
+    await p.keyboard.press('Control+k');
+    await p.locator('[cmdk-input]').fill('receita de bolo');
+    await p.locator('[cmdk-item]', { hasText: 'Buscar “receita de bolo”' }).waitFor();
+    await p.keyboard.press('Escape');
+    await p.getByRole('button', { name: 'Widgets' }).click();
+    await p.getByLabel('URL para a Inbox').fill('x.com');
+    await p.getByRole('button', { name: 'Guardar' }).click();
+    await p.getByRole('button', { name: 'Descartar', exact: true }).click();
+    await p.getByRole('button', { name: 'Desfazer' }).click();
+    await p.getByRole('button', { name: 'Descartar', exact: true }).waitFor();
+    await c.close();
+  });
+
+  await step('pomodoro avisa quando termina', async () => {
+    const [c, p] = await second();
+    await p.clock.install();
+    await p.reload();
+    await p.getByRole('button', { name: 'Widgets' }).click();
+    await p.getByRole('button', { name: 'Iniciar' }).click();
+    await p.getByRole('button', { name: 'Fechar' }).click();
+    await p.clock.runFor(25 * 60_000 + 5_000);
+    await p.getByText('Foco concluído.').waitFor();
+    await c.close();
+  });
+
+  await step('no toque, deslizar rola e segurar arrasta', async () => {
+    const [c, p] = await second({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
+    await p.getByRole('button', { name: 'Modo de edição' }).click();
+    await p.locator('.tile-edit').first().waitFor();
+    const cdp = await c.newCDPSession(p);
+    const order = async () => (await p.locator('.tile-title').allInnerTexts()).join();
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const gesture = async (from, to, hold) => {
+      await touch('touchStart', from.x, from.y);
+      if (hold) await p.waitForTimeout(400);
+      for (let i = 1; i <= 12; i++) {
+        await touch('touchMove', from.x + ((to.x - from.x) * i) / 12, from.y + ((to.y - from.y) * i) / 12);
+        await p.waitForTimeout(16);
+      }
+      await touch('touchEnd', to.x, to.y);
+      await p.waitForTimeout(600);
+    };
+    const center = async (n) => {
+      const b = await p.locator('.tile').nth(n).boundingBox();
+      return { x: b.x + 80, y: b.y + 25 };
+    };
+    const before = await order();
+    const start = await center(1);
+    await gesture(start, { x: start.x, y: start.y - 240 }, false);
+    must((await p.evaluate(() => scrollY)) > 0, 'não rolou');
+    must((await order()) === before, 'rolar reordenou');
+    await gesture(await center(1), await center(2), true);
+    must((await order()) !== before, 'segurar e arrastar não reordenou');
     await c.close();
   });
 

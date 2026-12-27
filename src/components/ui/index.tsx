@@ -15,6 +15,7 @@ export function Modal({ title, onClose, className = '', children }: { title: str
       aria-label={title}
       className={`modal ${className}`}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } }}
       onPointerDown={(e) => { pressedOutside.current = e.target === ref.current; }}
       onClick={(e) => e.target === ref.current && pressedOutside.current && onClose()}
     >

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { toast } from '../../state/store';
 
 export const MODES = { focus: ['Foco', 25], short: ['Pausa', 5], long: ['Pausa longa', 15] } as const;
 export type Mode = keyof typeof MODES;
@@ -27,6 +28,7 @@ export function start(): void {
       stop();
       usePomodoro.setState({ running: false });
       document.title = `✓ ${MODES[mode][0]} concluído — ${TITLE}`;
+      toast(`${MODES[mode][0]} concluído.`, undefined, 60_000);
     }
   };
   tick();
