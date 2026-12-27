@@ -3,6 +3,7 @@ import { dismiss, useHub } from '../../state/store';
 
 export function Modal({ title, onClose, className = '', children }: { title: string; onClose: () => void; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const pressedOutside = useRef(false);
   useLayoutEffect(() => {
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
@@ -14,9 +15,11 @@ export function Modal({ title, onClose, className = '', children }: { title: str
       aria-label={title}
       className={`modal ${className}`}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onClick={(e) => e.target === ref.current && onClose()}
+      onPointerDown={(e) => { pressedOutside.current = e.target === ref.current; }}
+      onClick={(e) => e.target === ref.current && pressedOutside.current && onClose()}
     >
       {children}
+      <ToastStack />
     </dialog>
   );
 }
@@ -87,10 +90,14 @@ export function ContextMenu() {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !menu) return;
+    const opener = document.activeElement as HTMLElement | null;
     const { width, height } = el.getBoundingClientRect();
     el.style.left = `${Math.max(8, Math.min(menu.x, innerWidth - width - 8))}px`;
     el.style.top = `${Math.max(8, Math.min(menu.y, innerHeight - height - 8))}px`;
     el.querySelector('button')?.focus();
+    return () => {
+      if (el.contains(document.activeElement) || document.activeElement === document.body) opener?.focus();
+    };
   }, [menu]);
   useEffect(() => {
     if (!menu) return;

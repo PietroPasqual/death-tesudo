@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { InlineName } from '../../components/ui';
 import type { Group, IconStyle, ViewMode } from '../../lib/model';
 import * as ops from '../../lib/ops';
-import { apply, removeWithUndo, setDialog, useHub } from '../../state/store';
+import { apply, removeWithUndo, setDialog, toast, useHub } from '../../state/store';
 import { openRoutine } from './actions';
 import { Tile } from './Tile';
 
@@ -69,7 +69,7 @@ export function Board({ view, iconStyle }: { view: ViewMode; iconStyle: IconStyl
   const [adding, setAdding] = useState(false);
   const groups = ops.groupsOf(snapshot, workspaceId);
   const [loaded, setLoaded] = useState<Dnd | null>(null);
-  useEffect(() => { if (editing && !loaded) void import('./dnd').then(setLoaded); }, [editing, loaded]);
+  useEffect(() => { if (editing && !loaded) void import('./dnd').then(setLoaded, () => toast('Não foi possível carregar o arraste. Recarregue a página.')); }, [editing, loaded]);
   const dnd = editing ? loaded : null;
   const content = (
     <div data-editing={editing} className={view === 'columns' ? 'columns' : view === 'focus' ? 'focus' : 'bento grid gap-6'}>

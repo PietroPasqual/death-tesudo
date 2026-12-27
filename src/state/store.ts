@@ -81,7 +81,7 @@ export function apply(change: (s: HubSnapshot) => HubSnapshot, { touch = true } 
   if (touch) next = { ...next, settings: { ...next.settings, lastChangeAt: Date.now() } };
   revision++;
   useHub.setState((st) => ({ snapshot: next, workspaceId: resolveWorkspace(next, st.workspaceId) }));
-  adapter.saveSnapshot(next).catch((e: Error) => {
+  adapter.saveSnapshot(next, current).catch((e: Error) => {
     toast(`Falha ao salvar: ${e.message}`);
     void reload();
   });
@@ -90,6 +90,11 @@ export function apply(change: (s: HubSnapshot) => HubSnapshot, { touch = true } 
 export async function createHub(snapshot: HubSnapshot): Promise<void> {
   await adapter.replaceSnapshot(snapshot);
   await reload();
+}
+
+export async function wipeHub(): Promise<void> {
+  await adapter.db.delete();
+  channel?.postMessage('changed');
 }
 
 export function removeWithUndo(removal: ops.Removal | null): void {

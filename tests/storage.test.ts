@@ -17,7 +17,7 @@ describe('IndexedDBAdapter', () => {
     const a = open();
     expect(await a.loadSnapshot()).toBeNull();
     const s = buildSnapshot(['dev']);
-    await a.saveSnapshot(s);
+    await a.saveSnapshot(s, null);
     expect(byId((await a.loadSnapshot())!.items)).toEqual(byId(s.items));
   });
 
@@ -25,39 +25,67 @@ describe('IndexedDBAdapter', () => {
     const name = 'shared';
     const s = buildSnapshot(['dev']);
     const a = open(name);
-    await a.saveSnapshot(s);
+    await a.saveSnapshot(s, null);
     const b = open(name);
     const sa = (await a.loadSnapshot())!;
     const sb = (await b.loadSnapshot())!;
     const [first, second] = sa.items;
-    await a.saveSnapshot({ ...sa, items: ops.patch(sa.items, first!.id, { title: 'A' }) });
-    await b.saveSnapshot({ ...sb, items: ops.patch(sb.items, second!.id, { title: 'B' }) });
+    await a.saveSnapshot({ ...sa, items: ops.patch(sa.items, first!.id, { title: 'A' }) }, sa);
+    await b.saveSnapshot({ ...sb, items: ops.patch(sb.items, second!.id, { title: 'B' }) }, sb);
     const final = (await a.loadSnapshot())!;
     expect(final.items.find((i) => i.id === first!.id)!.title).toBe('A');
     expect(final.items.find((i) => i.id === second!.id)!.title).toBe('B');
+  });
+
+  it('a read the screen has not adopted yet does not delete what another tab added', async () => {
+    const name = 'stale';
+    const a = open(name);
+    await a.saveSnapshot(buildSnapshot(['dev']), null);
+    const onScreen = (await a.loadSnapshot())!;
+    const b = open(name);
+    const theirs = (await b.loadSnapshot())!;
+    const extra = newItem({ workspaceId: theirs.items[0]!.workspaceId, groupId: theirs.items[0]!.groupId, title: 'z', url: 'https://z.com/', sortOrder: 99 });
+    await b.saveSnapshot({ ...theirs, items: [...theirs.items, extra] }, theirs);
+    await a.loadSnapshot();
+    await a.saveSnapshot({ ...onScreen, items: ops.patch(onScreen.items, onScreen.items[0]!.id, { title: 'x' }) }, onScreen);
+    expect((await a.loadSnapshot())!.items.some((i) => i.id === extra.id)).toBe(true);
+  });
+
+  it('a stale tab only writes the settings fields it changed', async () => {
+    const name = 'settings';
+    const a = open(name);
+    await a.saveSnapshot(buildSnapshot(['dev']), null);
+    const b = open(name);
+    const sa = (await a.loadSnapshot())!;
+    const sb = (await b.loadSnapshot())!;
+    await b.saveSnapshot({ ...sb, settings: { ...sb.settings, checklist: [{ id: '1', text: 'dois', done: false }] } }, sb);
+    await a.saveSnapshot({ ...sa, settings: { ...sa.settings, lastChangeAt: 123 } }, sa);
+    const final = (await a.loadSnapshot())!.settings;
+    expect(final.checklist).toHaveLength(1);
+    expect(final.lastChangeAt).toBe(123);
   });
 
   it('an export does not make the next save delete what another tab added', async () => {
     const name = 'export-race';
     const s = buildSnapshot(['dev']);
     const a = open(name);
-    await a.saveSnapshot(s);
+    await a.saveSnapshot(s, null);
     const mine = (await a.loadSnapshot())!;
     const b = open(name);
     const theirs = (await b.loadSnapshot())!;
     const extra = newItem({ workspaceId: theirs.workspaces[0]!.id, groupId: theirs.groups[0]!.id, title: 'novo', url: 'https://n.com/' });
-    await b.saveSnapshot({ ...theirs, items: [...theirs.items, extra] });
+    await b.saveSnapshot({ ...theirs, items: [...theirs.items, extra] }, theirs);
     await a.exportJSON({ includeAssets: false });
-    await a.saveSnapshot({ ...mine, items: ops.patch(mine.items, mine.items[0]!.id, { title: 'x' }) });
+    await a.saveSnapshot({ ...mine, items: ops.patch(mine.items, mine.items[0]!.id, { title: 'x' }) }, mine);
     expect((await a.loadSnapshot())!.items.some((i) => i.id === extra.id)).toBe(true);
   });
 
   it('persists deletions', async () => {
     const a = open();
-    await a.saveSnapshot(buildSnapshot(['dev']));
+    await a.saveSnapshot(buildSnapshot(['dev']), null);
     const s = (await a.loadSnapshot())!;
     const removal = ops.removeGroup(s, s.groups[0]!.id)!;
-    await a.saveSnapshot(removal.snapshot);
+    await a.saveSnapshot(removal.snapshot, s);
     expect((await a.loadSnapshot())!.groups).toHaveLength(s.groups.length - 1);
   });
 });

@@ -2,10 +2,13 @@ import { TABLES, type HubSnapshot } from '../lib/model';
 import type { ImportReport, StorageAdapter } from './adapter';
 import { HubDB } from './db';
 
+function changedFields<T extends object>(before: T, after: T): Partial<T> {
+  const keys = Object.keys({ ...before, ...after }) as (keyof T)[];
+  return Object.fromEntries(keys.filter((k) => before[k] !== after[k]).map((k) => [k, after[k]])) as Partial<T>;
+}
+
 export class IndexedDBAdapter implements StorageAdapter {
   readonly name = 'indexeddb' as const;
-  /** Último estado conhecido em disco; só o que mudou em relação a ele é gravado. */
-  private last: HubSnapshot | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   onSaved: () => void = () => {};
 
@@ -17,13 +20,7 @@ export class IndexedDBAdapter implements StorageAdapter {
     return run;
   }
 
-  /** Lê o disco e passa a comparar as próximas gravações com este estado. */
   loadSnapshot(): Promise<HubSnapshot | null> {
-    return this.enqueue(async () => (this.last = await this.readDisk()));
-  }
-
-  /** Leitura sem efeito colateral (exportação): não muda a base de comparação. */
-  readSnapshot(): Promise<HubSnapshot | null> {
     return this.enqueue(() => this.readDisk());
   }
 
@@ -36,12 +33,17 @@ export class IndexedDBAdapter implements StorageAdapter {
       });
   }
 
-  saveSnapshot(next: HubSnapshot): Promise<void> {
-    const previous = this.last;
-    this.last = next;
+  /**
+   * Grava só a diferença entre `previous` (o que estava na tela quando a edição
+   * foi feita) e `next`. Sem `previous`, substitui o banco inteiro.
+   */
+  saveSnapshot(next: HubSnapshot, previous: HubSnapshot | null): Promise<void> {
     return this.enqueue(async () => {
       await this.db.transaction('rw', this.db.tables, async () => {
-        if (next.settings !== previous?.settings) await this.db.settings.put(next.settings);
+        if (next.settings !== previous?.settings) {
+          const disk = previous && (await this.db.settings.get('singleton'));
+          await this.db.settings.put(disk ? { ...disk, ...changedFields(previous.settings, next.settings) } : next.settings);
+        }
         for (const table of TABLES) {
           if (previous && next[table] === previous[table]) continue;
           const before = new Map<string, unknown>((previous?.[table] ?? []).map((r) => [r.id, r]));
@@ -57,15 +59,13 @@ export class IndexedDBAdapter implements StorageAdapter {
     });
   }
 
-  /** Substitui todo o banco, ignorando o estado conhecido. */
   replaceSnapshot(next: HubSnapshot): Promise<void> {
-    this.last = null;
-    return this.saveSnapshot(next);
+    return this.saveSnapshot(next, null);
   }
 
   async exportJSON(options: { includeAssets: boolean }): Promise<Blob> {
     const { serializeSnapshot } = await import('./serialize');
-    const snapshot = await this.readSnapshot();
+    const snapshot = await this.loadSnapshot();
     if (!snapshot) throw new Error('Não há dados para exportar.');
     return new Blob([await serializeSnapshot(snapshot, options)], { type: 'application/json' });
   }
@@ -79,7 +79,7 @@ export class IndexedDBAdapter implements StorageAdapter {
       return report;
     }
     const merged = mergeSnapshots(current, snapshot);
-    await this.saveSnapshot(merged.snapshot);
+    await this.saveSnapshot(merged.snapshot, current);
     return { ...merged.report, skipped: [...report.skipped, ...merged.report.skipped] };
   }
 

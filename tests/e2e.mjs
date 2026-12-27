@@ -244,6 +244,107 @@ try {
     await close(page);
   });
 
+  const second = async (opts) => {
+    const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 }, ...opts });
+    const p = await c.newPage();
+    await p.goto(base);
+    await p.getByRole('button', { name: 'Usar modelos' }).click();
+    await p.locator('.tile-main').first().waitFor();
+    return [c, p];
+  };
+  const must = (ok, message) => { if (!ok) throw new Error(message); };
+  const openEditor = async (p) => {
+    await p.getByRole('button', { name: 'Menu de MDN' }).click();
+    await p.getByRole('menuitem', { name: 'Editar' }).click();
+    await p.getByLabel('Nota curta').waitFor();
+  };
+
+  await step('digitar numa aba não apaga o que a outra salvou', async () => {
+    const [c, a] = await second();
+    const b = await c.newPage();
+    await b.goto(base);
+    await b.getByRole('button', { name: 'Widgets' }).click();
+    await a.getByRole('button', { name: 'Widgets' }).click();
+    const links = (async () => {
+      for (let i = 0; i < 25; i++) {
+        await b.getByLabel('URL para a Inbox').fill(`a${i}.com`);
+        await b.getByLabel('URL para a Inbox').press('Enter');
+        await b.waitForTimeout(15);
+      }
+    })();
+    await a.getByLabel('Scratchpad').pressSequentially('x'.repeat(120), { delay: 8 });
+    await links;
+    await a.waitForTimeout(800);
+    await a.reload();
+    await a.getByRole('button', { name: 'Widgets' }).click();
+    await a.getByRole('button', { name: 'Descartar', exact: true }).first().waitFor();
+    const saved = await a.getByRole('button', { name: 'Descartar', exact: true }).count();
+    must(saved === 25, `restaram ${saved} de 25 links`);
+    await c.close();
+  });
+
+  await step('apagar tudo atualiza as outras abas', async () => {
+    const [c, a] = await second();
+    const b = await c.newPage();
+    await b.goto(base);
+    await b.locator('.tile-main').first().waitFor();
+    await a.getByRole('button', { name: 'Configurações' }).click();
+    await a.getByRole('tab', { name: 'Portabilidade & Vault' }).click();
+    await a.getByRole('button', { name: 'Apagar todos os dados locais' }).click();
+    await a.getByRole('button', { name: 'Clique de novo para apagar tudo' }).click();
+    await b.getByRole('button', { name: 'Começar do zero' }).waitFor({ timeout: 5000 });
+    await c.close();
+  });
+
+  await step('diálogo não perde o que foi digitado; aviso aparece; foco volta', async () => {
+    const [c, p] = await second();
+    await openEditor(p);
+    await p.getByLabel('Nota curta').fill('importante');
+    const box = await p.getByLabel('Título').boundingBox();
+    await p.mouse.move(box.x + 100, box.y + 18);
+    await p.mouse.down();
+    await p.mouse.move(20, 400, { steps: 8 });
+    await p.mouse.up();
+    await p.keyboard.press('Control+k');
+    await p.waitForTimeout(300);
+    must((await p.getByLabel('Nota curta').inputValue().catch(() => '')) === 'importante', 'o editor foi fechado');
+    await p.keyboard.press('Escape');
+    await p.getByRole('button', { name: 'Widgets' }).click();
+    await p.getByLabel('URL para a Inbox').fill('javascript:x');
+    await p.getByRole('button', { name: 'Guardar' }).click();
+    const notice = p.getByText('URL inválida.');
+    await notice.waitFor();
+    const at = await notice.boundingBox();
+    must(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.toasts'), [at.x + 3, at.y + 3]), 'aviso escondido');
+    await p.keyboard.press('Escape');
+    await p.getByRole('button', { name: 'Menu de MDN' }).focus();
+    await p.keyboard.press('Enter');
+    await p.keyboard.press('Escape');
+    must((await p.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Menu de MDN', 'foco perdido');
+    await c.close();
+  });
+
+  await step('falha ao carregar uma tela não derruba o app', async () => {
+    const [c, p] = await second();
+    await p.route('**/assets/Palette-*.js', (r) => r.abort());
+    await p.keyboard.press('Control+k');
+    await p.getByText('Não foi possível carregar esta tela.').waitFor({ timeout: 5000 });
+    must((await p.locator('.tile-main').count()) > 0, 'tela em branco');
+    await c.close();
+  });
+
+  await step('muitos workspaces não criam rolagem lateral', async () => {
+    const [c, p] = await second({ viewport: { width: 360, height: 700 } });
+    for (let i = 0; i < 6; i++) {
+      await p.getByRole('button', { name: 'Novo workspace' }).click();
+      await p.getByLabel('Nome do workspace').fill(`Um workspace comprido ${i}`);
+      await p.getByLabel('Nome do workspace').press('Enter');
+    }
+    const extra = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    must(extra <= 0, `sobram ${extra}px`);
+    await c.close();
+  });
+
   await step('mobile sem rolagem horizontal', async () => {
     const mobile = await context.newPage();
     await mobile.setViewportSize({ width: 360, height: 740 });

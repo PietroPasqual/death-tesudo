@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ConfirmButton } from '../../components/ui';
-import { adapter, useHub } from '../../state/store';
+import { adapter, useHub, wipeHub } from '../../state/store';
 import * as vault from '../../storage/file-vault';
 import { exportBackup, importFile, isBookmarksFile } from './backup';
 
@@ -107,7 +107,7 @@ export default function DataPanel() {
         <h3 className="font-semibold">Zona de perigo</h3>
         <ConfirmButton confirm="Clique de novo para apagar tudo" onConfirm={() => run(async () => {
           await vault.unlinkVault();
-          await adapter.db.delete();
+          await wipeHub();
           localStorage.removeItem('hub-boot');
           location.reload();
         })}>Apagar todos os dados locais</ConfirmButton>

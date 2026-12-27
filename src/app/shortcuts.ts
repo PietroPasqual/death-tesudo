@@ -9,6 +9,7 @@ export function useShortcuts(): void {
       if (!snapshot) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        if (dialog && dialog.type !== 'palette') return;
         return setDialog(dialog?.type === 'palette' ? null : { type: 'palette' });
       }
       const target = e.target as HTMLElement;
