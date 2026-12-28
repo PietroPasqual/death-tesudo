@@ -41,6 +41,8 @@ Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
   não leva a placa, os enfeites, as gavetas nem a imagem de fundo.
 - **Aparência**: o hub é um móvel de arquivo. As gavetas abrem com profundidade, as janelas levam etiqueta, e notas,
   checklist e avisos são folhas na cor e no metal que a pessoa escolheu.
+- **Me surpreenda**: sorteia um ambiente inteiro (Biblioteca antiga, Fliperama, Estufa e outros onze), com cores,
+  peças, enfeites e parede que combinam. Dá para escolher o que ele pode mudar, e o que foi feito à mão fica.
 - **Enfeites**: um nicho no móvel com objetos (a luminária acende à noite, a planta cresce com o uso) e adesivos
   nas gavetas, com fita rotuladora ou imagem sua. Tudo se arrasta no próprio móvel.
 

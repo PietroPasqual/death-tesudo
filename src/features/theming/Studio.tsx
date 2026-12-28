@@ -7,7 +7,8 @@ import * as ops from '../../lib/ops';
 import { apply, setDialog, toast, useHub } from '../../state/store';
 import { toWebp } from '../grid/image';
 import { furniture, luminance, paint, PRESETS } from './apply';
-import { CLOCKS, fromCode, HANDLES, LETTERINGS, MATERIALS, METALS, PAPERS, RECIPES, SHAPES, surprise, toLink } from './looks';
+import { CLOCKS, fromCode, HANDLES, LETTERINGS, MATERIALS, METALS, PAPERS, RECIPES, SHAPES, toLink } from './looks';
+import { own, painted, PARTS, surprise, type Part } from './scenes';
 import { dayTheme, isNightNow } from './night';
 import { photoColors } from './photo';
 import { Choice, Colors, OwnColor, Photo, Pieces } from './controls';
@@ -48,6 +49,7 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
   const [codeError, setCodeError] = useState(false);
   const [offer, setOffer] = useState<Theme | null>(null);
   const [past, setPast] = useState<((s: HubSnapshot) => HubSnapshot)[]>([]);
+  const [scene, setScene] = useState('');
   const last = useRef({ what: '', at: 0 });
   const errorId = useId();
   const panelId = useId();
@@ -62,11 +64,17 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
 
   const theme = scope === 'night' && night ? night.theme : scope === 'workspace' ? effectiveTheme(dayTheme(settings, isNightNow(night)), workspace.themeOverride) : settings.globalTheme;
   const looks = settings.looks ?? [];
+  const suggested = scene || `Visual ${looks.length + 1}`;
   const wall = theme.wallpaper;
   const groups = ops.groupsOf(snapshot, workspaceId);
   const group = groups.find((g) => g.id === drawer) ?? groups[0];
   const image = wall.kind === 'image' && snapshot.assets.find((a) => a.id === wall.assetId)?.blob;
   const close = () => setDialog(null);
+
+  // O que a pessoa arrumou à mão começa protegido do sorteio; ela marca se quiser arriscar.
+  const [asked, setAsked] = useState<Partial<Record<Part, boolean>>>({});
+  const arranged = own([...(workspace.niche?.pieces ?? []), ...groups.flatMap((g) => g.stickers ?? [])]).length > 0;
+  const can: Record<Part, boolean> = { cores: true, pecas: true, enfeites: !arranged, parede: wall.kind === 'none' || wall.kind === 'pattern', ...asked };
 
   /** Guarda como estava antes de mudar. Arrastar um controle (barra ou seletor de cor) conta como uma mudança só. */
   const remember = (what: string) => {
@@ -88,21 +96,60 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
   const undo = () => {
     last.current = { what: '', at: 0 };
     setPast(past.slice(0, -1));
+    setScene('');
     apply(past.at(-1)!);
   };
   const setSettings = (changes: Partial<Settings>) => apply((s) => ({ ...s, settings: { ...s.settings, ...changes } }));
+  const wear = (s: HubSnapshot, next: Partial<Theme> | undefined): HubSnapshot => {
+    if (scope === 'workspace') return { ...s, workspaces: ops.patch(s.workspaces, workspaceId, { themeOverride: next && { ...s.workspaces.find((w) => w.id === workspaceId)!.themeOverride, ...next } }) };
+    if (scope === 'night' && s.settings.night) return { ...s, settings: { ...s.settings, night: { ...s.settings.night, theme: { ...s.settings.night.theme, ...next } } } };
+    return { ...s, settings: { ...s.settings, globalTheme: { ...s.settings.globalTheme, ...next } } };
+  };
   const put = (next: Partial<Theme> | undefined, asset?: Asset) => {
     remember(scope + Object.keys(next ?? {}).join());
-    apply((before) => {
-      const s = asset ? { ...before, assets: [...before.assets, asset] } : before;
-      if (scope === 'workspace') return { ...s, workspaces: ops.patch(s.workspaces, workspaceId, { themeOverride: next && { ...s.workspaces.find((w) => w.id === workspaceId)!.themeOverride, ...next } }) };
-      if (scope === 'night' && s.settings.night) return { ...s, settings: { ...s.settings, night: { ...s.settings.night, theme: { ...s.settings.night.theme, ...next } } } };
-      return { ...s, settings: { ...s.settings, globalTheme: { ...s.settings.globalTheme, ...next } } };
-    });
+    apply((s) => wear(asset ? { ...s, assets: [...s.assets, asset] } : s, next));
   };
   const setWall = (changes: Partial<Wallpaper>, asset?: Asset) => put({ wallpaper: { ...wall, ...changes } }, asset);
   /** Troca o visual inteiro. O tamanho do texto é de quem lê: só volta com o visual original. */
-  const swap = (next: Theme, scale = theme.scale ?? 'normal') => put({ base: '', label: '', handle: 'shell', metal: 'accent', lettering: 'condensed', material: 'plain', shape: 'folder', clock: 'digital', ...next, scale });
+  const whole = (next: Theme, scale = theme.scale ?? 'normal'): Theme => ({ base: '', label: '', handle: 'shell', metal: 'accent', lettering: 'condensed', material: 'plain', shape: 'folder', clock: 'digital', ...next, scale });
+  const swap = (next: Theme) => put(whole(next));
+  /** Gavetas e enfeites são os mesmos de dia e de noite: o sorteio da noite não mexe neles. */
+  const offered = (Object.keys(PARTS) as Part[]).filter((part) => part !== 'enfeites' || scope !== 'night');
+  const free = offered.filter((part) => can[part]);
+  const draw = () => {
+    const { name, theme: next, colors, niche, stickers } = surprise(theme, free, groups, workspace.niche);
+    const night = scope === 'night';
+    const at = (id: string) => groups.findIndex((g) => g.id === id);
+    remember('sorteio');
+    setScene(name);
+    const root = document.documentElement;
+    root.removeAttribute('data-drawn');
+    void root.offsetWidth;
+    root.setAttribute('data-drawn', '');
+    setTimeout(() => root.removeAttribute('data-drawn'), 900);
+    apply((before) => {
+      const s = wear(before, whole(next));
+      return night ? s : {
+        ...s,
+        workspaces: niche ? ops.patch(s.workspaces, workspaceId, { niche }) : s.workspaces,
+        groups: s.groups.map((g) => (at(g.id) < 0 ? g : { ...g, ...(colors && !painted(g.color) && { color: colors[at(g.id)] }), ...(stickers && { stickers: stickers[at(g.id)] }) })),
+      };
+    });
+  };
+  /** Volta o visual e desfaz o que o sorteio pôs nas gavetas; os enfeites de quem usa ficam. */
+  const reset = (next: Theme | undefined) => {
+    remember('original');
+    setScene('');
+    const mine = (id: string) => scope === 'global' || id === workspaceId;
+    apply((before) => {
+      const s = wear(before, next);
+      return scope === 'night' ? s : {
+        ...s,
+        workspaces: s.workspaces.map((w) => { if (!mine(w.id) || !w.niche) return w; const pieces = own(w.niche.pieces); return { ...w, niche: pieces.length || !w.niche.pieces.length ? { ...w.niche, pieces } : undefined }; }),
+        groups: s.groups.map((g) => (mine(g.workspaceId) ? { ...g, ...(!painted(g.color) && { color: '' }), ...(g.stickers && { stickers: own(g.stickers) }) } : g)),
+      };
+    });
+  };
   const paintDrawer = (changes: Partial<Group>) => {
     if (!group) return;
     remember(group.id + Object.keys(changes).join());
@@ -162,11 +209,19 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
             <section>
               <Choice label="Aplicar em" value={scope} onChange={setScope} options={scopes} />
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn btn-primary" onClick={() => swap(surprise(theme))}>Me surpreenda</button>
+                <button type="button" className="btn btn-primary" disabled={!free.length} onClick={draw}>Me surpreenda</button>
                 {scope === 'workspace' && workspace.themeOverride
-                  ? <button type="button" className="btn" onClick={() => { put(undefined); setScope('global'); }}>Usar o visual geral</button>
-                  : <button type="button" className="btn" onClick={() => swap(defaultTheme(), 'normal')}>Visual original</button>}
+                  ? <button type="button" className="btn" onClick={() => { reset(undefined); setScope('global'); }}>Usar o visual geral</button>
+                  : <button type="button" className="btn" onClick={() => reset(whole(defaultTheme(), 'normal'))}>Visual original</button>}
               </div>
+              <p role="status" className={scene ? 'scene' : 'sr-only'}>{scene && <>Saiu <strong key={past.length}>{scene}</strong></>}</p>
+              <fieldset className="draw-parts">
+                <legend>O sorteio pode mudar</legend>
+                {offered.map((part) => (
+                  <label key={part} className="tap"><input type="checkbox" checked={can[part]} onChange={(e) => setAsked({ ...asked, [part]: e.target.checked })} /> {PARTS[part]}</label>
+                ))}
+              </fieldset>
+              {scope === 'global' && snapshot.workspaces.length > 1 && <p className="hint">Gavetas e enfeites mudam só em “{workspace.name}”.</p>}
             </section>
             <section>
               <h3>Temas prontos</h3>
@@ -193,10 +248,10 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
               ))}
               <form className="flex gap-1" onSubmit={(e) => {
                 e.preventDefault();
-                setSettings({ looks: [...looks, { id: uid(), name: name.trim() || `Visual ${looks.length + 1}`, theme }] });
+                setSettings({ looks: [...looks, { id: uid(), name: name.trim() || suggested, theme }] });
                 setName('');
               }}>
-                <input id="nome-visual" className="field" aria-label="Nome do visual" placeholder={`Visual ${looks.length + 1}`} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+                <input id="nome-visual" className="field" aria-label="Nome do visual" placeholder={suggested} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
                 <button className="btn">Guardar o atual</button>
               </form>
               <button type="button" className="btn justify-self-start" onClick={() => {

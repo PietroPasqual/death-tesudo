@@ -23,14 +23,6 @@ export const METALS = [['accent', 'Destaque'], ['brass', 'Latão'], ['copper', '
 export const LETTERINGS: [Lettering, string][] = [['condensed', 'Condensada'], ['typewriter', 'Máquina'], ['hand', 'Manuscrita'], ['serif', 'Serifada']];
 export const PAPERS = [['#ffffff', 'Branco'], ['#fff3d6', 'Creme'], ['#d8b98a', 'Kraft'], ['#f7c9cf', 'Rosa'], ['#c5dcf0', 'Azul'], ['#cfe3b4', 'Verde'], ['#1d1f21', 'Preto']] as const;
 
-const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
-
-/** Sorteia um visual diferente do atual. Densidade, relógio, estilo dos ícones e fundo são preferência de uso: ficam como estão. */
-export function surprise(now: Theme): Theme {
-  const { name: _, ...colors } = pick(RECIPES.filter((r) => r.base !== now.base));
-  return { ...now, ...colors, handle: pick(HANDLES)[0], lettering: pick(LETTERINGS)[0], material: pick(MATERIALS)[0], shape: pick(SHAPES)[0], radius: pick([2, 6, 10, 16, 22]) };
-}
-
 const bare = (color?: string) => color?.slice(1) || '-';
 const full = (code = '') => (code === '-' ? '' : `#${code}`);
 

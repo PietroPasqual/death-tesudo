@@ -21,7 +21,7 @@ const EntryIcon = ({ kind = 'link' }: { kind?: string }) => {
 };
 
 /** O que alguém digita quando quer mudar a cara do hub. */
-const LOOK_WORDS = ['personalizar', 'aparencia', 'visual', 'cores', 'tema', 'temas', 'enfeites', 'adesivos', 'nicho', 'estampa'];
+const LOOK_WORDS = ['personalizar', 'aparencia', 'visual', 'cores', 'tema', 'temas', 'enfeites', 'adesivos', 'nicho', 'estampa', 'surpreenda', 'sortear'];
 
 export default function Palette() {
   const snapshot = useHub((s) => s.snapshot!);
