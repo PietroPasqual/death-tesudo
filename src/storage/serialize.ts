@@ -23,7 +23,7 @@ const wallpaper = z.union([gradient, z.enum(PATTERNS)]);
 const shade = z.union([color, z.literal('')]).optional().catch(undefined);
 const handle = z.enum(['shell', 'knob', 'bar', 'ring', 'cut']).optional().catch(undefined);
 const metal = z.enum(['accent', 'brass', 'copper', 'nickel', 'black']);
-const lettering = z.enum(['condensed', 'typewriter', 'hand', 'serif']).optional().catch(undefined);
+const lettering = z.enum(['condensed', 'typewriter', 'hand', 'serif', 'trail']).optional().catch(undefined);
 const material = z.enum(['plain', 'wood', 'steel', 'linen', 'slats']).optional().catch(undefined);
 export const theme = z.object({
   preset: z.enum(['gaveta', 'graphite', 'oled', 'nordic', 'paper', 'editorial']),
@@ -48,12 +48,13 @@ export const theme = z.object({
   shape: z.enum(['folder', 'round', 'square']).optional().catch(undefined),
   clock: z.enum(['digital', 'hands', 'none']).optional().catch(undefined),
   scale: z.enum(['normal', 'large', 'larger']).optional().catch(undefined),
+  view: z.enum(['none', 'pines', 'cabin', 'peaks', 'sea', 'city']).optional().catch(undefined),
 });
 const hour = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const settings = z.object({
   id: z.literal('singleton'),
   globalTheme: theme,
-  behavior: z.object({ trackFrecency: z.boolean(), openInNewTab: z.boolean(), backupReminderDays: z.number().min(1).max(3650), showDesk: z.boolean().optional(), showView: z.boolean().optional() }),
+  behavior: z.object({ trackFrecency: z.boolean(), openInNewTab: z.boolean(), backupReminderDays: z.number().min(1).max(3650), showDesk: z.boolean().optional() }),
   defaultWorkspaceId: z.string(),
   lastBackupAt: z.number().optional(),
   lastChangeAt: z.number().optional(),

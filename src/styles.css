@@ -14,6 +14,7 @@
 /* Letras opcionais dos títulos: o navegador só baixa a que estiver em uso. */
 @font-face { font-family: 'Special Elite'; src: url('@fontsource/special-elite/files/special-elite-latin-400-normal.woff2') format('woff2'); font-weight: 400 600; font-display: swap; size-adjust: 92%; ascent-override: 100%; descent-override: 24%; }
 @font-face { font-family: 'Patrick Hand'; src: url('@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2') format('woff2'); font-weight: 400 600; font-display: swap; size-adjust: 112%; }
+@font-face { font-family: 'National Park'; src: url('@fontsource/national-park/files/national-park-latin-800-normal.woff2') format('woff2'); font-weight: 600 800; font-display: swap; }
 @font-face { font-family: 'Zilla Slab'; src: url('@fontsource/zilla-slab/files/zilla-slab-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 
 :root {
@@ -46,6 +47,7 @@
 [data-density='spacious'] { --row: 68px; --col: 260px; --gap: 18px; }
 [data-lettering='typewriter'] { --font-label: 'Special Elite', var(--font-mono); }
 [data-lettering='hand'] { --font-label: 'Patrick Hand', var(--font-sans); }
+[data-lettering='trail'] { --font-label: 'National Park', var(--font-sans); }
 [data-lettering='serif'] { --font-label: 'Zilla Slab', Georgia, serif; }
 :root, [data-metal='accent'] { --metal: var(--accent); --on-metal: var(--on-accent); }
 [data-metal='brass'] { --metal: #d0a85c; --on-metal: #14191a; }
@@ -490,7 +492,7 @@ html[data-scale='larger'] { font-size: 125%; }
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
   .options.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .options.five .handle { zoom: .85; }
-  .options.letters { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .options.letters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .option { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 8px 4px; border: 2px solid var(--line); border-radius: calc(var(--radius) * .6); font-size: .8125rem; line-height: 1.2; }
   .option:hover { border-color: var(--line-field); }
   .option[aria-pressed='true'] { border-color: var(--accent); font-weight: 500; }
@@ -596,7 +598,6 @@ html[data-scale='larger'] { font-size: 125%; }
     /* Meia tela: o móvel continua à vista em cima. */
     dialog.studio { margin: auto 0 0; width: 100vw; height: 56dvh; border-width: 1px 0 0; border-radius: var(--radius) var(--radius) 0 0; animation-name: sheet; }
     .studio-head .tabs { gap: 5px; padding-inline: 14px; }
-    .options.letters { grid-template-columns: repeat(2, 1fr); }
     .options.five { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
     /* Perto do polegar e acima do teclado. */
     dialog.sheet { margin: auto 0 0; width: 100vw; max-width: none; max-height: 92dvh; border-width: 1px 0 0; border-radius: var(--radius) var(--radius) 0 0; animation-name: sheet; animation-duration: var(--slide); }

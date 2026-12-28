@@ -1,11 +1,11 @@
 /* A chegada: a cabana de noite ou de dia, e o móvel ainda do lado de fora. */
-.entrada { --alto: #0a111e; --baixo: #22344f; --serra: #1a2840; --longe: #142033; --perto: #0e1a24; --chao: #0b1519; --sol: #f1ead2; --texto-ceu: #dbe4ea; min-height: 100dvh; overflow: clip; background: var(--chao); }
+.entrada { --font-trilha: 'National Park', var(--font-label); --alto: #0a111e; --baixo: #22344f; --serra: #1a2840; --longe: #142033; --perto: #0e1a24; --chao: #0b1519; --sol: #f1ead2; --texto-ceu: #dbe4ea; min-height: 100dvh; overflow: clip; background: var(--chao); }
 .entrada[data-sky='amanhecer'] { --alto: #34365a; --baixo: #c98579; --serra: #7b5a73; --longe: #4b4662; --perto: #32364e; --chao: #232a38; --sol: #f8d58c; --texto-ceu: #f4f0f4; }
 .entrada[data-sky='dia'] { --alto: #1f4c62; --baixo: #7db0b6; --serra: #4b8290; --longe: #2c6160; --perto: #1f4a43; --chao: #173733; --sol: #f6cf62; --texto-ceu: #f4f8fa; }
 .entrada[data-sky='entardecer'] { --alto: #241c3a; --baixo: #c4643c; --serra: #6a344a; --longe: #3a263c; --perto: #241a2a; --chao: #19141f; --sol: #f08a45; }
 .chegada { --solo: 104px; position: relative; display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); max-width: 1184px; min-height: calc(100dvh - 56px); margin: 0 auto; padding: clamp(28px, 7vh, 72px) 16px 40px; }
 .mudanca { position: relative; z-index: 1; display: grid; align-content: center; gap: 20px; pointer-events: none; & > * { pointer-events: auto; transition: opacity 240ms, translate 500ms; } }
-.mudanca h1 { font-family: var(--font-label); font-weight: 600; font-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.25rem); line-height: 1; letter-spacing: -.015em; text-wrap: balance; }
+.mudanca h1 { font-family: var(--font-trilha); font-weight: 800; font-size: clamp(2.5rem, 1.1rem + 3.2vw, 3.6rem); line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; }
 .mudanca > p { margin-top: -6px; max-width: 46ch; color: var(--texto-ceu); font-size: 1.0625rem; line-height: 1.5; }
 .mudanca .front { padding-right: 16px; }
 .mudanca .count { flex: 1 1 0; min-width: 0; }
@@ -39,10 +39,17 @@
 .l-folha { transform-origin: 187px 280px; transition: transform 420ms cubic-bezier(.3, 0, .2, 1); }
 .l-porta:hover .l-folha { transform: scaleX(.86); }
 .l-facho { fill: url(#l-luz); opacity: 0; transition: opacity 300ms; }
-.l-corrente { stroke: #3b312a; stroke-width: 2.500; } .l-placa { fill: #e9ddc0; } .l-nome { fill: #2c1d10; font: 600 17px var(--font-label); letter-spacing: .02em; }
+.l-corrente { stroke: #3b312a; stroke-width: 2.500; } .l-placa { fill: #e9ddc0; stroke: #8a6a35; stroke-width: 1.5; } .l-nome { fill: #2c1d10; font: 800 18px var(--font-trilha); letter-spacing: .03em; }
 .l-chama { fill: #ffd883; } .l-brilho { fill: #ffc65a; opacity: .35; filter: blur(8px); }
 .entrada[data-sky='dia'] :is(.l-chama, .l-brilho) { opacity: .2; }
 .l-degrau { fill: #57483d; }
+/* Acabamento */
+.l-clara { fill: #86613a; } .l-ponta { fill: #a57a4b; stroke: #4c341d; stroke-width: 2; }
+.l-quina { fill: #e8c987; } .l-tijolo { fill: #74614f; } .l-pedras { fill: #87827a; }
+.l-reflexo { fill: #fff; opacity: .08; } .l-cortina { fill: #b9543c; opacity: .85; }
+.l-floreira { fill: #5a3a20; } .l-folhas { fill: #4f7a4c; } .l-flores { fill: none; stroke: #ee8268; stroke-width: 7; stroke-linecap: round; }
+.l-vigia { fill: #ffd883; } .l-ferro { fill: #2c211a; }
+.l-moita { fill: color-mix(in srgb, var(--perto) 62%, #5f8a55); }
 .l-fumaca { fill: none; stroke: #c9d0d4; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 26 16; opacity: .5; animation: l-sobe 3s linear 4; }
 @keyframes l-sobe { from { stroke-dashoffset: 84; } }
 
@@ -54,7 +61,7 @@
 
 .regras { position: relative; max-width: 1184px; margin: 0 auto; padding: 0 16px 56px; transition: opacity 200ms; }
 .regras .folha { padding: 30px 28px 26px; }
-.regras h2 { font-family: var(--font-label); font-weight: 600; font-size: 1.5rem; line-height: 1.2; }
+.regras h2 { font-family: var(--font-trilha); font-weight: 800; font-size: 1.5rem; line-height: 1.2; }
 .regras ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 32px; margin-top: 14px; }
 .regras li { display: grid; align-content: start; gap: 4px; font-size: .9375rem; line-height: 1.45; & span { color: var(--muted); } }
 
@@ -76,7 +83,7 @@
 }
 @media (max-width: 640px) {
   .chegada { gap: 14px; padding-top: 24px; }
-  .mudanca h1 { font-size: clamp(2.125rem, 11vw, 2.75rem); }
+  .mudanca h1 { font-size: clamp(1.7rem, 9.1vw, 2.6rem); }
   .mudanca > p { font-size: 1rem; }
   .mudanca .count, .mudanca .preview span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .mudanca .preview { gap: 7px; padding: 12px; }

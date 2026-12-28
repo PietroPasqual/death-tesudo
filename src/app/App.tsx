@@ -98,7 +98,7 @@ export function App() {
           </div>
         </header>
         <main className="arquivo" data-view={workspace.viewMode} {...tabPaint(tabColor(workspace))}>
-          <WorkspaceTabs />
+          <WorkspaceTabs view={theme.view ?? 'none'} />
           <div className="movel" id="movel" role="tabpanel" aria-label={workspace.name}>
             {snapshot.settings.plaque && <p className="plaque"><span>{snapshot.settings.plaque}</span></p>}
             {editing && <WorkspaceTools key={`edicao-${workspace.id}`} />}

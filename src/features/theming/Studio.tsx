@@ -7,13 +7,13 @@ import * as ops from '../../lib/ops';
 import { apply, setDialog, toast, useHub } from '../../state/store';
 import { toWebp } from '../grid/image';
 import { furniture, luminance, paint, PRESETS } from './apply';
-import { CLOCKS, fromCode, HANDLES, LETTERINGS, MATERIALS, METALS, PAPERS, RECIPES, SHAPES, toLink } from './looks';
+import { CLOCKS, fromCode, HANDLES, LETTERINGS, VIEWS, MATERIALS, METALS, PAPERS, RECIPES, SHAPES, toLink } from './looks';
 import { own, painted, PARTS, surprise, type Part } from './scenes';
 import { dayTheme, isNightNow } from './night';
 import { photoColors } from './photo';
 import { Choice, Colors, OwnColor, Photo, Pieces } from './controls';
 import { DecorTab } from '../decor/DecorTab';
-import { SAMPLES } from './samples';
+import { SAMPLES, VIEW_ART } from './samples';
 
 const TABS = { estilo: 'Estilo', cores: 'Cores', pecas: 'Peças', gavetas: 'Gavetas', enfeites: 'Enfeites', ajustes: 'Ajustes' } as const;
 type Tab = keyof typeof TABS;
@@ -111,7 +111,7 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
   };
   const setWall = (changes: Partial<Wallpaper>, asset?: Asset) => put({ wallpaper: { ...wall, ...changes } }, asset);
   /** Troca o visual inteiro. O tamanho do texto é de quem lê: só volta com o visual original. */
-  const whole = (next: Theme, scale = theme.scale ?? 'normal'): Theme => ({ base: '', label: '', handle: 'shell', metal: 'accent', lettering: 'condensed', material: 'plain', shape: 'folder', clock: 'digital', ...next, scale });
+  const whole = (next: Theme, scale = theme.scale ?? 'normal'): Theme => ({ base: '', label: '', handle: 'shell', metal: 'accent', lettering: 'condensed', material: 'plain', shape: 'folder', clock: 'digital', view: 'none', ...next, scale });
   const swap = (next: Theme) => put(whole(next));
   /** Gavetas e enfeites são os mesmos de dia e de noite: o sorteio da noite não mexe neles. */
   const offered = (Object.keys(PARTS) as Part[]).filter((part) => part !== 'enfeites' || scope !== 'night');
@@ -344,6 +344,13 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
               </label>
             </section>
             <section>
+              <h3>Paisagem atrás das abas</h3>
+              <Pieces label="Paisagem" attr="view" className="views-pick" value={theme.view ?? 'none'} options={VIEWS} onPick={(view) => put({ view })}>
+                {(id) => <svg viewBox="0 0 60 30" width="60" height="30"><path d={VIEW_ART[id]} fill="currentColor" fillRule="evenodd" /></svg>}
+              </Pieces>
+              {(theme.view ?? 'none') !== 'none' && <p className="hint">Usa as cores do seu móvel e muda com a hora.</p>}
+            </section>
+            <section>
               <h3>Ícones dos apps</h3>
               <Pieces label="Formato dos ícones" attr="shape" className="" value={theme.shape ?? 'folder'} options={SHAPES} onPick={(shape) => put({ shape })}>
                 {() => (
@@ -420,7 +427,6 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
             </section>
             <section>
               <h3>Fundo da página</h3>
-              <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.behavior.showView !== false} onChange={(e) => setSettings({ behavior: { ...settings.behavior, showView: e.target.checked } })} /> Mostrar a paisagem atrás das abas</label>
               <Choice label="Wallpaper" value={wall.kind} onChange={(kind) => setWall({ kind, value: kind === 'color' ? WALL_COLOR : kind === 'gradient' ? GRADIENTS[0]! : kind === 'pattern' ? PATTERNS[0] : '', ...(kind === 'pattern' && { scrim: 0.6 }) })} options={[['none', 'Nenhum'], ['color', 'Cor'], ['gradient', 'Gradiente'], ['pattern', 'Estampa'], ['image', 'Imagem']]} />
               {wall.kind === 'color' && <label className="label">Cor de fundo<input className="field" type="color" value={wall.value || WALL_COLOR} onChange={(e) => setWall({ value: e.target.value })} /></label>}
               {wall.kind === 'gradient' && (

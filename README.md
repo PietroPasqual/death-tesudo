@@ -40,9 +40,10 @@ Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
   ou só um, e pode trocar sozinho de dia e de noite. Dá para guardar visuais e mandar um por link; o link
   não leva a placa, os enfeites, as gavetas nem a imagem de fundo.
 - **Entrada**: na primeira visita, cada gaveta escolhida acende uma janela da cabana, e a porta se abre para entrar.
-- **Aparência**: a Kabin é uma cabana entre pinheiros. O céu acompanha a hora, a lua está na fase real e a janela
-  acende às 18h; dá para desligar em Personalizar, Ajustes. Dentro dela há um móvel de arquivo. As gavetas abrem com profundidade, as janelas levam etiqueta, e notas,
+- **Aparência**: o hub é um móvel de arquivo. As gavetas abrem com profundidade, as janelas levam etiqueta, e notas,
   checklist e avisos são folhas na cor e no metal que a pessoa escolheu.
+- **Paisagem**: em Personalizar, Peças, cada pessoa escolhe o que há atrás das abas: nada, pinheiros, cabana,
+  montanhas, mar ou cidade. Começa sem nenhuma, usa as cores do móvel e muda com a hora e a fase da lua.
 - **Me surpreenda**: sorteia um ambiente inteiro (Biblioteca antiga, Fliperama, Estufa e outros onze), com cores,
   peças, enfeites e parede que combinam. Dá para escolher o que ele pode mudar, e o que foi feito à mão fica.
 - **Enfeites**: um nicho no móvel com objetos (a luminária acende à noite, a planta cresce com o uso) e adesivos

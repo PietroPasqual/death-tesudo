@@ -17,7 +17,9 @@ export const STICKERS = ['estrela', 'raio', 'sorriso', 'flor', 'amor', 'foguete'
 export type ThingId = (typeof THINGS)[number];
 export type StickerId = (typeof STICKERS)[number];
 export const PATTERNS = ['azulejo', 'folhas', 'ondas', 'bolinhas', 'listras', 'xadrez'] as const;
-export type Lettering = 'condensed' | 'typewriter' | 'hand' | 'serif';
+export type Lettering = 'condensed' | 'typewriter' | 'hand' | 'serif' | 'trail';
+/** A paisagem atrás das abas. */
+export type View = 'none' | 'pines' | 'cabin' | 'peaks' | 'sea' | 'city';
 export type ViewMode = 'bento' | 'columns' | 'focus';
 export type TileSize = '1x1' | '2x1' | '2x2';
 
@@ -49,6 +51,8 @@ export interface Theme {
   shape?: IconShape;
   clock?: ClockFace;
   scale?: TextScale;
+  /** Ausente: sem paisagem. */
+  view?: View;
 }
 /** O visual da noite, e quando ele entra: junto com o sistema ou por horário. */
 export interface Night { when: 'system' | 'hours'; from: string; to: string; theme: Theme }
@@ -69,8 +73,8 @@ export interface ChecklistEntry { id: string; text: string; done: boolean }
 export interface Settings {
   id: 'singleton';
   globalTheme: Theme;
-  /** `showDesk`: notas e checklist abaixo das gavetas em telas largas. `showView`: a paisagem atrás das abas. Ausentes valem como ligados. */
-  behavior: { trackFrecency: boolean; openInNewTab: boolean; backupReminderDays: number; showDesk?: boolean; showView?: boolean };
+  /** `showDesk`: notas e checklist abaixo das gavetas em telas largas. Ausente vale como ligado. */
+  behavior: { trackFrecency: boolean; openInNewTab: boolean; backupReminderDays: number; showDesk?: boolean };
   defaultWorkspaceId: string;
   lastBackupAt?: number;
   lastChangeAt?: number;

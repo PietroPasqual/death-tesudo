@@ -733,12 +733,18 @@ try {
     const things = p.locator('.niche .piece');
     must((await things.count()) === 0, 'desfazer deixou os enfeites do sorteio');
     await part('Cores').uncheck();
-    await tab('Ajustes');
-    const view = panel.getByLabel('Mostrar a paisagem atrás das abas');
-    must(await p.locator('.guides .vista').isVisible(), 'a paisagem não apareceu');
-    await view.uncheck();
+    // A paisagem é escolha de cada pessoa: começa desligada, e a cabana é só uma das opções.
+    must((await p.locator('.guides .vista').count()) === 0, 'a paisagem apareceu sem ninguém pedir');
+    await tab('Peças');
+    const views = panel.getByRole('group', { name: 'Paisagem', exact: true });
+    for (const [name, view] of [['Pinheiros', 'pines'], ['Cabana', 'cabin'], ['Montanhas', 'peaks'], ['Mar', 'sea'], ['Cidade', 'city']]) {
+      await views.getByRole('button', { name }).click();
+      await p.locator(`.guides .vista[data-view="${view}"]`).waitFor();
+    }
+    await views.getByRole('button', { name: 'Nenhuma' }).click();
     must((await p.locator('.guides .vista').count()) === 0, 'a paisagem não desligou');
-    await view.check();
+    await panel.getByRole('group', { name: 'Letra dos títulos' }).getByRole('button', { name: 'Trilha' }).click();
+    must((await p.evaluate(() => document.fonts.load('600 16px "National Park"').then((f) => f.length))) === 1, 'a letra de trilha não carregou');
     await tab('Estilo');
     await p.getByRole('button', { name: 'Me surpreenda' }).click();
     await things.nth(3).waitFor();
