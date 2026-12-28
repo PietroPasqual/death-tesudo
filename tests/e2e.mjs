@@ -142,8 +142,9 @@ try {
   });
 
   await step('tema persiste e é aplicado antes do app (sem FOUC)', async () => {
-    await openSettings(page, 'Aparência');
+    await page.getByRole('button', { name: 'Personalizar' }).click();
     await page.getByRole('button', { name: 'Paper Light' }).click();
+    await page.getByText('Mais ajustes').click();
     await page.getByLabel('Ícones').selectOption('monogram');
     await close(page);
     await shot(page, '03-paper-monograma');
@@ -655,6 +656,90 @@ try {
     await m.getByRole('button', { name: /nenhum backup ainda/ }).click();
     await m.getByRole('dialog', { name: 'Configurações' }).waitFor();
     await c2.close();
+  });
+
+  await step('personalizar: cada hub com a sua cara, com volta e código', async () => {
+    const [c, p] = await second({ serviceWorkers: 'allow', permissions: ['clipboard-read', 'clipboard-write'] });
+    const fonts = [];
+    c.on('request', (r) => /\/(special-elite|patrick-hand|zilla-slab)/.test(r.url()) && fonts.push(r.url()));
+    const css = (name) => p.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+    const pick = (group, name) => p.getByRole('group', { name: group }).getByRole('button', { name, exact: true }).click();
+    const panel = p.getByRole('dialog', { name: 'Personalizar' });
+    await p.getByRole('button', { name: 'Novo workspace' }).click();
+    await p.getByLabel('Nome do workspace').fill('Casa');
+    await p.getByLabel('Nome do workspace').press('Enter');
+    await p.getByRole('tab', { name: 'Casa', selected: true }).waitFor();
+    await settled(p);
+    await p.keyboard.press('1');
+    await p.locator('.tile-main').first().waitFor();
+    await settled(p);
+    const original = await css('--s2');
+    await p.keyboard.press('Control+k');
+    await p.locator('[cmdk-input]').fill('Aparência');
+    await p.keyboard.press('Enter');
+    await panel.waitFor();
+    must((await panel.boundingBox()).x >= (await p.locator('.movel').evaluate((m) => m.getBoundingClientRect().right)), 'o painel cobre o móvel');
+    await pick('Cor do móvel', 'Vinho');
+    await pick('Formato do puxador', 'Botão');
+    await pick('Metal', 'Cobre');
+    await pick('Papel da etiqueta', 'Kraft');
+    await panel.getByLabel(/Sua placa/).fill('Oficina da Bia');
+    must(!fonts.length, 'baixou uma letra que ninguém escolheu');
+    await pick('Letra dos títulos', 'Manuscrita');
+    await p.waitForFunction(() => document.fonts.check('600 16px "Patrick Hand"'));
+    must(new Set(fonts).size === 1, 'baixou mais letras do que a escolhida');
+    await p.getByRole('button', { name: 'Copiar código deste visual' }).click();
+    await p.getByText('Código copiado').waitFor();
+    const code = await p.evaluate(() => navigator.clipboard.readText());
+    must(!code.includes('Bia'), 'o código leva a placa, que é pessoal');
+    // Dois cliques rápidos são duas mudanças; arrastar uma barra é uma só.
+    const undo = p.getByRole('button', { name: 'Desfazer', exact: true });
+    await pick('Cor do móvel', 'Ameixa');
+    await pick('Cor do móvel', 'Nogueira');
+    await undo.click();
+    must((await css('--s2')) === '#3b2a55', 'o desfazer pulou uma cor');
+    await undo.click();
+    await p.getByText('Mais ajustes').click();
+    await panel.getByLabel(/Raio da borda/).focus();
+    for (let i = 0; i < 5; i++) await p.keyboard.press('ArrowRight');
+    await undo.click();
+    must((await css('--radius')) === '10px', 'arrastar a barra virou várias mudanças');
+    await p.getByRole('button', { name: 'Me surpreenda' }).click();
+    must((await css('--s2')) !== '#5a1f2b', 'o sorteio não mudou a cor');
+    await p.getByRole('button', { name: 'Desfazer', exact: true }).click();
+    must((await css('--s2')) === '#5a1f2b', 'desfazer não trouxe a cor de volta');
+    await p.getByRole('button', { name: 'Guardar o atual' }).click();
+    await panel.getByRole('button', { name: 'Visual 1', exact: true }).waitFor();
+    await p.getByRole('button', { name: 'Visual original' }).click();
+    must((await css('--s2')) === original, 'não voltou ao visual original');
+    await panel.getByLabel('Código de um visual').fill('oi');
+    await p.keyboard.press('Enter');
+    await panel.getByRole('alert').waitFor();
+    await panel.getByLabel('Código de um visual').fill(code);
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => document.documentElement.dataset.metal === 'copper');
+    // Só um workspace com outra cor; os demais seguem o geral.
+    await panel.getByLabel('Aplicar em').selectOption('workspace');
+    await pick('Cor do móvel', 'Menta');
+    must((await p.locator('html').getAttribute('data-theme')) === 'light', 'cor clara não deixou o móvel claro');
+    await p.keyboard.press('Escape');
+    await settled(p);
+    await p.keyboard.press('2');
+    await p.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--s2').trim() === '#5a1f2b');
+    await p.getByText('Oficina da Bia').waitFor();
+    await p.keyboard.press('1');
+    await p.evaluate(() => navigator.serviceWorker.ready);
+    await p.waitForTimeout(300);
+    await p.reload();
+    await p.locator('.plaque').waitFor();
+    must((await css('--s2')) === '#cfe0d6', 'a cor do workspace não ficou guardada');
+    await p.evaluate(() => document.fonts.load('600 16px "Patrick Hand"'));
+    await c.setOffline(true);
+    await p.reload();
+    await p.locator('.plaque').waitFor();
+    await p.evaluate(() => document.fonts.load('600 16px "Patrick Hand"'));
+    must(await p.evaluate(() => [...document.fonts].some((f) => f.family.includes('Patrick') && f.status === 'loaded')), 'a letra escolhida não abre sem internet');
+    await c.close();
   });
 
   await step('fileiras compridas, textos longos e foco depois de remover', async () => {

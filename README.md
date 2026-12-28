@@ -35,6 +35,9 @@ para levar os dados, exporte de um e importe no outro.
 Clique na frente de uma gaveta para abrir ou fechar o grupo.
 
 Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
+- **Personalizar** (pincel no topo): cor do móvel, destaque, puxadores, metal, etiquetas, letra e placa com
+  seu nome, para todos os workspaces ou só um. Dá para guardar visuais e trocar por um código de texto; o
+  código não leva a placa nem imagem de fundo.
 
 ## Dados e backup
 

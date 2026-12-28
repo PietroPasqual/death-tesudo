@@ -1,8 +1,7 @@
-import { CloseIcon } from '../components/ui/icons';
+import { BrushIcon, CloseIcon } from '../components/ui/icons';
 import { useState } from 'react';
 import { Modal, ModalHeader, tabKeys } from '../components/ui';
 import DataPanel from '../features/import-export/DataPanel';
-import ThemePanel from '../features/theming/ThemePanel';
 import { uid, type SearchEngine } from '../lib/model';
 import * as ops from '../lib/ops';
 import { sanitizeUrl } from '../lib/url-guard';
@@ -19,6 +18,7 @@ function General() {
   return (
     <div className="stack">
       <section>
+      <button className="btn justify-self-start" onClick={() => setDialog({ type: 'look' })}><BrushIcon size={16} /> Personalizar o visual</button>
       <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.openInNewTab} onChange={(e) => set({ openInNewTab: e.target.checked })} /> Abrir links em nova aba</label>
       <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.trackFrecency} onChange={(e) => set({ trackFrecency: e.target.checked })} /> Contar usos para ordenar a busca (fica só neste dispositivo)</label>
       <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.showDesk !== false} onChange={(e) => set({ showDesk: e.target.checked })} /> Mostrar notas e checklist abaixo das gavetas (só em telas largas)</label>
@@ -68,9 +68,9 @@ function General() {
   );
 }
 
-const TABS = { theme: ['Aparência', ThemePanel], data: ['Portabilidade & Vault', DataPanel], general: ['Geral', General] } as const;
+const TABS = { general: ['Geral', General], data: ['Portabilidade & Vault', DataPanel] } as const;
 
-export default function SettingsDialog({ initial = 'theme' }: { initial?: keyof typeof TABS }) {
+export default function SettingsDialog({ initial = 'general' }: { initial?: keyof typeof TABS }) {
   const [tab, setTab] = useState<keyof typeof TABS>(initial);
   const Panel = TABS[tab][1];
   const close = () => setDialog(null);

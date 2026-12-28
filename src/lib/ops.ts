@@ -108,7 +108,7 @@ export function duplicateItem(s: S, id: string): S {
 }
 
 export function assetsInUse(s: S): Set<string | undefined> {
-  const themes = [s.settings.globalTheme, ...s.workspaces.map((w) => w.themeOverride)];
+  const themes = [s.settings.globalTheme, ...s.workspaces.map((w) => w.themeOverride), ...(s.settings.looks ?? []).map((l) => l.theme)];
   return new Set([...s.items.map((i) => i.iconAssetId), ...themes.map((t) => t?.wallpaper?.assetId)]);
 }
 /** Imagens trocadas ou de apps removidos continuam no banco para o Desfazer; aqui elas saem. */

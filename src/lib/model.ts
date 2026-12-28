@@ -2,6 +2,9 @@ export type PresetId = 'gaveta' | 'graphite' | 'oled' | 'nordic' | 'paper' | 'ed
 export type Density = 'compact' | 'comfortable' | 'spacious';
 export type Surface = 'solid' | 'soft' | 'glass';
 export type IconStyle = 'color' | 'mono' | 'monogram';
+export type Handle = 'shell' | 'knob' | 'bar';
+export type Metal = 'accent' | 'brass' | 'copper' | 'nickel' | 'black';
+export type Lettering = 'condensed' | 'typewriter' | 'hand' | 'serif';
 export type ViewMode = 'bento' | 'columns' | 'focus';
 export type TileSize = '1x1' | '2x1' | '2x2';
 
@@ -20,7 +23,15 @@ export interface Theme {
   surface: Surface;
   iconStyle: IconStyle;
   wallpaper: Wallpaper;
+  /** Cor do móvel escolhida à mão; os outros tons saem dela. Vazia ou ausente: a do preset. */
+  base?: string;
+  handle?: Handle;
+  metal?: Metal;
+  /** Cor do papel das etiquetas. Vazia ou ausente: a do preset. */
+  label?: string;
+  lettering?: Lettering;
 }
+export interface Look { id: string; name: string; theme: Theme }
 export interface Link { id: string; label: string; url: string }
 export interface ChecklistEntry { id: string; text: string; done: boolean }
 
@@ -34,6 +45,10 @@ export interface Settings {
   lastChangeAt?: number;
   checklist: ChecklistEntry[];
   timezones: string[];
+  /** Nome ou frase na placa do móvel. */
+  plaque?: string;
+  /** Visuais guardados para usar de novo. */
+  looks?: Look[];
 }
 export const TAB_COLORS = ['azul', 'coral', 'musgo', 'lilas', 'rosa', 'areia'] as const;
 export type TabColor = (typeof TAB_COLORS)[number];

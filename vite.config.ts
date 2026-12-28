@@ -33,7 +33,10 @@ export default defineConfig({
         ],
       },
       // Sem skipWaiting a versão nova espera fechar todas as abas do Hub, o que no celular quase nunca acontece.
-      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['share.png'], navigateFallback: 'index.html' },
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['share.png', '**/{special-elite,patrick-hand,zilla-slab}*'], navigateFallback: 'index.html',
+        // As letras opcionais só são baixadas por quem escolhe uma; depois disso funcionam sem internet.
+        runtimeCaching: [{ urlPattern: /\/assets\/(special-elite|patrick-hand|zilla-slab)[^/]*\.woff2$/, handler: 'CacheFirst', options: { cacheName: 'letras' } }],
+      },
     }),
   ],
   build: { target: 'es2022', modulePreload: { polyfill: false } },

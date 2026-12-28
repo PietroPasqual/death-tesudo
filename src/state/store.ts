@@ -10,6 +10,7 @@ export type Dialog =
   | { type: 'item'; id?: string; groupId?: string }
   | { type: 'settings'; tab?: 'data' }
   | { type: 'widgets'; focus?: 'notes' }
+  | { type: 'look' }
   | { type: 'palette' }
   | null;
 

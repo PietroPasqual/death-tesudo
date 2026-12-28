@@ -3,12 +3,14 @@ import { lazy } from 'react';
 const load = {
   palette: () => import('../features/command-palette/Palette'),
   item: () => import('../features/grid/ItemEditor'),
+  look: () => import('../features/theming/Studio'),
   settings: () => import('./SettingsDialog'),
   widgets: () => import('../features/widgets/Widgets'),
 };
 
 export const Palette = lazy(load.palette);
 export const ItemEditor = lazy(load.item);
+export const Studio = lazy(load.look);
 export const SettingsDialog = lazy(load.settings);
 export const Widgets = lazy(load.widgets);
 export const Desk = lazy(() => load.widgets().then((m) => ({ default: m.Desk })));

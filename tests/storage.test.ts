@@ -4,7 +4,7 @@ import { newItem } from '../src/lib/model';
 import { buildSnapshot } from '../src/lib/templates';
 import * as ops from '../src/lib/ops';
 import { decryptText, encryptText, isEncrypted } from '../src/storage/crypto-backup';
-import { dropUnusedAssets } from '../src/lib/ops';
+import { assetsInUse, dropUnusedAssets } from '../src/lib/ops';
 import { HubDB } from '../src/storage/db';
 import { IndexedDBAdapter } from '../src/storage/indexeddb';
 import { mergeSnapshots, parseBackup, serializeSnapshot } from '../src/storage/serialize';
@@ -143,6 +143,23 @@ describe('backup', () => {
     s.settings.behavior.showDesk = false;
     const { snapshot } = parseBackup(await serializeSnapshot(s, { includeAssets: false }));
     expect(snapshot.settings.behavior.showDesk).toBe(false);
+  });
+
+  it('o backup guarda a personalização e descarta só o valor estragado', async () => {
+    const s = buildSnapshot(['dev']);
+    const look = { ...s.settings.globalTheme, base: '#5a1f2b', handle: 'knob' as const, metal: 'copper' as const, label: '#fff3d6', lettering: 'hand' as const };
+    s.settings = { ...s.settings, globalTheme: look, plaque: 'Oficina', looks: [{ id: 'v1', name: 'Vinho', theme: look }] };
+    const text = await serializeSnapshot(s, { includeAssets: false });
+    expect(parseBackup(text).snapshot.settings).toEqual(s.settings);
+    const broken = JSON.parse(text);
+    broken.settings.globalTheme.metal = 'ouro';
+    expect(parseBackup(JSON.stringify(broken)).snapshot.settings.globalTheme).toMatchObject({ base: '#5a1f2b', handle: 'knob' });
+  });
+
+  it('imagem de fundo de um visual guardado não é apagada como sobra', () => {
+    const s = buildSnapshot(['dev']);
+    const theme = { ...s.settings.globalTheme, wallpaper: { kind: 'image' as const, value: '', assetId: 'fundo', blur: 0, scrim: 0.5 } };
+    expect(assetsInUse({ ...s, settings: { ...s.settings, looks: [{ id: 'v1', name: 'Praia', theme }] } }).has('fundo')).toBe(true);
   });
 
   it('junta as notas do mesmo workspace em vez de esconder uma', () => {

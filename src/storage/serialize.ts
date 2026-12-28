@@ -19,7 +19,8 @@ const url = z.string().transform((v, ctx) => {
 const link = z.object({ id, label: text, url });
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const gradient = z.string().max(200).regex(/^(#[0-9a-f]{6}|linear-gradient\([#0-9a-z ,%.]+\))?$/i);
-const theme = z.object({
+const shade = z.union([color, z.literal('')]).optional().catch(undefined);
+export const theme = z.object({
   preset: z.enum(['gaveta', 'graphite', 'oled', 'nordic', 'paper', 'editorial']),
   accent: color,
   radius: z.number().min(0).max(32),
@@ -33,6 +34,11 @@ const theme = z.object({
     blur: z.number().min(0).max(40),
     scrim: z.number().min(0).max(1),
   }),
+  base: shade,
+  handle: z.enum(['shell', 'knob', 'bar']).optional().catch(undefined),
+  metal: z.enum(['accent', 'brass', 'copper', 'nickel', 'black']).optional().catch(undefined),
+  label: shade,
+  lettering: z.enum(['condensed', 'typewriter', 'hand', 'serif']).optional().catch(undefined),
 });
 const settings = z.object({
   id: z.literal('singleton'),
@@ -43,6 +49,8 @@ const settings = z.object({
   lastChangeAt: z.number().optional(),
   checklist: z.array(z.object({ id, text, done: z.boolean() })).default([]),
   timezones: z.array(z.string().max(60)).default([]),
+  plaque: z.string().max(60).optional().catch(undefined),
+  looks: z.array(z.object({ id, name: text, theme })).max(100).optional().catch(undefined),
 });
 const workspace = z.object({
   id, name: text.min(1), slug: text, sortOrder: z.number(), viewMode: z.enum(['bento', 'columns', 'focus']),

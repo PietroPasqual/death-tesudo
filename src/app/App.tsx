@@ -1,4 +1,4 @@
-import { EditIcon, PlusIcon, SearchIcon, SettingsIcon, ToolsIcon } from '../components/ui/icons';
+import { BrushIcon, EditIcon, PlusIcon, SearchIcon, SettingsIcon, ToolsIcon } from '../components/ui/icons';
 import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
 import { ContextMenu, ToastStack } from '../components/ui';
 import { Boundary } from '../components/ui/Boundary';
@@ -13,7 +13,7 @@ import { effectiveTheme } from '../lib/model';
 import { tabColor } from '../lib/ops';
 import { setDialog, toast, toggleEditing, useHub } from '../state/store';
 import { Clock } from './Clock';
-import { Desk, ItemEditor, Palette, SettingsDialog, Widgets } from './screens';
+import { Desk, ItemEditor, Palette, SettingsDialog, Studio, Widgets } from './screens';
 import { useShortcuts } from './shortcuts';
 
 // Só aparece uma vez na vida do hub: fica fora da carga de todo dia.
@@ -39,6 +39,7 @@ function Dialogs() {
       <Suspense>
         {dialog?.type === 'palette' && <Palette />}
         {dialog?.type === 'item' && <ItemEditor id={dialog.id} groupId={dialog.groupId} />}
+        {dialog?.type === 'look' && <Studio />}
         {dialog?.type === 'settings' && <SettingsDialog initial={dialog.tab} />}
         {dialog?.type === 'widgets' && <Widgets focus={dialog.focus} />}
       </Suspense>
@@ -77,10 +78,11 @@ export function App() {
           <h1 className="sr-only">Hub: {workspace.name}</h1>
           <Clock />
           <button className="search" onClick={() => setDialog({ type: 'palette' })} aria-keyshortcuts="Control+K">
-            <SearchIcon size={18} /> <span className="search-hint wide-only">Buscar apps, notas e na web</span><span className="search-hint narrow-only">Buscar apps e notas</span> <kbd aria-hidden="true">{MOD} K</kbd>
+            <SearchIcon size={18} /> <span className="search-hint wide-only">Buscar apps, notas e na web</span><span className="search-hint narrow-only">Buscar</span> <kbd aria-hidden="true">{MOD} K</kbd>
           </button>
           <div className="tools">
             <button className="btn btn-quiet btn-icon" aria-label="Widgets" title="Widgets" onClick={() => setDialog({ type: 'widgets' })}><ToolsIcon size={20} /></button>
+            <button className="btn btn-quiet btn-icon" aria-label="Personalizar" title="Personalizar o visual" onClick={() => setDialog({ type: 'look' })}><BrushIcon size={20} /></button>
             <button className="btn btn-quiet btn-icon" aria-label="Modo de edição" title="Modo de edição (E)" aria-pressed={editing} onClick={toggleEditing}><EditIcon size={20} /></button>
             <button className="btn btn-quiet btn-icon" aria-label="Configurações" title="Configurações" onClick={() => setDialog({ type: 'settings' })}><SettingsIcon size={20} /></button>
           </div>
@@ -88,6 +90,7 @@ export function App() {
         <main className="arquivo" data-view={workspace.viewMode} data-tab={tabColor(workspace)}>
           <WorkspaceTabs />
           <div className="movel" id="movel" role="tabpanel" aria-label={workspace.name}>
+            {snapshot.settings.plaque && <p className="plaque"><span>{snapshot.settings.plaque}</span></p>}
             {editing && <WorkspaceTools key={`edicao-${workspace.id}`} />}
             <Board key={workspace.id} view={workspace.viewMode} iconStyle={theme.iconStyle} />
           </div>
