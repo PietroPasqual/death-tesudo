@@ -271,11 +271,20 @@
   dialog.palette { margin-top: 10vh; width: min(640px, calc(100vw - 24px)); overflow: hidden; }
   .modal-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 10px 20px; background: var(--s1); }
   .modal-head h2 { font-family: var(--font-label); font-weight: 600; font-size: 1.375rem; }
+  .mesa { display: grid; grid-template-columns: 3fr 2fr; margin-top: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--s1); }
+  .mesa > section { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 14px 18px 18px; }
+  .mesa > section + section { border-left: 1px solid var(--line); }
+  .mesa > section + section { gap: 2px; }
+  .mesa h3 { display: flex; align-items: center; min-height: 36px; }
+  /* O dourado fica para as gavetas e para a ação principal de cada tela. */
+  .mesa .btn-primary, .mesa .btn-primary:not(:disabled):hover { background: var(--s2); border-color: var(--line-field); color: var(--text); }
+  .mesa textarea { max-height: 50dvh; field-sizing: content; resize: none; }
+  .mesa h3, .stack h3 { font-family: var(--font-label); font-weight: 600; font-size: 1.125rem; }
+  .arquivo[data-view='focus'] + .mesa { max-width: 660px; margin-inline: auto; }
   .stack { display: grid; }
   .stack > section { display: grid; gap: 10px; padding: 18px 20px; }
   .stack > section + section { border-top: 1px solid var(--line); }
   .stack > .panel { margin: 0 20px 18px; }
-  .stack h3 { font-family: var(--font-label); font-weight: 600; font-size: 1.125rem; }
   .tabs { display: flex; gap: 20px; padding: 0 20px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
   .tabs button { flex-shrink: 0; min-height: 40px; border-bottom: 3px solid transparent; color: var(--muted); font-size: .9375rem; }
   .tabs button:hover { color: var(--text); }
@@ -302,6 +311,7 @@
   [cmdk-list] { max-height: 55dvh; overflow: auto; padding: 8px; }
   [cmdk-item] { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px; border-radius: calc(var(--radius) * .4); cursor: pointer; }
   [cmdk-item][data-selected='true'] { background: var(--s3); box-shadow: inset 3px 0 0 var(--accent); }
+  [cmdk-group-heading] { padding: 10px 12px 4px; font-family: var(--font-label); font-weight: 600; font-size: .875rem; color: var(--muted); }
   .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .8125rem; }
   .legend button { min-height: 28px; }
   .legend button:hover { color: var(--text); }
@@ -371,6 +381,8 @@
     .dock { grid-row: 1; grid-column: 1; max-width: 100%; margin-left: -8px; }
     .plate { grid-column: 2; margin: 0 -8px 0 0; }
     .base:has(.dock) .plate { max-width: 35vw; }
+    /* Com o Dock, o aviso só ocupa espaço quando pede uma ação; antes disso fica a bolinha, com o texto para o leitor de tela. */
+    .base:has(.dock) .plate:not([data-tone='warn']) { justify-content: center; width: 44px; padding: 0; & .plate-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
     .base:has(.dock) .plate-saved { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .base:not(:has(.dock)) { grid-template-columns: minmax(0, 1fr) auto; }
     .base:not(:has(.dock)) .add-app { grid-column: 2; }

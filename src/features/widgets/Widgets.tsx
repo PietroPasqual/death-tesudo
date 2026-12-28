@@ -12,7 +12,7 @@ import { apply, setDialog, toast, useHub } from '../../state/store';
 import { Markdown } from './Markdown';
 import { MODES, clock, pause, reset, start, usePomodoro, type Mode } from './pomodoro';
 
-function Notes() {
+function Notes({ focus }: { focus?: boolean }) {
   const snapshot = useHub((s) => s.snapshot!);
   const workspaceId = useHub((s) => s.workspaceId);
   const [global, setGlobal] = useState(false);
@@ -32,7 +32,7 @@ function Notes() {
         <button className="btn btn-quiet" disabled={!pad?.content} onClick={() => void navigator.clipboard?.writeText(pad!.content).then(() => toast('Nota copiada'), () => toast('Não foi possível copiar'))}>Copiar</button>
       </div>
       {preview ? <div className="field min-h-32"><Markdown source={pad?.content ?? ''} /></div> : (
-        <textarea className="field min-h-32" aria-label="Bloco de notas" placeholder="Markdown: # título, - lista, **negrito**" value={pad?.content ?? ''} onChange={(e) => save(e.target.value)} />
+        <textarea className="field min-h-32" aria-label="Bloco de notas" data-focus={focus ? '' : undefined} placeholder="Markdown: # título, - lista, **negrito**" value={pad?.content ?? ''} onChange={(e) => save(e.target.value)} />
       )}
     </section>
   );
@@ -168,14 +168,24 @@ function Checklist() {
   );
 }
 
-export default function Widgets() {
+/** Em telas largas, o que se consulta o dia todo fica à vista, abaixo das gavetas. */
+export function Desk() {
+  return (
+    <aside className="mesa" aria-label="Notas e checklist">
+      <Notes />
+      <Checklist />
+    </aside>
+  );
+}
+
+export default function Widgets({ focus }: { focus?: 'notes' }) {
   const close = () => setDialog(null);
   return (
     <Modal title="Widgets" className="drawer" onClose={close}>
       <ModalHeader title="Widgets" onClose={close} />
       <div className="stack">
         <Inbox />
-        <Notes />
+        <Notes focus={focus === 'notes'} />
         <Checklist />
         <Pomodoro />
         <Clocks />

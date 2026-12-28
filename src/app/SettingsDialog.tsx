@@ -21,6 +21,7 @@ function General() {
       <section>
       <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.openInNewTab} onChange={(e) => set({ openInNewTab: e.target.checked })} /> Abrir links em nova aba</label>
       <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.trackFrecency} onChange={(e) => set({ trackFrecency: e.target.checked })} /> Contar usos para ordenar a busca (fica só neste dispositivo)</label>
+      <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={behavior.showDesk !== false} onChange={(e) => set({ showDesk: e.target.checked })} /> Mostrar notas e checklist abaixo das gavetas (só em telas largas)</label>
       <label className="label">Lembrar de fazer backup após (dias)
         <input className="field" type="number" min={1} max={3650} value={days ?? behavior.backupReminderDays} onBlur={() => setDays(null)} onChange={(e) => {
           setDays(e.target.value);

@@ -57,11 +57,11 @@ try {
     await page.keyboard.press('e');
     await page.getByRole('button', { name: 'App', exact: true }).first().click();
     await page.getByLabel('Endereço').fill('javascript:alert(1)');
-    await page.getByRole('button', { name: 'Adicionar' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Adicionar' }).click();
     await page.getByRole('alert').waitFor();
     await page.getByLabel('Endereço').fill('figma.com');
     await page.getByLabel('Nome', { exact: true }).fill('Figma');
-    await page.getByRole('button', { name: 'Adicionar' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Adicionar' }).click();
     await tile(page, 'Figma').waitFor();
     await tile(other, 'Figma').waitFor({ timeout: 2000 });
     await settled(page);
@@ -160,7 +160,7 @@ try {
     await page.getByLabel('URL para a Inbox').fill('linear.app');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await page.getByRole('button', { name: 'Adicionar ao grupo' }).click();
-    await page.getByLabel('Bloco de notas').fill('# Ideia abacaxi');
+    await page.getByRole('dialog').getByLabel('Bloco de notas').fill('# Ideia abacaxi');
     await page.getByRole('button', { name: 'Iniciar' }).click();
     await page.waitForFunction(() => /Foco — Hub/.test(document.title));
     await page.getByRole('button', { name: 'Pausar' }).click();
@@ -288,7 +288,7 @@ try {
         await b.waitForTimeout(15);
       }
     })();
-    await a.getByLabel('Bloco de notas').pressSequentially('x'.repeat(120), { delay: 8 });
+    await a.getByRole('dialog').getByLabel('Bloco de notas').pressSequentially('x'.repeat(120), { delay: 8 });
     await links;
     await a.waitForTimeout(800);
     await a.reload();
@@ -601,7 +601,7 @@ try {
     await add.tap();
     await p.getByLabel('Endereço').fill('spot');
     await p.getByRole('group', { name: 'Apps conhecidos' }).getByRole('button', { name: 'Spotify' }).tap();
-    await p.getByRole('button', { name: 'Adicionar' }).tap();
+    await p.getByRole('dialog').getByRole('button', { name: 'Adicionar' }).tap();
     await p.locator('.gaveta[data-open="true"] .tile-title', { hasText: /^Spotify$/ }).waitFor();
     await settled(p);
     await add.tap();
@@ -612,7 +612,7 @@ try {
     await p.getByRole('button', { name: 'Colar' }).tap();
     await p.waitForFunction(() => document.querySelector('.address input').value === 'https://exemplo.com/pagina');
     must((await p.getByRole('alert').count()) === 0, 'erro antigo continuou na tela');
-    await p.getByRole('button', { name: 'Adicionar' }).tap();
+    await p.getByRole('dialog').getByRole('button', { name: 'Adicionar' }).tap();
     await p.locator('.tile-title', { hasText: /^exemplo\.com$/ }).waitFor();
     must((await p.evaluate(() => document.documentElement.scrollWidth)) <= 360, 'rolagem lateral');
     await c.close();
@@ -621,6 +621,38 @@ try {
   await step('versão nova não espera fechar as abas', async () => {
     const sw = await page.evaluate(() => fetch('./sw.js').then((r) => r.text()));
     must(sw.includes('skipWaiting()') && !sw.includes('SKIP_WAITING'), 'o service worker novo ficaria esperando');
+  });
+
+  await step('mesa no computador, busca com usados por último e rodapé do celular', async () => {
+    const [c, p] = await second();
+    const desk = p.getByRole('complementary', { name: 'Notas e checklist' });
+    await desk.getByLabel('Bloco de notas').fill('ligar para o cliente');
+    await desk.getByLabel('Novo item do checklist').fill('Conferir domínio');
+    await p.keyboard.press('Enter');
+    await desk.getByText('Conferir domínio').waitFor();
+    await p.keyboard.press('Control+k');
+    await p.locator('[cmdk-group-heading]', { hasText: 'Ações' }).waitFor();
+    await p.locator('[cmdk-item]', { hasText: 'Abrir notas' }).click();
+    const notes = p.getByRole('dialog').getByLabel('Bloco de notas');
+    must((await notes.inputValue()) === 'ligar para o cliente', 'a nota da mesa não é a mesma dos widgets');
+    must(await notes.evaluate((e) => e === document.activeElement), 'não focou a nota');
+    await p.keyboard.press('Escape');
+    await p.getByRole('button', { name: 'Configurações' }).click();
+    await p.getByRole('tab', { name: 'Geral' }).click();
+    await p.getByLabel(/Mostrar notas e checklist/).uncheck();
+    await p.keyboard.press('Escape');
+    await desk.waitFor({ state: 'detached' });
+    await p.reload();
+    await tile(p, 'npm').waitFor();
+    await p.waitForTimeout(500);
+    must(!(await desk.count()), 'a mesa voltou depois de desligada');
+    await c.close();
+    const [c2, m] = await second({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+    must(!(await m.locator('.mesa').count()), 'a mesa apareceu no celular');
+    must(await m.locator('.dock').evaluate((d) => d.scrollWidth <= d.clientWidth), 'o Dock ficou cortado');
+    await m.getByRole('button', { name: /nenhum backup ainda/ }).click();
+    await m.getByRole('dialog', { name: 'Configurações' }).waitFor();
+    await c2.close();
   });
 
   await step('telas abrem mesmo sem os arquivos da versão aberta', async () => {
@@ -645,13 +677,13 @@ try {
       await p.locator('[cmdk-input]').fill('>novo');
       await p.keyboard.press('Enter');
       await p.getByLabel('Endereço').fill(url);
-      await p.getByRole('button', { name: 'Adicionar' }).click();
+      await p.getByRole('dialog').getByRole('button', { name: 'Adicionar' }).click();
     };
     await add('githubcom');
     await p.getByText('Esse endereço está certo?').waitFor();
     await p.getByRole('button', { name: 'Corrigir' }).click();
     must(await p.getByLabel('Endereço').evaluate((e) => e === document.activeElement), 'não focou o campo');
-    await p.getByRole('button', { name: 'Adicionar' }).click();
+    await p.getByRole('dialog').getByRole('button', { name: 'Adicionar' }).click();
     await p.getByRole('button', { name: 'Usar sugestão' }).click();
     await p.locator('.tile-title', { hasText: /^GitHub$/ }).nth(1).waitFor();
     await add('intranet');

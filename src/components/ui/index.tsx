@@ -121,10 +121,13 @@ export function ContextMenu() {
   useEffect(() => {
     if (!menu) return;
     const outside = (e: Event) => !ref.current?.contains(e.target as Node) && close();
+    // O aviso de uma rolagem anterior pode chegar depois do clique: só fecha se a página andou com o menu aberto.
+    const openedAt = scrollY;
+    const scrolled = () => scrollY !== openedAt && close();
     addEventListener('pointerdown', outside);
     addEventListener('resize', close);
-    addEventListener('scroll', close);
-    return () => { removeEventListener('pointerdown', outside); removeEventListener('resize', close); removeEventListener('scroll', close); };
+    addEventListener('scroll', scrolled);
+    return () => { removeEventListener('pointerdown', outside); removeEventListener('resize', close); removeEventListener('scroll', scrolled); };
   }, [menu]);
   if (!menu) return null;
   return (

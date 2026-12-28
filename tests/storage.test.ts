@@ -138,6 +138,13 @@ describe('backup', () => {
     expect(mergeSnapshots(snapshot, incoming).report.items).toBe(0);
   });
 
+  it('o backup guarda a escolha de esconder a mesa', async () => {
+    const s = buildSnapshot(['dev']);
+    s.settings.behavior.showDesk = false;
+    const { snapshot } = parseBackup(await serializeSnapshot(s, { includeAssets: false }));
+    expect(snapshot.settings.behavior.showDesk).toBe(false);
+  });
+
   it('junta as notas do mesmo workspace em vez de esconder uma', () => {
     const pad = (id: string, content: string) => ({ id, workspaceId: null, content, updatedAt: 1 });
     const base = buildSnapshot(['dev']);

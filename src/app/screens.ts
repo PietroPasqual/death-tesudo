@@ -11,6 +11,7 @@ export const Palette = lazy(load.palette);
 export const ItemEditor = lazy(load.item);
 export const SettingsDialog = lazy(load.settings);
 export const Widgets = lazy(load.widgets);
+export const Desk = lazy(() => load.widgets().then((m) => ({ default: m.Desk })));
 
 /**
  * Busca as telas que ainda não foram abertas. Elas passam a abrir na hora e continuam
