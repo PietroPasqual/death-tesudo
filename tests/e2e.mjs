@@ -744,7 +744,8 @@ try {
     await views.getByRole('button', { name: 'Nenhuma' }).click();
     must((await p.locator('.guides .vista').count()) === 0, 'a paisagem não desligou');
     await panel.getByRole('group', { name: 'Letra dos títulos' }).getByRole('button', { name: 'Trilha' }).click();
-    must((await p.evaluate(() => document.fonts.load('600 16px "National Park"').then((f) => f.length))) === 1, 'a letra de trilha não carregou');
+    await panel.getByRole('group', { name: 'Letra dos títulos' }).getByRole('button', { name: 'Entalhada' }).click();
+    for (const face of ['National Park', 'Kabin Entalhada']) must((await p.evaluate((f) => document.fonts.load(`600 16px "${f}"`).then((all) => all.length), face)) === 1, `a letra ${face} não carregou`);
     await tab('Estilo');
     await p.getByRole('button', { name: 'Me surpreenda' }).click();
     await things.nth(3).waitFor();

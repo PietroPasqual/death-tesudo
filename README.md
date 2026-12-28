@@ -39,7 +39,10 @@ Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
   formato dos ícones, relógio, placa com seu nome, estampa na parede, e peças próprias por gaveta. Vale para todos os workspaces
   ou só um, e pode trocar sozinho de dia e de noite. Dá para guardar visuais e mandar um por link; o link
   não leva a placa, os enfeites, as gavetas nem a imagem de fundo.
-- **Entrada**: na primeira visita, cada gaveta escolhida acende uma janela da cabana, e a porta se abre para entrar.
+- **Entrada**: na primeira visita, cada gaveta escolhida acende uma janela da cabana, e a porta se abre para entrar. O desenho
+  segue a xilogravura de cordel: tinta chapada e corte de faca, gerados em `src/features/vista/gravura.ts`.
+- **Letra Kabin Entalhada**: alfabeto próprio, gerado por `scripts/letra-entalhada.py`; está na marca e entre as
+  letras que cada pessoa pode usar nas gavetas.
 - **Aparência**: o hub é um móvel de arquivo. As gavetas abrem com profundidade, as janelas levam etiqueta, e notas,
   checklist e avisos são folhas na cor e no metal que a pessoa escolheu.
 - **Paisagem**: em Personalizar, Peças, cada pessoa escolhe o que há atrás das abas: nada, pinheiros, cabana,

@@ -44,7 +44,7 @@ export const SCENES: Scene[] = [
   },
   {
     name: 'Oficina', colors: [['#33414a', '#f0b23c', '#f3efe2'], ['#7a2e22', '#f2c14e', '#fff3d6']], drawers: ['#a83a2a', '#d8a63a', '#2b3338'],
-    material: ['steel'], handle: ['bar', 'cut'], metal: ['nickel', 'black'], lettering: ['condensed', 'typewriter'], shape: ['square', 'folder'], radius: [2, 4], wall: ['', 'listras'], view: ['none', 'city'],
+    material: ['steel'], handle: ['bar', 'cut'], metal: ['nickel', 'black'], lettering: ['trail', 'condensed', 'typewriter'], shape: ['square', 'folder'], radius: [2, 4], wall: ['', 'listras'], view: ['none', 'city'],
     things: [['robo'], ['radio', '#c8503c'], ['caneca', '#e0a83e'], ['luminaria', '#c8503c'], ['trofeu'], ['retrato']], stickers: ['raio', 'foguete', 'estrela'], tapes: ['não mexer', 'parafusos', 'em obras'],
   },
   {
@@ -59,7 +59,7 @@ export const SCENES: Scene[] = [
   },
   {
     name: 'Casa de praia', colors: [['#cfe3ea', '#1f5f7a', '#ffffff'], ['#f3e6cb', '#1f6a78', '#fffdf4']], drawers: ['#2f7f94', '#f0a58a', '#f7dc8c'],
-    material: ['slats', 'wood'], handle: ['ring', 'shell'], metal: ['nickel', 'brass'], lettering: ['hand', 'condensed'], shape: ['round', 'folder'], radius: [10, 16], wall: ['ondas', 'listras'], view: ['sea'],
+    material: ['slats', 'wood'], handle: ['ring', 'shell'], metal: ['nickel', 'brass'], lettering: ['trail', 'hand', 'condensed'], shape: ['round', 'folder'], radius: [10, 16], wall: ['ondas', 'listras'], view: ['sea'],
     things: [['violao'], ['radio', '#e58a6a'], ['cacto'], ['planta'], ['caneca'], ['retrato'], ['gato']], stickers: ['sorriso', 'arcoiris', 'flor'], tapes: ['só depois do mar', 'pé na areia'],
   },
   {
@@ -79,7 +79,7 @@ export const SCENES: Scene[] = [
   },
   {
     name: 'Cabana na mata', colors: [['#38402c', '#e2b25a', '#f0e6cc'], ['#54311f', '#d8c07a', '#f2e4c4']], drawers: ['#7a3426', '#2f4a44', '#8a6a3f'],
-    material: ['wood', 'slats'], handle: ['ring', 'cut'], metal: ['black', 'copper'], lettering: ['serif', 'hand'], shape: ['folder', 'round'], radius: [4, 10], wall: ['folhas', ''], view: ['cabin', 'pines'],
+    material: ['wood', 'slats'], handle: ['ring', 'cut'], metal: ['black', 'copper'], lettering: ['carved', 'serif', 'hand'], shape: ['folder', 'round'], radius: [4, 10], wall: ['folhas', ''], view: ['cabin', 'pines'],
     things: [['luminaria', '#c8503c'], ['caneca', '#c8503c'], ['violao'], ['planta'], ['gato'], ['livros', '#5f7a4a'], ['retrato']], stickers: ['cogumelo', 'pata', 'planeta'], tapes: ['sem sinal', 'lenha'],
   },
   {

@@ -23,7 +23,7 @@ const wallpaper = z.union([gradient, z.enum(PATTERNS)]);
 const shade = z.union([color, z.literal('')]).optional().catch(undefined);
 const handle = z.enum(['shell', 'knob', 'bar', 'ring', 'cut']).optional().catch(undefined);
 const metal = z.enum(['accent', 'brass', 'copper', 'nickel', 'black']);
-const lettering = z.enum(['condensed', 'typewriter', 'hand', 'serif', 'trail']).optional().catch(undefined);
+const lettering = z.enum(['condensed', 'typewriter', 'hand', 'serif', 'trail', 'carved']).optional().catch(undefined);
 const material = z.enum(['plain', 'wood', 'steel', 'linen', 'slats']).optional().catch(undefined);
 export const theme = z.object({
   preset: z.enum(['gaveta', 'graphite', 'oled', 'nordic', 'paper', 'editorial']),

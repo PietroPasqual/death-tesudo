@@ -14,6 +14,7 @@
 /* Letras opcionais dos títulos: o navegador só baixa a que estiver em uso. */
 @font-face { font-family: 'Special Elite'; src: url('@fontsource/special-elite/files/special-elite-latin-400-normal.woff2') format('woff2'); font-weight: 400 600; font-display: swap; size-adjust: 92%; ascent-override: 100%; descent-override: 24%; }
 @font-face { font-family: 'Patrick Hand'; src: url('@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2') format('woff2'); font-weight: 400 600; font-display: swap; size-adjust: 112%; }
+@font-face { font-family: 'Kabin Entalhada'; src: url('./assets/kabin-entalhada.woff2') format('woff2'); font-weight: 400 800; font-display: swap; }
 @font-face { font-family: 'National Park'; src: url('@fontsource/national-park/files/national-park-latin-800-normal.woff2') format('woff2'); font-weight: 600 800; font-display: swap; }
 @font-face { font-family: 'Zilla Slab'; src: url('@fontsource/zilla-slab/files/zilla-slab-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 
@@ -47,6 +48,7 @@
 [data-density='spacious'] { --row: 68px; --col: 260px; --gap: 18px; }
 [data-lettering='typewriter'] { --font-label: 'Special Elite', var(--font-mono); }
 [data-lettering='hand'] { --font-label: 'Patrick Hand', var(--font-sans); }
+[data-lettering='carved'] { --font-label: 'Kabin Entalhada', var(--font-condensed, sans-serif); }
 [data-lettering='trail'] { --font-label: 'National Park', var(--font-sans); }
 [data-lettering='serif'] { --font-label: 'Zilla Slab', Georgia, serif; }
 :root, [data-metal='accent'] { --metal: var(--accent); --on-metal: var(--on-accent); }

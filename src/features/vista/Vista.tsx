@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import { useNow } from '../../lib/clock';
 import type { View } from '../../lib/model';
 import { isDark, moonPath, moonPhase, NORTH, skyAt } from '../../lib/sky';
-import { pines } from './pines';
+import { carver, type Point } from './gravura';
 import './vista.css';
 
 const FLOOR = 112;
+const k = carver(17);
 /** Pinheiros de cada fileira: posição e altura, em um trecho que se repete sem emenda. */
-const NEAR = pines([[14, 30], [38, 46], [60, 26], [96, 38], [118, 54], [142, 34], [190, 24], [212, 42], [262, 32], [284, 50], [306, 28], [352, 40], [376, 22]], FLOOR);
-const FAR = pines([[14, 48], [36, 62], [60, 44], [84, 70], [110, 52], [136, 66], [164, 46], [188, 74], [212, 54], [238, 64], [264, 48], [288, 68]], FLOOR);
+const NEAR = k.woods([[14, 30], [38, 46], [60, 26], [96, 38], [118, 54], [142, 34], [190, 24], [212, 42], [262, 32], [284, 50], [306, 28], [352, 40], [376, 22]], FLOOR).shape;
+const FAR = k.woods([[14, 48], [36, 62], [60, 44], [84, 70], [110, 52], [136, 66], [164, 46], [188, 74], [212, 54], [238, 64], [264, 48], [288, 68]], FLOOR).shape;
 const STARS = 'M40 22h.01M118 54h.01M176 12h.01M238 40h.01M300 18h.01M352 58h.01M410 8h.01';
 
 /** Prédios: posição, largura, altura e, em alguns, o que há no telhado. */
@@ -20,7 +21,7 @@ const TOPS = {
   antena: (x: number, y: number) => `M${x - 1} ${y}v-13h2v13z`,
   ponta: (x: number, y: number) => `M${x - 12} ${y}L${x} ${y - 11}l12 11z`,
 };
-const city = (blocks: Block[]) => blocks.map(([x, w, h, top]) => `M${x} ${FLOOR}v${-h}h${w}v${h}z${top ? TOPS[top](x + w / 2, FLOOR - h) : ''}`).join('');
+const city = (blocks: Block[]) => blocks.map(([x, w, h, top]) => `${k.box(x, FLOOR - h, w, h + 4, 1)}${top ? TOPS[top](x + w / 2, FLOOR - h) : ''}`).join('');
 /** Janelas acesas: umas sim, outras não, sempre as mesmas. */
 const windows = (blocks: Block[]) => blocks.map(([x, w, h], b) => {
   let path = '';
@@ -28,6 +29,7 @@ const windows = (blocks: Block[]) => blocks.map(([x, w, h], b) => {
   return path;
 }).join('');
 
+const PEAKS: Point[] = [[0, 90], [48, 60], [78, 75], [128, 50], [172, 78], [206, 63], [258, 88], [316, 54], [360, 79], [386, 69], [420, 90], [420, 118], [0, 118]];
 /** Uma camada que se repete para os lados: largura do trecho, classe e desenho. */
 type Layer = readonly [width: number, className: string, path: string];
 const WOODS: Layer[] = [[308, 'longe', FAR], [396, 'perto', NEAR]];
@@ -35,7 +37,7 @@ const LAYERS: Record<Exclude<View, 'none'>, Layer[]> = {
   pines: WOODS,
   cabin: WOODS,
   peaks: [
-    [420, 'longe', 'M0 112V88L48 60 78 75 128 50l44 28 34-15 52 25 58-34 44 25 26-10 34 13v30z'],
+    [420, 'longe', k.block(PEAKS, 1.4, 34)],
     [420, 'neve', 'M48 60 33 68l9-1 6 4 6-4 8 0zM128 50l-18 9 10 1 8 5 7-5 9 0zM316 54l-16 9 9 0 7 5 8-5 7 0z'],
     [396, 'perto', NEAR],
   ],

@@ -17,7 +17,7 @@ export const STICKERS = ['estrela', 'raio', 'sorriso', 'flor', 'amor', 'foguete'
 export type ThingId = (typeof THINGS)[number];
 export type StickerId = (typeof STICKERS)[number];
 export const PATTERNS = ['azulejo', 'folhas', 'ondas', 'bolinhas', 'listras', 'xadrez'] as const;
-export type Lettering = 'condensed' | 'typewriter' | 'hand' | 'serif' | 'trail';
+export type Lettering = 'condensed' | 'typewriter' | 'hand' | 'serif' | 'trail' | 'carved';
 /** A paisagem atrás das abas. */
 export type View = 'none' | 'pines' | 'cabin' | 'peaks' | 'sea' | 'city';
 export type ViewMode = 'bento' | 'columns' | 'focus';

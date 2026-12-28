@@ -20,7 +20,7 @@ export const MATERIALS: [Material, string][] = [['plain', 'Liso'], ['wood', 'Mad
 export const SHAPES: [IconShape, string][] = [['folder', 'Pasta'], ['round', 'Redondo'], ['square', 'Quadrado']];
 export const CLOCKS: [ClockFace, string][] = [['digital', 'Números'], ['hands', 'Ponteiros'], ['none', 'Sem relógio']];
 export const METALS = [['accent', 'Destaque'], ['brass', 'Latão'], ['copper', 'Cobre'], ['nickel', 'Níquel'], ['black', 'Preto']] as const;
-export const LETTERINGS: [Lettering, string][] = [['condensed', 'Condensada'], ['typewriter', 'Máquina'], ['hand', 'Manuscrita'], ['serif', 'Serifada'], ['trail', 'Trilha']];
+export const LETTERINGS: [Lettering, string][] = [['condensed', 'Condensada'], ['typewriter', 'Máquina'], ['hand', 'Manuscrita'], ['serif', 'Serifada'], ['trail', 'Trilha'], ['carved', 'Entalhada']];
 export const VIEWS: [View, string][] = [['none', 'Nenhuma'], ['pines', 'Pinheiros'], ['cabin', 'Cabana'], ['peaks', 'Montanhas'], ['sea', 'Mar'], ['city', 'Cidade']];
 export const PAPERS = [['#ffffff', 'Branco'], ['#fff3d6', 'Creme'], ['#d8b98a', 'Kraft'], ['#f7c9cf', 'Rosa'], ['#c5dcf0', 'Azul'], ['#cfe3b4', 'Verde'], ['#1d1f21', 'Preto']] as const;
 
