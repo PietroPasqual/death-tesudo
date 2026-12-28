@@ -1,0 +1,49 @@
+/* A mata usa os tons do móvel: todo texto do topo já é legível sobre eles. */
+.vista { --ceu: transparent; position: absolute; inset: auto 0 0; z-index: -1; height: 112px; pointer-events: none; --astro: calc(100% - 286px); }
+.vista::before { content: ''; position: absolute; inset: 0; background: radial-gradient(46% 100% at var(--astro) 100%, color-mix(in srgb, var(--ceu) 34%, transparent), transparent); mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); }
+.vista[data-sky='amanhecer'] { --ceu: #e58f86; }
+.vista[data-sky='entardecer'] { --ceu: #e0763a; }
+.vista[data-sky='noite'] { --ceu: #46608f; }
+.vista svg { position: absolute; bottom: 0; overflow: visible; }
+.vista-mata { left: 0; mask: linear-gradient(90deg, transparent, #000 5% 95%, transparent); }
+.vista .longe { fill: color-mix(in srgb, var(--s0) 40%, var(--s1)); }
+.vista .perto { fill: var(--s2); }
+/* As estrelas ficam no vão entre o relógio e os botões. */
+.vista .ceu { x: 290px; width: calc(100% - 480px); }
+.vista .estrelas { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
+[data-theme='light'] .vista .estrelas { display: none; }
+.vista svg.vista-astro { left: var(--astro); bottom: 64px; translate: -50%; }
+.vista[data-sky='amanhecer'] svg.vista-astro, .vista[data-sky='entardecer'] svg.vista-astro { bottom: 44px; }
+.vista .sol { fill: #f0b440; }
+.vista[data-sky='entardecer'] .sol { fill: #ec7f3f; }
+.vista .lua { fill: #f1ead2; }
+.vista .lua-sombra { fill: color-mix(in srgb, var(--s0) 82%, var(--text)); }
+[data-theme='light'] .vista .lua { fill: #8d97ad; }
+.vista svg.vista-cabana { right: 150px; }
+.vista .chamine { fill: color-mix(in srgb, var(--metal) 40%, black); }
+.vista .parede { fill: color-mix(in srgb, var(--metal) 52%, #1d120a); }
+.vista .tabuas { fill: none; stroke: color-mix(in srgb, var(--metal) 36%, black); stroke-width: 1; }
+.vista .telhado { fill: color-mix(in srgb, var(--metal) 88%, white); }
+.vista .porta { fill: color-mix(in srgb, var(--metal) 26%, black); }
+.vista .janela { fill: color-mix(in srgb, var(--metal) 18%, #10161c); }
+.vista .caixilho { fill: none; stroke: color-mix(in srgb, var(--metal) 36%, black); stroke-width: 1.4; }
+.vista[data-lit='true'] .janela { fill: #ffd883; filter: drop-shadow(0 0 5px #ffbf4d); animation: acende 700ms ease-out 500ms both; }
+.vista .fumaca { fill: none; stroke: color-mix(in srgb, var(--s0) 62%, var(--text)); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 9 5; animation: sobe 2.4s linear 3; }
+@keyframes acende { from { fill: #2a2a2a; filter: none; } }
+@keyframes sobe { from { stroke-dashoffset: 28; } }
+/* Com fundo próprio, a mata fica só dentro da faixa das abas. */
+.wallpaper ~ .page .vista { height: 100%; overflow: clip; border-radius: inherit; }
+/* Na entrada a cabana é a primeira coisa que se vê, de pé sobre o móvel. */
+.welcome-vista { position: relative; z-index: 0; height: 128px; margin-bottom: -20px; }
+.welcome-vista .vista { height: 140px; --astro: 40%; }
+.welcome-vista svg.vista-cabana { right: 16%; transform: scale(1.45); transform-origin: bottom; }
+.welcome-vista svg.vista-astro { bottom: 84px; }
+.welcome-vista .vista .ceu { x: 0; width: 100%; }
+@media (max-width: 640px) {
+  /* No celular o céu termina onde começam os botões. */
+  .guides .vista { --astro: calc(100% - 116px); height: 63px; overflow: clip; }
+  .guides .vista svg.vista-astro { bottom: 35px; scale: .8; }
+  .guides .vista-mata { transform: scaleY(.78); transform-origin: bottom; }
+  .guides .vista .ceu { display: none; }
+  .vista svg.vista-cabana { right: 12px; }
+}

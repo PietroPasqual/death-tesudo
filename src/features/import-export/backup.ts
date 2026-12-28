@@ -7,7 +7,7 @@ export async function exportBackup({ includeAssets, password }: { includeAssets:
   if (password) blob = new Blob([await encryptText(await blob.text(), password)], { type: 'application/octet-stream' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `hub-${new Date().toLocaleDateString('sv')}.${password ? 'hub.enc' : 'json'}`;
+  a.download = `kabin-${new Date().toLocaleDateString('sv')}.${password ? 'hub.enc' : 'json'}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   apply((s) => ({ ...s, settings: { ...s.settings, lastBackupAt: Date.now() } }), { touch: false });
@@ -33,7 +33,7 @@ export async function importFile(file: File, mode: 'merge' | 'replace', password
   try {
     JSON.parse(text);
   } catch {
-    throw new Error('Este arquivo não é um backup do hub, ou está incompleto.');
+    throw new Error('Este arquivo não é um backup da Kabin, ou está incompleto.');
   }
   const report = await adapter.importJSON(text, mode);
   await reload();

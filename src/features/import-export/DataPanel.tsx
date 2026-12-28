@@ -73,7 +73,7 @@ export default function DataPanel() {
       <section>
         <h3>Vault: salvar em um arquivo</h3>
         {status === 'unsupported' ? (
-          <p className="muted text-sm">Este navegador não permite salvar direto em um arquivo. Use “Baixar backup”; o hub lembra você de tempos em tempos.</p>
+          <p className="muted text-sm">Este navegador não permite salvar direto em um arquivo. Use “Baixar backup”; a Kabin lembra você de tempos em tempos.</p>
         ) : (
           <>
             <p className="text-sm">
@@ -81,7 +81,7 @@ export default function DataPanel() {
               {status === 'ready' && `Salvando em ${vaultFile}.`}
               {status === 'permission' && `É preciso autorizar de novo o acesso a ${vaultFile}.`}
               {status === 'password' && `Informe a senha para continuar salvando em ${vaultFile}.`}
-              {status === 'conflict' && `⚠ ${vaultFile} foi alterado fora do hub. Escolha qual versão vale.`}
+              {status === 'conflict' && `⚠ ${vaultFile} foi alterado fora da Kabin. Escolha qual versão vale.`}
               {status === 'error' && `⚠ Falha ao salvar em ${vaultFile}: ${message}`}
             </p>
             <label className="label">Senha do Vault (opcional)<input className="field" type="password" autoComplete="off" value={vaultPassword} onChange={(e) => setVaultPassword(e.target.value)} /></label>
@@ -103,7 +103,7 @@ export default function DataPanel() {
                   {(status === 'permission' || status === 'password' || status === 'error') && <button className="btn btn-primary" onClick={() => run(() => vault.reconnectVault(vaultPassword))}>Reconectar</button>}
                   {status === 'conflict' && (
                     <>
-                      <ConfirmButton confirm="Clique de novo: substitui o hub" onConfirm={() => run(() => vault.loadFromVault(vaultPassword || undefined))}>Usar o arquivo</ConfirmButton>
+                      <ConfirmButton confirm="Clique de novo: substitui tudo" onConfirm={() => run(() => vault.loadFromVault(vaultPassword || undefined))}>Usar o arquivo</ConfirmButton>
                       <ConfirmButton confirm="Clique de novo: sobrescreve o arquivo" onConfirm={() => run(() => vault.overwriteVault(vaultPassword || undefined))}>Usar este navegador</ConfirmButton>
                     </>
                   )}

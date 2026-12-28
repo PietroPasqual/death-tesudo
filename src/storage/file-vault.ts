@@ -87,7 +87,7 @@ async function link(handle: Handle, secret: string) {
 }
 
 export async function createVault(secret: string): Promise<void> {
-  const handle = await (window as unknown as Pickers).showSaveFilePicker({ suggestedName: secret ? 'hub-vault.hub.enc' : 'hub-vault.json' });
+  const handle = await (window as unknown as Pickers).showSaveFilePicker({ suggestedName: secret ? 'kabin.hub.enc' : 'kabin.json' });
   await link(handle, secret);
   await flush();
 }

@@ -420,6 +420,7 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
             </section>
             <section>
               <h3>Fundo da página</h3>
+              <label className="tap flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.behavior.showView !== false} onChange={(e) => setSettings({ behavior: { ...settings.behavior, showView: e.target.checked } })} /> Mostrar a paisagem atrás das abas</label>
               <Choice label="Wallpaper" value={wall.kind} onChange={(kind) => setWall({ kind, value: kind === 'color' ? WALL_COLOR : kind === 'gradient' ? GRADIENTS[0]! : kind === 'pattern' ? PATTERNS[0] : '', ...(kind === 'pattern' && { scrim: 0.6 }) })} options={[['none', 'Nenhum'], ['color', 'Cor'], ['gradient', 'Gradiente'], ['pattern', 'Estampa'], ['image', 'Imagem']]} />
               {wall.kind === 'color' && <label className="label">Cor de fundo<input className="field" type="color" value={wall.value || WALL_COLOR} onChange={(e) => setWall({ value: e.target.value })} /></label>}
               {wall.kind === 'gradient' && (

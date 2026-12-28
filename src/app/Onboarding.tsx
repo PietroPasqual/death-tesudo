@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DrawerLabel } from '../components/ui/DrawerLabel';
 import { TileIcon } from '../features/theming/TileIcon';
+import { Vista } from '../features/vista';
 import { buildSnapshot, TEMPLATES } from '../lib/templates';
 import { createHub, setDialog, toast } from '../state/store';
 
@@ -12,8 +13,9 @@ export default function Onboarding() {
   const toggle = (id: string) => setChosen(chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id]);
   return (
     <main className="welcome">
-      <h1>Seu hub, só neste dispositivo</h1>
-      <p className="muted">Abra as gavetas que quer levar. Sem conta e sem servidor, e dá para mudar tudo depois.</p>
+      <h1>Entre, a Kabin é sua</h1>
+      <p className="muted">Um canto só seu para apps, notas e links. Escolha as gavetas para começar; tudo fica neste dispositivo, sem conta.</p>
+      <div className="welcome-vista"><Vista /></div>
       <div className="movel">
         <div className="drawers">
           {Object.entries(TEMPLATES).map(([id, t]) => {

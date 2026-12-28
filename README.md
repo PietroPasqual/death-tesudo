@@ -1,6 +1,6 @@
-# Hub
+# Kabin
 
-Hub web pessoal para apps, links e rotinas, **100% local**: sem conta, sem servidor e sem telemetria.
+Um canto só seu para apps, links e rotinas, **100% local**: sem conta, sem servidor e sem telemetria.
 Os dados ficam no IndexedDB do navegador. Especificação em
 [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-27-hub-web-design.md).
 
@@ -39,7 +39,8 @@ Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
   formato dos ícones, relógio, placa com seu nome, estampa na parede, e peças próprias por gaveta. Vale para todos os workspaces
   ou só um, e pode trocar sozinho de dia e de noite. Dá para guardar visuais e mandar um por link; o link
   não leva a placa, os enfeites, as gavetas nem a imagem de fundo.
-- **Aparência**: o hub é um móvel de arquivo. As gavetas abrem com profundidade, as janelas levam etiqueta, e notas,
+- **Aparência**: a Kabin é uma cabana entre pinheiros. O céu acompanha a hora, a lua está na fase real e a janela
+  acende às 18h; dá para desligar em Personalizar, Ajustes. Dentro dela há um móvel de arquivo. As gavetas abrem com profundidade, as janelas levam etiqueta, e notas,
   checklist e avisos são folhas na cor e no metal que a pessoa escolheu.
 - **Me surpreenda**: sorteia um ambiente inteiro (Biblioteca antiga, Fliperama, Estufa e outros onze), com cores,
   peças, enfeites e parede que combinam. Dá para escolher o que ele pode mudar, e o que foi feito à mão fica.
@@ -51,8 +52,8 @@ Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
 - **Configurações → Portabilidade & Vault**: exportar/importar JSON, importar favoritos (`.html`)
   e criptografar com senha (`.hub.enc`, AES-256-GCM). Sem a senha, o arquivo não pode ser recuperado.
 - **Vault** (só Chromium): grava automaticamente em um arquivo no disco. Se o arquivo mudar por
-  fora (Syncthing, Drive), o hub pergunta qual versão vale.
-- Limpar os dados do site no navegador apaga o hub. Mantenha um backup.
+  fora (Syncthing, Drive), a Kabin pergunta qual versão vale.
+- Limpar os dados do site no navegador apaga a Kabin. Mantenha um backup.
 
 ## Testes
 

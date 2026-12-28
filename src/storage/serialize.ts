@@ -53,7 +53,7 @@ const hour = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const settings = z.object({
   id: z.literal('singleton'),
   globalTheme: theme,
-  behavior: z.object({ trackFrecency: z.boolean(), openInNewTab: z.boolean(), backupReminderDays: z.number().min(1).max(3650), showDesk: z.boolean().optional() }),
+  behavior: z.object({ trackFrecency: z.boolean(), openInNewTab: z.boolean(), backupReminderDays: z.number().min(1).max(3650), showDesk: z.boolean().optional(), showView: z.boolean().optional() }),
   defaultWorkspaceId: z.string(),
   lastBackupAt: z.number().optional(),
   lastChangeAt: z.number().optional(),
@@ -136,7 +136,7 @@ export function parseBackup(raw: unknown): { snapshot: HubSnapshot; report: Impo
   const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
   const parsed = envelope.safeParse(data);
   if (!parsed.success) {
-    throw new Error('Este arquivo não é um backup válido do Hub (ou foi criado por uma versão mais nova).');
+    throw new Error('Este arquivo não é um backup válido da Kabin (ou foi criado por uma versão mais nova).');
   }
   const skipped: string[] = [];
   const each = <T>(schema: z.ZodType<T>, list: unknown[], kind: string): T[] => {

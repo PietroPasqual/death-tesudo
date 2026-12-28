@@ -6,7 +6,7 @@ export type Mode = keyof typeof MODES;
 
 export const usePomodoro = create<{ mode: Mode; left: number; running: boolean }>(() => ({ mode: 'focus', left: 25 * 60, running: false }));
 
-const TITLE = 'Hub';
+const TITLE = 'Kabin';
 let interval: ReturnType<typeof setInterval> | undefined;
 export const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 

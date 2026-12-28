@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { SymbolId } from '../../lib/model';
 
-/** Símbolos das gavetas, no mesmo traço dos ícones do Hub: contorno reto e uma peça cheia. */
+/** Símbolos das gavetas, no mesmo traço dos ícones da Kabin: contorno reto e uma peça cheia. */
 const DRAWINGS: Record<SymbolId, [string, string, ReactNode]> = {
   casa: ['Casa', 'M5 11v9h14v-9', <path d="M12 2 1.5 11.5h21zM10 14h4v7h-4z" />],
   trabalho: ['Trabalho', 'M3 8h18v12H3zM8.5 8V4h7v4', <path d="M3 12h18v3H3z" />],

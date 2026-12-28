@@ -133,7 +133,7 @@ html[data-scale='larger'] { font-size: 125%; }
   [data-pattern='xadrez'] { --print: repeating-linear-gradient(90deg, rgb(0 0 0 / .5) 0 20px, transparent 20px 40px), repeating-linear-gradient(0deg, rgb(0 0 0 / .5) 0 20px, transparent 20px 40px); }
 
   .page { max-width: 1152px; margin: 0 auto; padding: 20px 16px calc(var(--base) + 48px + env(safe-area-inset-bottom)); }
-  .top { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 480px) 1fr; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .top { position: relative; z-index: 11; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 480px) 1fr; align-items: center; gap: 16px; margin-bottom: 22px; }
   .clock { display: flex; align-items: baseline; gap: 10px; }
   .clock-time { font-family: var(--font-label); font-weight: 600; font-size: 2.25rem; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
   .clock[data-face='none'] { visibility: hidden; }

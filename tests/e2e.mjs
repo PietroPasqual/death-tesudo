@@ -163,9 +163,9 @@ try {
     await page.getByRole('button', { name: 'Adicionar ao grupo' }).click();
     await page.getByRole('dialog').getByLabel('Bloco de notas').fill('# Ideia abacaxi');
     await page.getByRole('button', { name: 'Iniciar' }).click();
-    await page.waitForFunction(() => /Foco — Hub/.test(document.title));
+    await page.waitForFunction(() => /Foco — Kabin/.test(document.title));
     await page.getByRole('button', { name: 'Pausar' }).click();
-    assert.equal(await page.title(), 'Hub');
+    assert.equal(await page.title(), 'Kabin');
     await shot(page, '04-widgets');
     await close(page);
     await tile(page, 'linear.app').waitFor();
@@ -250,7 +250,7 @@ try {
     await page.waitForTimeout(1800);
     assert.equal(await read(), 'alterado por fora');
     await openSettings(page, 'Portabilidade & Vault');
-    await page.getByText('foi alterado fora do hub').waitFor();
+    await page.getByText('foi alterado fora da Kabin').waitFor();
     await page.getByRole('button', { name: 'Desvincular' }).click();
     await profile.close();
   });
@@ -497,7 +497,7 @@ try {
     must(await p.getByRole('button', { name: 'Baixar backup' }).isDisabled(), 'exporta sem confirmar a senha');
     await p.getByLabel(/Backup \(\.json/).setInputFiles({ name: 'ruim.json', mimeType: 'application/json', buffer: Buffer.from('{oi') });
     await p.getByRole('button', { name: 'Mesclar', exact: true }).click();
-    const message = p.getByText('não é um backup do hub');
+    const message = p.getByText('não é um backup da Kabin');
     await message.waitFor();
     const box = await message.boundingBox();
     must(box.y >= 0 && box.y + box.height <= 640, 'erro fora da tela');
@@ -718,6 +718,13 @@ try {
     const things = p.locator('.niche .piece');
     must((await things.count()) === 0, 'desfazer deixou os enfeites do sorteio');
     await part('Cores').uncheck();
+    await tab('Ajustes');
+    const view = panel.getByLabel('Mostrar a paisagem atrás das abas');
+    must(await p.locator('.guides .vista').isVisible(), 'a paisagem não apareceu');
+    await view.uncheck();
+    must((await p.locator('.guides .vista').count()) === 0, 'a paisagem não desligou');
+    await view.check();
+    await tab('Estilo');
     await p.getByRole('button', { name: 'Me surpreenda' }).click();
     await things.nth(3).waitFor();
     must((await css('--s2')) === '#5a1f2b', 'o sorteio mudou a cor que estava protegida');

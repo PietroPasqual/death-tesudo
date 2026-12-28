@@ -6,6 +6,7 @@ import { TAB_COLORS, type ViewMode } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { move } from '../../state/motion';
 import { tabPaint } from '../theming/apply';
+import { Vista } from '../vista';
 import { apply, openMenu, rearrange, setWorkspace, toast, useHub } from '../../state/store';
 
 const VIEWS = [['bento', 'Grade', GridIcon], ['columns', 'Colunas', ColumnsIcon], ['focus', 'Foco', FocusIcon]] as const;
@@ -34,6 +35,7 @@ function ViewSwitch() {
 
 /** Guias de fichário, presas no topo do móvel. */
 export function WorkspaceTabs() {
+  const view = useHub((s) => s.snapshot!.settings.behavior.showView !== false);
   const { list, current } = useCurrent();
   const [naming, setNaming] = useState(false);
   const tabs = useRef<HTMLDivElement>(null);
@@ -63,6 +65,7 @@ export function WorkspaceTabs() {
         </div>
       )}
       <div className="guides">
+        {view && <Vista />}
         <div ref={tabs} className="guide-list" role="tablist" aria-label="Workspaces" onKeyDown={tabKeys}>
           {list.map((w, i) => (
             <button
