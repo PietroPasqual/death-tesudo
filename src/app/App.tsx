@@ -1,5 +1,5 @@
 import { EditIcon, PlusIcon, SearchIcon, SettingsIcon, ToolsIcon } from '../components/ui/icons';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
 import { ContextMenu, ToastStack } from '../components/ui';
 import { Boundary } from '../components/ui/Boundary';
 import { Dock } from '../features/dock/Dock';
@@ -13,11 +13,17 @@ import { effectiveTheme } from '../lib/model';
 import { tabColor } from '../lib/ops';
 import { setDialog, toast, toggleEditing, useHub } from '../state/store';
 import { Clock } from './Clock';
-import { ItemEditor, Palette, SettingsDialog, Widgets } from './screens';
+import { Desk, ItemEditor, Palette, SettingsDialog, Widgets } from './screens';
 import { useShortcuts } from './shortcuts';
 
 // Só aparece uma vez na vida do hub: fica fora da carga de todo dia.
 const Onboarding = lazy(() => import('./Onboarding'));
+
+const wide = matchMedia('(min-width: 1000px)');
+const onWide = (changed: () => void) => {
+  wide.addEventListener('change', changed);
+  return () => wide.removeEventListener('change', changed);
+};
 
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
@@ -34,7 +40,7 @@ function Dialogs() {
         {dialog?.type === 'palette' && <Palette />}
         {dialog?.type === 'item' && <ItemEditor id={dialog.id} groupId={dialog.groupId} />}
         {dialog?.type === 'settings' && <SettingsDialog initial={dialog.tab} />}
-        {dialog?.type === 'widgets' && <Widgets />}
+        {dialog?.type === 'widgets' && <Widgets focus={dialog.focus} />}
       </Suspense>
     </Boundary>
   );
@@ -44,6 +50,7 @@ export function App() {
   const { ready, error, snapshot, workspaceId, editing, dialog } = useHub();
   const workspace = snapshot?.workspaces.find((w) => w.id === workspaceId);
   const theme = snapshot && effectiveTheme(snapshot.settings.globalTheme, workspace?.themeOverride);
+  const isWide = useSyncExternalStore(onWide, () => wide.matches);
   useShortcuts();
   useEffect(() => { if (theme) applyTheme(theme); }, [JSON.stringify(theme)]);
   useEffect(() => {
@@ -85,6 +92,7 @@ export function App() {
             <Board key={workspace.id} view={workspace.viewMode} iconStyle={theme.iconStyle} />
           </div>
         </main>
+        {isWide && snapshot.settings.behavior.showDesk !== false && <Boundary onError={() => {}}><Suspense><Desk /></Suspense></Boundary>}
       </div>
       <footer className="base">
         <Plate />

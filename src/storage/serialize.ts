@@ -37,7 +37,7 @@ const theme = z.object({
 const settings = z.object({
   id: z.literal('singleton'),
   globalTheme: theme,
-  behavior: z.object({ trackFrecency: z.boolean(), openInNewTab: z.boolean(), backupReminderDays: z.number().min(1).max(3650) }),
+  behavior: z.object({ trackFrecency: z.boolean(), openInNewTab: z.boolean(), backupReminderDays: z.number().min(1).max(3650), showDesk: z.boolean().optional() }),
   defaultWorkspaceId: z.string(),
   lastBackupAt: z.number().optional(),
   lastChangeAt: z.number().optional(),

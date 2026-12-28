@@ -27,7 +27,8 @@ export interface ChecklistEntry { id: string; text: string; done: boolean }
 export interface Settings {
   id: 'singleton';
   globalTheme: Theme;
-  behavior: { trackFrecency: boolean; openInNewTab: boolean; backupReminderDays: number };
+  /** `showDesk`: notas e checklist abaixo das gavetas em telas largas. Ausente vale como ligado. */
+  behavior: { trackFrecency: boolean; openInNewTab: boolean; backupReminderDays: number; showDesk?: boolean };
   defaultWorkspaceId: string;
   lastBackupAt?: number;
   lastChangeAt?: number;
