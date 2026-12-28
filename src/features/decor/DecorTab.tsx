@@ -142,7 +142,7 @@ export function DecorTab({ workspace, groups, remember }: { workspace: Workspace
       )}
       <section>
         <h3>Nicho do móvel</h3>
-        <p className="hint">Um vão aberto para as suas coisas. A luminária acende à noite, o gato dorme tarde e a planta cresce conforme você usa o hub.</p>
+        <p className="hint">Um vão aberto para as suas coisas. A luminária acende à noite, o gato dorme tarde e a planta cresce conforme você usa a Kabin.</p>
         <Choice label={`Nicho em “${workspace.name}”`} value={niche?.at ?? 'none'} options={[['none', 'Sem nicho'], ['top', 'Em cima das gavetas'], ['bottom', 'Embaixo das gavetas']]} onChange={(at) => { remember('nicho'); setSelected(''); apply((s) => setNiche(s, at === 'none' ? undefined : { at, pieces: niche?.pieces ?? [] })); }} />
         <p className="label">Pôr no nicho</p>
         <div className="pieces" role="group" aria-label="Pôr no nicho">

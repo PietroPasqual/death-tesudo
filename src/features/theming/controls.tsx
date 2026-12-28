@@ -11,11 +11,22 @@ export function Choice<T extends string>({ label, value, options, onChange }: { 
   );
 }
 
-/** Fileira de cores prontas, com uma livre no fim. */
-export function Colors({ label, value, options, fallback, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; fallback: string; onChange: (color: string) => void }) {
+/** Poucas opções curtas, todas à vista. */
+export function Segment<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  return (
+    <div className="part"><span aria-hidden="true">{label}</span>
+      <div className="segment" role="group" aria-label={label}>
+        {options.map(([v, text]) => <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}>{text}</button>)}
+      </div>
+    </div>
+  );
+}
+
+/** Fileira de cores prontas, com uma livre no fim. `shape` dá às cores a forma do que elas pintam. */
+export function Colors({ label, shape, value, options, fallback, onChange }: { label: string; shape?: 'frente' | 'botao' | 'papel' | 'guia'; value: string; options: readonly (readonly [string, string])[]; fallback: string; onChange: (color: string) => void }) {
   const own = !!value && !options.some(([color]) => color === value);
   return (
-    <div className={options.length > 11 ? 'dots many' : 'dots'} role="group" aria-label={label}>
+    <div className="dots" data-shape={shape} data-count={options.length + 1} role="group" aria-label={label}>
       {options.map(([color, name]) => (
         <button key={name} type="button" className="dot" style={{ '--dot': color || fallback } as CSSProperties} aria-label={name} title={name} aria-pressed={value === color} onClick={() => onChange(color)} />
       ))}
@@ -39,7 +50,7 @@ export function Pieces<T extends string>({ label, attr, value, options, classNam
   return (
     <div className={`options ${className}`} role="group" aria-label={label}>
       {options.map(([id, name]) => (
-        <button key={id} type="button" className="option" aria-pressed={value === id} onClick={() => onPick(id)} {...{ [`data-${attr}`]: id }}>
+        <button key={id} type="button" className="option" aria-pressed={value === id} onClick={() => onPick(id)} {...{ [`data-${attr}`]: id || undefined }}>
           <span className="option-art" aria-hidden="true">{children(id)}</span>{name}
         </button>
       ))}

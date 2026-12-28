@@ -72,7 +72,7 @@ export function App() {
     return (
       <main className="grid justify-items-start gap-3 p-6" role="alert">
         <p>{error}</p>
-        <p className="muted text-sm">Feche outras abas do Hub e tente de novo. Seus dados não foram apagados.</p>
+        <p className="muted text-sm">Feche outras abas da Kabin e tente de novo. Seus dados não foram apagados.</p>
         <button className="btn btn-primary" onClick={() => location.reload()}>Tentar de novo</button>
       </main>
     );
@@ -85,7 +85,7 @@ export function App() {
       <Wallpaper wallpaper={theme.wallpaper} />
       <div className="page">
         <header className="top">
-          <h1 className="sr-only">Hub: {workspace.name}</h1>
+          <h1 className="sr-only">Kabin: {workspace.name}</h1>
           <Clock face={theme.clock} />
           <button className="search" onClick={() => setDialog({ type: 'palette' })} aria-keyshortcuts="Control+K">
             <SearchIcon size={18} /> <span className="search-hint wide-only">Buscar apps, notas e na web</span><span className="search-hint narrow-only">Buscar</span> <kbd aria-hidden="true">{MOD} K</kbd>
@@ -98,7 +98,7 @@ export function App() {
           </div>
         </header>
         <main className="arquivo" data-view={workspace.viewMode} {...tabPaint(tabColor(workspace))}>
-          <WorkspaceTabs />
+          <WorkspaceTabs view={theme.view ?? 'none'} />
           <div className="movel" id="movel" role="tabpanel" aria-label={workspace.name}>
             {snapshot.settings.plaque && <p className="plaque"><span>{snapshot.settings.plaque}</span></p>}
             {editing && <WorkspaceTools key={`edicao-${workspace.id}`} />}

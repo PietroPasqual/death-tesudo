@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Hub",
+  "name": "Kabin",
   "version": "1.0.0",
-  "description": "Hub pessoal 100% local como página de nova aba.",
+  "description": "Um canto só seu na página de nova aba, 100% local.",
   "chrome_url_overrides": { "newtab": "index.html" },
   "permissions": ["tabs", "bookmarks"],
   "icons": { "192": "icon-192.png" },

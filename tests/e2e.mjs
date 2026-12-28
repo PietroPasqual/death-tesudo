@@ -34,6 +34,7 @@ const openSettings = async (page, tab) => {
   await page.getByRole('tab', { name: tab }).click();
 };
 const close = (page) => page.getByRole('button', { name: 'Fechar' }).click();
+const must = (ok, message) => { if (!ok) throw new Error(message); };
 /** Espera a animação de troca de tela terminar, como faria quem usa. */
 const settled = (page) => page.waitForFunction(() => !document.documentElement.dataset.move && !document.querySelector('dialog[open]'));
 const tile = (page, name) => page.locator('.tile-main', { hasText: name }).first();
@@ -43,7 +44,26 @@ try {
   await page.goto(base);
 
   await step('onboarding cria o hub', async () => {
-    await page.getByRole('button', { name: 'Usar modelos' }).click();
+    const rooms = page.locator('.l-janela[data-on="true"]');
+    await rooms.first().waitFor();
+    must((await rooms.count()) === 1, 'só a primeira gaveta começa acesa');
+    await page.getByLabel('Estudo').check();
+    must((await rooms.count()) === 2, 'a gaveta marcada não acendeu a janela');
+    await page.locator('.l-janela[data-on="true"]').first().click();
+    must(!(await page.getByLabel('Estudo').isChecked()), 'tocar na janela não desmarcou a gaveta');
+    await page.getByRole('heading', { name: 'Regras da casa' }).waitFor();
+    // Em qualquer largura o convite fica por cima do céu.
+    for (const width of [360, 820, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const covered = await page.locator('.mudanca > h1, .mudanca > p').evaluateAll((all) => all.filter((el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.y + r.height / 2) !== el; }).length);
+      must(covered === 0, `texto da entrada coberto em ${width}px`);
+      if (width === 360) {
+        const enter = await page.getByRole('button', { name: 'Entrar na Kabin' }).boundingBox();
+        must(enter.y + enter.height <= 740, 'o botão de entrar ficou fora da primeira tela do celular');
+      }
+    }
+    await shot(page, '00-entrada');
+    await page.getByRole('button', { name: 'Entrar na Kabin' }).click();
     await tile(page, 'GitHub').waitFor();
     await shot(page, '01-bento');
   });
@@ -163,9 +183,9 @@ try {
     await page.getByRole('button', { name: 'Adicionar ao grupo' }).click();
     await page.getByRole('dialog').getByLabel('Bloco de notas').fill('# Ideia abacaxi');
     await page.getByRole('button', { name: 'Iniciar' }).click();
-    await page.waitForFunction(() => /Foco — Hub/.test(document.title));
+    await page.waitForFunction(() => /Foco — Kabin/.test(document.title));
     await page.getByRole('button', { name: 'Pausar' }).click();
-    assert.equal(await page.title(), 'Hub');
+    assert.equal(await page.title(), 'Kabin');
     await shot(page, '04-widgets');
     await close(page);
     await tile(page, 'linear.app').waitFor();
@@ -219,7 +239,7 @@ try {
     monitor(profile);
     const page = await profile.newPage();
     await page.goto(base);
-    await page.getByRole('button', { name: 'Usar modelos' }).click();
+    await page.getByRole('button', { name: 'Entrar na Kabin' }).click();
     await tile(page, 'GitHub').waitFor();
     // O seletor nativo não é automatizável: usa um arquivo real do OPFS.
     await page.evaluate(() => {
@@ -250,7 +270,7 @@ try {
     await page.waitForTimeout(1800);
     assert.equal(await read(), 'alterado por fora');
     await openSettings(page, 'Portabilidade & Vault');
-    await page.getByText('foi alterado fora do hub').waitFor();
+    await page.getByText('foi alterado fora da Kabin').waitFor();
     await page.getByRole('button', { name: 'Desvincular' }).click();
     await profile.close();
   });
@@ -265,11 +285,10 @@ try {
     const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 }, ...opts });
     const p = await c.newPage();
     await p.goto(base);
-    await p.getByRole('button', { name: 'Usar modelos' }).click();
+    await p.getByRole('button', { name: 'Entrar na Kabin' }).click();
     await p.locator('.tile-main').first().waitFor();
     return [c, p];
   };
-  const must = (ok, message) => { if (!ok) throw new Error(message); };
   const openEditor = async (p) => {
     await p.getByRole('button', { name: 'Menu de MDN' }).click();
     await p.getByRole('menuitem', { name: 'Editar' }).click();
@@ -385,7 +404,7 @@ try {
     const p = await c.newPage();
     await p.goto(base);
     for (const name of ['Estudo', 'Pessoal']) await p.getByRole('checkbox', { name }).check();
-    await p.getByRole('button', { name: 'Usar modelos' }).click();
+    await p.getByRole('button', { name: 'Entrar na Kabin' }).click();
     await p.locator('.dock-item').first().waitFor();
     const dock = () => p.locator('.dock-item').evaluateAll((all) => all.map((e) => e.title).join());
     must((await dock()) === 'GitHub,YouTube,Gmail', `dock: ${await dock()}`);
@@ -497,7 +516,7 @@ try {
     must(await p.getByRole('button', { name: 'Baixar backup' }).isDisabled(), 'exporta sem confirmar a senha');
     await p.getByLabel(/Backup \(\.json/).setInputFiles({ name: 'ruim.json', mimeType: 'application/json', buffer: Buffer.from('{oi') });
     await p.getByRole('button', { name: 'Mesclar', exact: true }).click();
-    const message = p.getByText('não é um backup do hub');
+    const message = p.getByText('não é um backup da Kabin');
     await message.waitFor();
     const box = await message.boundingBox();
     must(box.y >= 0 && box.y + box.height <= 640, 'erro fora da tela');
@@ -539,7 +558,8 @@ try {
     await p.getByRole('button', { name: 'Modo de edição' }).click();
     await p.locator('.tile-edit').first().waitFor();
     const cdp = await c.newCDPSession(p);
-    const order = async () => (await p.locator('.tile-title').allInnerTexts()).join();
+    // O conteúdo, e não o texto pintado: fora da tela o navegador ainda não pintou os nomes.
+    const order = async () => (await p.locator('.tile-title').allTextContents()).join();
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     const gesture = async (from, to, hold) => {
       await touch('touchStart', from.x, from.y);
@@ -718,6 +738,20 @@ try {
     const things = p.locator('.niche .piece');
     must((await things.count()) === 0, 'desfazer deixou os enfeites do sorteio');
     await part('Cores').uncheck();
+    // A paisagem é escolha de cada pessoa: começa desligada, e a cabana é só uma das opções.
+    must((await p.locator('.guides .vista').count()) === 0, 'a paisagem apareceu sem ninguém pedir');
+    await tab('Peças');
+    const views = panel.getByRole('group', { name: 'Paisagem', exact: true });
+    for (const [name, view] of [['Pinheiros', 'pines'], ['Cabana', 'cabin'], ['Montanhas', 'peaks'], ['Mar', 'sea'], ['Cidade', 'city']]) {
+      await views.getByRole('button', { name }).click();
+      await p.locator(`.guides .vista[data-view="${view}"]`).waitFor();
+    }
+    await views.getByRole('button', { name: 'Nenhuma' }).click();
+    must((await p.locator('.guides .vista').count()) === 0, 'a paisagem não desligou');
+    await panel.getByRole('group', { name: 'Letra dos títulos' }).getByRole('button', { name: 'Trilha' }).click();
+    await panel.getByRole('group', { name: 'Letra dos títulos' }).getByRole('button', { name: 'Entalhada' }).click();
+    for (const face of ['National Park', 'Kabin Entalhada']) must((await p.evaluate((f) => document.fonts.load(`600 16px "${f}"`).then((all) => all.length), face)) === 1, `a letra ${face} não carregou`);
+    await tab('Estilo');
     await p.getByRole('button', { name: 'Me surpreenda' }).click();
     await things.nth(3).waitFor();
     must((await css('--s2')) === '#5a1f2b', 'o sorteio mudou a cor que estava protegida');
@@ -783,6 +817,13 @@ try {
     const deploy = 'section[aria-label="Deploy"] .front';
     must((await css('--front', deploy)) === '#efe2bf' && (await p.locator(`${deploy} .symbol`).count()) === 1, 'a gaveta não ganhou cor e símbolo');
     must((await css('--front', 'section[aria-label="Código"] .front')) !== '#efe2bf', 'pintou a gaveta errada');
+    // Escolhe outra gaveta pelo desenho dela e troca uma peça só ali.
+    await pick('Gavetas de “Dev”', 'Código');
+    await panel.locator('summary', { hasText: 'Material' }).click();
+    await pick('Material da gaveta', 'Linho');
+    must((await p.locator('section[aria-label="Código"] .front').getAttribute('data-material')) === 'linen' && !(await p.locator(deploy).getAttribute('data-material')), 'o material não ficou só na gaveta escolhida');
+    await undo.click();
+    await pick('Gavetas de “Dev”', 'Deploy');
     await p.getByRole('button', { name: 'Uma cor para cada' }).click();
     await undo.click();
     must((await css('--front', deploy)) === '#efe2bf', 'desfazer não devolveu a cor da gaveta');
@@ -820,7 +861,7 @@ try {
     await settled(p);
     await p.getByRole('button', { name: 'Personalizar' }).click();
     await tab('Ajustes');
-    await panel.getByLabel('Tamanho do texto').selectOption('large');
+    await pick('Tamanho do texto', 'Grande');
     await p.keyboard.press('Escape');
     await settled(p);
     await p.evaluate(() => { location.hash = 'visual=gaveta1.paper.2c4f8f.6.comfortable.solid.color.5a1f2b.ring.copper.-.condensed.-.0.50.wood.round.hands'; });

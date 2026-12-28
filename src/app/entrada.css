@@ -1,0 +1,97 @@
+/* A chegada: a cabana de noite ou de dia, e o móvel ainda do lado de fora. */
+.entrada {
+  --entalhe: 'Kabin Entalhada', var(--font-label); --tinta: #150f14; --papel: #f2e5c8; --barro: #b5462a; --mata: #2b7560; --ouro: #f5b93c;
+  --ceu: #17263f; --sulco: #314a6d; --serra: #22395a; --longe: #101c30; --perto: #0a121f; --sol: var(--papel);
+  min-height: 100dvh; overflow: clip; background: var(--perto);
+}
+.entrada[data-sky='amanhecer'] { --ceu: #59406a; --sulco: #c98078; --serra: #87506a; --longe: #3c3052; --perto: #211b33; --sol: #f7cf8a; }
+.entrada[data-sky='dia'] { --ceu: #1d5a68; --sulco: #5fa09c; --serra: #34807f; --longe: #15454c; --perto: #0d2b30; --sol: var(--ouro); }
+.entrada[data-sky='entardecer'] { --ceu: #8a2f20; --sulco: #dc7434; --serra: #5f2027; --longe: #421822; --perto: #1f1018; --sol: var(--ouro); }
+.chegada { --solo: 104px; position: relative; display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); max-width: 1184px; min-height: calc(100dvh - 56px); margin: 0 auto; padding: clamp(28px, 7vh, 72px) 16px 40px; }
+.mudanca { position: relative; z-index: 1; display: grid; align-content: center; gap: 20px; pointer-events: none; & > * { pointer-events: auto; transition: opacity 240ms, translate 500ms; } }
+.mudanca h1 { color: var(--papel); font-family: var(--entalhe); font-weight: 400; font-size: clamp(2.75rem, 1.3rem + 3.6vw, 4.25rem); line-height: 1; text-wrap: balance; }
+.mudanca > p { margin-top: -6px; max-width: 46ch; color: var(--papel); font-size: 1.0625rem; line-height: 1.5; }
+.mudanca .count { flex: 1 1 0; min-width: 0; }
+/* O móvel, os botões e a folha saem da mesma matriz: tinta chapada e corte à mão. A forma fica no
+   ::before para o anel de foco não ser cortado junto. */
+.entrada { --corte: polygon(0 3px, 23% 0, 62% 2px, 100% 0, calc(100% - 3px) 46%, 100% 100%, 58% calc(100% - 2px), 19% 100%, 2px calc(100% - 3px), 3px 41%); }
+.mudanca :is(.movel, .front, .btn) { position: relative; isolation: isolate; border: 0; border-radius: 0; background: none; box-shadow: none; &::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--fundo); clip-path: var(--corte); -webkit-mask-image: none; mask-image: none; opacity: 1; } }
+.mudanca .movel { --fundo: var(--tinta); margin-bottom: 12px; padding: 12px; &::after { background: linear-gradient(90deg, var(--tinta) 54px, transparent 54px calc(100% - 54px), var(--tinta) calc(100% - 54px)); } }
+.mudanca .front::after { content: none; }
+.mudanca .front { --fundo: #96371e; padding-right: 16px; color: var(--papel); & .veios { position: absolute; inset: 0 7px; z-index: -1; width: calc(100% - 14px); height: 100%; fill: #7a2815; } }
+.mudanca .gaveta:nth-child(2) .front::before { scale: -1 1; } .mudanca .gaveta:nth-child(3) .front::before { scale: 1 -1; }
+.mudanca .gaveta > .tray { border-radius: 0; background: #261a1d; color: var(--papel); }
+.mudanca .label-holder { border: 0; border-radius: 0; box-shadow: none; &::before, &::after { content: none; } }
+.mudanca .label-paper { padding: 0 14px; background: var(--papel); color: var(--tinta); clip-path: polygon(0 2px, 40% 0, 100% 1px, calc(100% - 2px) 60%, 100% 100%, 55% calc(100% - 1px), 1px 100%, 2px 45%); font: 400 1.25rem/1.6 var(--entalhe); }
+.mudanca .count { color: var(--papel); }
+.mudanca input[type='checkbox'] { width: 24px; height: 24px; border: 2px solid var(--papel); border-radius: 0; background: var(--tinta); &::before { background: var(--tinta); } &:checked { border-color: var(--ouro); background: var(--ouro); } }
+.mudanca .btn { --fundo: var(--papel); min-height: 44px; padding: 0 18px; color: var(--tinta); font-weight: 500; &:not(:disabled):hover { --fundo: #fff6e0; } }
+.mudanca .btn-primary { --fundo: var(--ouro); padding: 0 24px; font: 400 1.375rem/1 var(--entalhe); &:not(:disabled):hover { --fundo: #ffcf66; } }
+.entrada :focus-visible { outline-color: var(--papel); }
+
+.lugar { position: absolute; inset: 0 50% -1px; width: 100vw; translate: -50%; background: var(--ceu); transition: scale 700ms cubic-bezier(.6, 0, .9, .5); transform-origin: var(--porta) calc(100% - 118px); --porta: calc(50% + 340px); }
+.lugar > svg { position: absolute; }
+/* Os sulcos do céu começam depois do texto e se juntam no horizonte. */
+.lugar > .l-ceu { left: calc(50% + 24px); bottom: var(--solo); width: 50%; }
+.l-sulcos { fill: var(--sulco); } .l-estrelas { fill: var(--papel); }
+.lugar > .l-astro { left: calc(50% + 84px); top: 8%; width: 128px; }
+.l-astro :is(.lua, .l-raios) { fill: var(--papel); } .l-astro .lua-sombra, .l-aro { fill: var(--sulco); } .l-astro .sol, .entrada:not([data-sky='noite']) .l-raios { fill: var(--sol); }
+.entrada:is([data-sky='amanhecer'], [data-sky='entardecer']) .l-astro { top: auto; bottom: calc(var(--solo) + 170px); }
+.lugar > .l-serra { inset: auto 0 var(--solo); width: 100%; height: 230px; fill: var(--serra); } .l-encosta { fill: var(--sulco); }
+.lugar > .l-mata { left: 0; bottom: calc(var(--solo) - 1px); }
+.l-longe { fill: var(--longe); } .l-longe-c { fill: var(--serra); } .l-perto { fill: var(--perto); } .l-perto-c { fill: var(--sulco); }
+.lugar > .l-chao { left: 0; bottom: 0; height: calc(var(--solo) + 1px); background: var(--perto); & .l-sulcos { fill: var(--longe); } }
+.lugar > .l-casa { left: var(--porta); bottom: calc(var(--solo) - 62px); width: clamp(500px, 32vw, 610px); translate: -50%; overflow: visible; }
+
+/* Quatro tintas e o papel. */
+.l-casa { & .tinta { fill: var(--tinta); } & .papel, & .l-fumaca { fill: var(--papel); } & .barro { fill: var(--barro); } & .verde { fill: var(--mata); } & .madeira { fill: #dd8a4a; } & .pedra { fill: #a89f8c; } & .moita { fill: var(--mata); } }
+.l-veios { opacity: .5; } .l-folhagem { fill: #174a3c; } .l-falhas { opacity: .55; } .l-moita { fill: var(--mata); }
+.l-janela, .l-porta { cursor: pointer; }
+.l-vidro { fill: #1c2a3b; transition: fill 160ms; } .l-reflexo { fill: #4c6076; }
+.l-dentro { opacity: 0; fill: var(--tinta); transition: opacity 160ms; & .tela { fill: var(--ouro); } }
+.l-luz { fill: var(--ouro); opacity: 0; transition: opacity 200ms; }
+.l-janela[data-on='true'] { & .l-vidro { fill: var(--ouro); } & :is(.l-dentro, .l-luz) { opacity: 1; } & .l-reflexo { opacity: 0; } }
+.l-clarao, .l-chama { fill: var(--ouro); } .entrada[data-sky='dia'] .l-chama { fill: var(--papel); }
+.l-folha { transform-origin: 187px 280px; transition: transform 420ms cubic-bezier(.3, 0, .2, 1); }
+.l-porta:hover .l-folha { transform: scaleX(.86); }
+.l-facho { fill: var(--ouro); opacity: 0; transition: opacity 300ms; }
+.l-nome { fill: var(--tinta); font: 400 24px var(--entalhe); }
+
+/* Entrar: a porta abre e a câmera vai até ela. */
+.entrada[data-entering='true'] {
+  & .lugar { scale: 6; } & .l-folha { transform: scaleX(.12); } & .l-facho { opacity: 1; }
+  & .mudanca > * { opacity: 0; translate: -40px; pointer-events: none; } & .regras { opacity: 0; }
+}
+
+.regras { position: relative; max-width: 1184px; margin: 0 auto; padding: 0 16px 56px; transition: opacity 200ms; }
+.regras .folha { --label: var(--papel); --label-ink: var(--tinta); --label-dim: #55433c; padding: 34px 32px 34px; border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(0 5px, 17% 0, 48% 4px, 79% 1px, 100% 4px, calc(100% - 4px) 52%, 100% calc(100% - 3px), 66% 100%, 31% calc(100% - 5px), 3px 100%, 5px 47%); &::before { content: none; } }
+.regras h2 { font-family: var(--entalhe); font-weight: 400; font-size: 2.25rem; line-height: 1; }
+.regras ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 32px; margin-top: 14px; }
+.regras li { display: grid; align-content: start; gap: 4px; & svg { margin: 0 0 6px -4px; fill: var(--barro); } & .claro { fill: var(--papel); } font-size: .9375rem; line-height: 1.45; & span { color: var(--muted); } }
+
+/* Em telas estreitas a casa fica entre o convite e o móvel, com o pé no chão. */
+@media (max-width: 1000px) {
+  .chegada { --solo: 18px; isolation: isolate; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; max-width: 640px; min-height: 0; padding-bottom: 28px; }
+  .mudanca { display: contents; }
+  .mudanca > :is(h1, p) { position: relative; z-index: 1; order: 1; }
+  .mudanca > :not(h1, p) { order: 3; }
+  .lugar { order: 2; position: relative; inset: auto; left: 50%; height: 262px; margin-bottom: -18px; background: none; --porta: 50%; }
+  .lugar::before { content: ''; position: absolute; inset: auto 0 0; z-index: -1; height: 760px; background: var(--ceu); }
+  .lugar > .l-casa { width: 270px; bottom: -8px; }
+  .lugar > .l-mata { scale: .72; width: 139%; transform-origin: 0 100%; }
+  .lugar > .l-serra { height: 140px; }
+  .lugar > .l-ceu { left: 0; width: 100%; clip-path: inset(262px 0 0); }
+  .lugar > .l-astro, .entrada:is([data-sky='amanhecer'], [data-sky='entardecer']) .l-astro { left: max(8px, 50% - 172px); top: 6px; bottom: auto; width: 78px; }
+  .mudanca .front input { margin-left: auto; }
+  .regras { max-width: 640px; }
+}
+@media (max-width: 640px) {
+  .chegada { gap: 12px; padding-top: 22px; }
+  .mudanca h1 { font-size: clamp(1.9rem, 10.3vw, 3.2rem); white-space: nowrap; }
+  .lugar { height: 250px; }
+  .mudanca > p { font-size: 1rem; }
+  .mudanca .count, .mudanca .preview span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mudanca .preview { gap: 7px; padding: 12px; }
+  .mudanca .btn-primary { flex: 1 0 100%; min-height: 48px; }
+  .mudanca .btn:not(.btn-primary) { flex: 1; }
+}

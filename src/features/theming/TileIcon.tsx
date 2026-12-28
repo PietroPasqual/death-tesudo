@@ -25,7 +25,7 @@ export function folderColor(item: Item, style: IconStyle): string | undefined {
   return l > 0.04 && l < 0.75 ? `#${brand.hex}` : undefined;
 }
 
-/** O ícone do Hub: uma pasta com aba, na cor da marca, com o símbolo ou as iniciais na frente. */
+/** O ícone da Kabin: uma pasta com aba, na cor da marca, com o símbolo ou as iniciais na frente. */
 export function TileIcon({ item, style, size = 34 }: { item: Item; style: IconStyle; size?: number }) {
   const upload = useAssetUrl(item.iconAssetId);
   if (upload && style !== 'monogram') {

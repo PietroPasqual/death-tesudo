@@ -1,19 +1,21 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Modal, ModalHeader, tabKeys } from '../../components/ui';
 import { CloseIcon } from '../../components/ui/icons';
+import { DrawerLabel } from '../../components/ui/DrawerLabel';
 import { Symbol, symbolName } from '../../components/ui/symbols';
-import { defaultTheme, effectiveTheme, GRADIENTS, PATTERNS, SYMBOLS, uid, WALL_COLOR, type Asset, type Group, type HubSnapshot, type Metal, type Settings, type Theme, type Wallpaper } from '../../lib/model';
+import { defaultTheme, effectiveTheme, GRADIENTS, PATTERNS, SYMBOLS, uid, WALL_COLOR, type Asset, type Group, type HubSnapshot, type Lettering, type Metal, type Settings, type Theme, type Wallpaper } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { apply, setDialog, toast, useHub } from '../../state/store';
 import { toWebp } from '../grid/image';
-import { furniture, luminance, paint, PRESETS } from './apply';
-import { CLOCKS, fromCode, HANDLES, LETTERINGS, MATERIALS, METALS, PAPERS, RECIPES, SHAPES, toLink } from './looks';
+import { drawerPaint, furniture, luminance, paint, PRESETS } from './apply';
+import { CLOCKS, fromCode, HANDLES, LETTERINGS, VIEWS, MATERIALS, METALS, PAPERS, RECIPES, SHAPES, toLink } from './looks';
 import { own, painted, PARTS, surprise, type Part } from './scenes';
 import { dayTheme, isNightNow } from './night';
 import { photoColors } from './photo';
-import { Choice, Colors, OwnColor, Photo, Pieces } from './controls';
+import { Choice, Colors, OwnColor, Photo, Pieces, Segment } from './controls';
 import { DecorTab } from '../decor/DecorTab';
-import { SAMPLES } from './samples';
+import { SAMPLES, VIEW_ART } from './samples';
+import './studio.css';
 
 const TABS = { estilo: 'Estilo', cores: 'Cores', pecas: 'Peças', gavetas: 'Gavetas', enfeites: 'Enfeites', ajustes: 'Ajustes' } as const;
 type Tab = keyof typeof TABS;
@@ -24,10 +26,16 @@ function Mini({ theme }: { theme: Theme }) {
   const { data, vars } = paint(theme);
   return (
     <span className="mini" aria-hidden="true" style={{ '--label': 'initial', '--label-ink': 'initial', ...vars } as CSSProperties} {...Object.fromEntries(Object.entries(data).map(([k, v]) => [`data-${k}`, v]))}>
-      <i><b /><span className="handle" /></i><i><b /><span className="handle" /></i>
+      <span className="material"><b /><span className="handle" /></span><span className="material"><b /><span className="handle" /></span>
     </span>
   );
 }
+const Letter = ({ id }: { id: Lettering }) => <span className="paper-sample"><svg viewBox="0 0 30 26" height="24"><path d={SAMPLES[id]} fill="currentColor" /></svg></span>;
+
+/** Uma peça da gaveta: fechada diz o que vale agora, aberta mostra as opções. */
+const OwnPiece = ({ title, now, children }: { title: string; now?: string; children: ReactNode }) => (
+  <details className="own-piece" name="peca-gaveta"><summary>{title}<span>{now ?? SAME[1]}</span></summary><div>{children}</div></details>
+);
 
 const TAB_DOTS = [['#86b3d1', 'Guia azul', 'azul'], ['#e08a6d', 'Guia coral', 'coral'], ['#a3b86c', 'Guia musgo', 'musgo'], ['#b9a0d6', 'Guia lilás', 'lilas'], ['#dd93ab', 'Guia rosa', 'rosa'], ['#d8c9a3', 'Guia areia', 'areia']] as const;
 const PATTERN_NAMES = { azulejo: 'Azulejo', folhas: 'Folhas', ondas: 'Ondas', bolinhas: 'Bolinhas', listras: 'Listras', xadrez: 'Xadrez' };
@@ -68,6 +76,10 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
   const wall = theme.wallpaper;
   const groups = ops.groupsOf(snapshot, workspaceId);
   const group = groups.find((g) => g.id === drawer) ?? groups[0];
+  const pull = group?.handle ?? theme.handle ?? 'shell';
+  /** As amostras da aba Gavetas vestem a cor da própria gaveta. */
+  const dressed = group && drawerPaint(group);
+  const worn = { className: 'material', style: dressed?.style as CSSProperties, 'data-theme': dressed?.data['data-theme'], 'data-material': group?.material };
   const image = wall.kind === 'image' && snapshot.assets.find((a) => a.id === wall.assetId)?.blob;
   const close = () => setDialog(null);
 
@@ -111,7 +123,7 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
   };
   const setWall = (changes: Partial<Wallpaper>, asset?: Asset) => put({ wallpaper: { ...wall, ...changes } }, asset);
   /** Troca o visual inteiro. O tamanho do texto é de quem lê: só volta com o visual original. */
-  const whole = (next: Theme, scale = theme.scale ?? 'normal'): Theme => ({ base: '', label: '', handle: 'shell', metal: 'accent', lettering: 'condensed', material: 'plain', shape: 'folder', clock: 'digital', ...next, scale });
+  const whole = (next: Theme, scale = theme.scale ?? 'normal'): Theme => ({ base: '', label: '', handle: 'shell', metal: 'accent', lettering: 'condensed', material: 'plain', shape: 'folder', clock: 'digital', view: 'none', ...next, scale });
   const swap = (next: Theme) => put(whole(next));
   /** Gavetas e enfeites são os mesmos de dia e de noite: o sorteio da noite não mexe neles. */
   const offered = (Object.keys(PARTS) as Part[]).filter((part) => part !== 'enfeites' || scope !== 'night');
@@ -228,7 +240,7 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
               <div className="presets" role="group" aria-label="Temas prontos">
                 {PRESETS.map((p) => (
                   <button key={p.id} type="button" className="preset" aria-pressed={!theme.base && theme.preset === p.id} onClick={() => put({ preset: p.id, base: '' })}>
-                    <span className="swatch" data-preset={p.id} data-theme={p.mode} aria-hidden="true"><i /><i /><i /></span>
+                    <Mini theme={{ ...theme, preset: p.id, base: '' }} />
                     {p.label}
                   </button>
                 ))}
@@ -293,20 +305,20 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
           <>
             <section>
               <h3>Cor do móvel</h3>
-              <Colors label="Cor do móvel" value={theme.base ?? ''} fallback="#2b3637" options={DRAWER_COLORS} onChange={(base) => put({ base })} />
+              <Colors label="Cor do móvel" shape="frente" value={theme.base ?? ''} fallback="#2b3637" options={DRAWER_COLORS} onChange={(base) => put({ base })} />
               {adjusted && <p className="hint" role="status">{tuned.mode === 'dark' ? 'Escureci' : 'Ajustei'} um pouco essa cor para o texto continuar legível.</p>}
             </section>
             <section>
               <h3>Cor de destaque</h3>
-              <Colors label="Cor de destaque" value={theme.accent} fallback="#d0a85c" options={[['#d0a85c', 'Dourado'], ...RECIPES.slice(1).map((r) => [r.accent, `Destaque ${r.name}`] as const)]} onChange={(accent) => put({ accent })} />
+              <Colors label="Cor de destaque" shape="botao" value={theme.accent} fallback="#d0a85c" options={[['#d0a85c', 'Dourado'], ...RECIPES.slice(1).map((r) => [r.accent, `Destaque ${r.name}`] as const)]} onChange={(accent) => put({ accent })} />
             </section>
             <section>
               <h3>Papel da etiqueta</h3>
-              <Colors label="Papel da etiqueta" value={theme.label ?? ''} fallback="var(--paper)" options={[['', 'Do móvel'], ...PAPERS]} onChange={(label) => put({ label })} />
+              <Colors label="Papel da etiqueta" shape="papel" value={theme.label ?? ''} fallback="var(--paper)" options={[['', 'Do móvel'], ...PAPERS]} onChange={(label) => put({ label })} />
             </section>
             <section>
               <h3>Cor da guia de “{workspace.name}”</h3>
-              <Colors label="Cor da guia" value={TAB_DOTS.find(([, , id]) => id === ops.tabColor(workspace))?.[0] ?? ops.tabColor(workspace)} fallback="#86b3d1" options={TAB_DOTS.map(([hex, name]) => [hex, name] as const)} onChange={(hex) => { remember('guia'); apply((s) => ({ ...s, workspaces: ops.patch(s.workspaces, workspaceId, { color: TAB_DOTS.find(([color]) => color === hex)?.[2] ?? hex }) })); }} />
+              <Colors label="Cor da guia" shape="guia" value={TAB_DOTS.find(([, , id]) => id === ops.tabColor(workspace))?.[0] ?? ops.tabColor(workspace)} fallback="#86b3d1" options={TAB_DOTS.map(([hex, name]) => [hex, name] as const)} onChange={(hex) => { remember('guia'); apply((s) => ({ ...s, workspaces: ops.patch(s.workspaces, workspaceId, { color: TAB_DOTS.find(([color]) => color === hex)?.[2] ?? hex }) })); }} />
             </section>
             <section>
               <h3>Cores de uma foto</h3>
@@ -326,22 +338,29 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
           <>
             <section>
               <h3>Material do móvel</h3>
-              <Pieces label="Material do móvel" attr="material" value={theme.material ?? 'plain'} options={MATERIALS} onPick={(material) => put({ material })}>{() => <span className="material" />}</Pieces>
+              <Pieces label="Material do móvel" attr="material" value={theme.material ?? 'plain'} options={MATERIALS} onPick={(material) => put({ material })}>{(id) => <span className="material" data-material={id} />}</Pieces>
             </section>
             <section>
               <h3>Puxadores</h3>
-              <Pieces label="Formato do puxador" attr="handle" value={theme.handle ?? 'shell'} options={HANDLES} onPick={(handle) => put({ handle })}>{() => <span className="handle" />}</Pieces>
-              <Pieces label="Metal" attr="metal" value={(theme.metal ?? 'accent') as Metal} options={METALS} onPick={(metal) => put({ metal })}>{() => <span className="metal" />}</Pieces>
+              <Pieces label="Formato do puxador" attr="handle" value={theme.handle ?? 'shell'} options={HANDLES} onPick={(handle) => put({ handle })}>{() => <span className="material"><span className="handle" /></span>}</Pieces>
+              <Pieces label="Metal" attr="metal" value={(theme.metal ?? 'accent') as Metal} options={METALS} onPick={(metal) => put({ metal })}>{() => <span className="material"><span className="handle" data-handle={theme.handle === 'cut' ? 'knob' : theme.handle ?? 'shell'} /></span>}</Pieces>
               <OwnColor label="Outra cor de metal" value={theme.metal?.startsWith('#') ? theme.metal : ''} fallback="#d0a85c" onChange={(metal) => put({ metal })} />
             </section>
             <section>
               <h3>Letra dos títulos</h3>
               <Pieces label="Letra dos títulos" attr="letter" className="letters" value={theme.lettering ?? 'condensed'} options={LETTERINGS} onPick={(lettering) => put({ lettering })}>
-                {(id) => <svg viewBox="0 0 30 26" height="26"><path d={SAMPLES[id]} fill="currentColor" /></svg>}
+                {(id) => <Letter id={id} />}
               </Pieces>
               <label className="label">Sua placa, no topo do móvel
                 <input className="field" maxLength={40} placeholder="Seu nome ou uma frase curta" value={settings.plaque ?? ''} onChange={(e) => setSettings({ plaque: e.target.value })} />
               </label>
+            </section>
+            <section>
+              <h3>Paisagem atrás das abas</h3>
+              <Pieces label="Paisagem" attr="view" className="views-pick" value={theme.view ?? 'none'} options={VIEWS} onPick={(view) => put({ view })}>
+                {(id) => <svg viewBox="0 0 60 30" width="60" height="30"><path d={VIEW_ART[id]} fill="currentColor" fillRule="evenodd" /></svg>}
+              </Pieces>
+              {(theme.view ?? 'none') !== 'none' && <p className="hint">Usa as cores do seu móvel e muda com a hora.</p>}
             </section>
             <section>
               <h3>Ícones dos apps</h3>
@@ -365,9 +384,19 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
         {tab === 'gavetas' && (group ? (
           <>
             <section>
-              <Choice label={`Gaveta de “${workspace.name}”`} value={group.id} onChange={setDrawer} options={groups.map((g) => [g.id, g.name])} />
+              <h3 id={`${panelId}-gavetas`}>Gavetas de “{workspace.name}”</h3>
+              <div className="drawer-picks" role="group" aria-labelledby={`${panelId}-gavetas`}>
+                {groups.map((g) => {
+                  const { data, style } = drawerPaint(g, theme.handle);
+                  return (
+                    <button key={g.id} type="button" className="drawer-pick" aria-pressed={g.id === group.id} onClick={() => setDrawer(g.id)}>
+                      <span className="material" {...data} style={style as CSSProperties}><DrawerLabel symbol={g.symbol}>{g.name}</DrawerLabel><span className="handle" aria-hidden="true" /></span>
+                    </button>
+                  );
+                })}
+              </div>
               <p className="label">Cor da frente</p>
-              <Colors label="Cor da gaveta" value={group.color ?? ''} fallback="var(--s2)" options={[['', 'A do móvel'], ...DRAWER_COLORS]} onChange={(color) => paintDrawer({ color })} />
+              <Colors label="Cor da gaveta" shape="frente" value={group.color ?? ''} fallback="var(--s2)" options={[['', 'A do móvel'], ...DRAWER_COLORS]} onChange={(color) => paintDrawer({ color })} />
               <p className="label">Símbolo na etiqueta</p>
               <div className="symbols" role="group" aria-label="Símbolo da gaveta">
                 <button type="button" className="symbol-pick" aria-label="Sem símbolo" title="Sem símbolo" aria-pressed={!group.symbol} onClick={() => paintDrawer({ symbol: undefined })}><CloseIcon size={16} /></button>
@@ -376,14 +405,20 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
             </section>
             <section>
               <h3>Peças só desta gaveta</h3>
-              <div className="grid grid-cols-2 gap-3">
-                <Choice label="Material" value={group.material ?? ''} options={[SAME, ...MATERIALS]} onChange={(v) => paintDrawer({ material: v || undefined })} />
-                <Choice label="Puxador" value={group.handle ?? ''} options={[SAME, ...HANDLES]} onChange={(v) => paintDrawer({ handle: v || undefined })} />
-                <Choice label="Metal da gaveta" value={group.metal ?? ''} options={[SAME, ...METALS]} onChange={(v) => paintDrawer({ metal: v || undefined })} />
-                <Choice label="Letra da etiqueta" value={group.lettering ?? ''} options={[SAME, ...LETTERINGS]} onChange={(v) => paintDrawer({ lettering: v || undefined })} />
-              </div>
+              <OwnPiece title="Material" now={MATERIALS.find(([id]) => id === group.material)?.[1]}>
+                <Pieces label="Material da gaveta" attr="material" className="six" value={group.material ?? ''} options={[SAME, ...MATERIALS]} onPick={(v) => paintDrawer({ material: v || undefined })}>{(id) => <span {...worn} data-material={id || undefined} />}</Pieces>
+              </OwnPiece>
+              <OwnPiece title="Puxador" now={HANDLES.find(([id]) => id === group.handle)?.[1]}>
+                <Pieces label="Puxador da gaveta" attr="handle" className="six" value={group.handle ?? ''} options={[SAME, ...HANDLES]} onPick={(v) => paintDrawer({ handle: v || undefined })}>{(id) => <span {...worn} data-metal={group.metal}><span className="handle" data-handle={id || theme.handle || 'shell'} /></span>}</Pieces>
+              </OwnPiece>
+              <OwnPiece title="Metal" now={METALS.find(([id]) => id === group.metal)?.[1]}>
+                <Pieces label="Metal da gaveta" attr="metal" className="six" value={group.metal ?? ''} options={[SAME, ...METALS]} onPick={(v) => paintDrawer({ metal: v || undefined })}>{() => <span {...worn}><span className="handle" data-handle={pull === 'cut' ? 'knob' : pull} /></span>}</Pieces>
+              </OwnPiece>
+              <OwnPiece title="Letra" now={LETTERINGS.find(([id]) => id === group.lettering)?.[1]}>
+                <Pieces label="Letra da etiqueta" attr="letter" className="letters" value={group.lettering ?? ''} options={[SAME, ...LETTERINGS]} onPick={(v) => paintDrawer({ lettering: v || undefined })}>{(id) => <Letter id={id || theme.lettering || 'condensed'} />}</Pieces>
+              </OwnPiece>
               <p className="label">Papel da etiqueta</p>
-              <Colors label="Papel desta gaveta" value={group.label ?? ''} fallback="var(--label, var(--paper))" options={[['', 'Igual ao móvel'], ...PAPERS]} onChange={(label) => paintDrawer({ label })} />
+              <Colors label="Papel desta gaveta" shape="papel" value={group.label ?? ''} fallback="var(--label, var(--paper))" options={[['', 'Igual ao móvel'], ...PAPERS]} onChange={(label) => paintDrawer({ label })} />
             </section>
             <section>
               <h3>Todas de uma vez</h3>
@@ -413,9 +448,9 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
         {tab === 'ajustes' && (
           <>
             <section>
-              <Choice label="Tamanho do texto" value={theme.scale ?? 'normal'} onChange={(scale) => put({ scale })} options={[['normal', 'Normal'], ['large', 'Grande'], ['larger', 'Maior']]} />
-              <Choice label="Densidade" value={theme.density} onChange={(density) => put({ density })} options={[['compact', 'Compacta'], ['comfortable', 'Confortável'], ['spacious', 'Espaçosa']]} />
-              <Choice label="Superfície" value={theme.surface} onChange={(surface) => put({ surface })} options={[['solid', 'Sólida'], ['soft', 'Tingida'], ['glass', 'Vidro']]} />
+              <Segment label="Tamanho do texto" value={theme.scale ?? 'normal'} onChange={(scale) => put({ scale })} options={[['normal', 'Normal'], ['large', 'Grande'], ['larger', 'Maior']]} />
+              <Segment label="Densidade" value={theme.density} onChange={(density) => put({ density })} options={[['compact', 'Compacta'], ['comfortable', 'Confortável'], ['spacious', 'Espaçosa']]} />
+              <Segment label="Superfície" value={theme.surface} onChange={(surface) => put({ surface })} options={[['solid', 'Sólida'], ['soft', 'Tingida'], ['glass', 'Vidro']]} />
               <label className="label">Raio da borda: {theme.radius}px<input type="range" min={0} max={28} value={theme.radius} onChange={(e) => put({ radius: Number(e.target.value) })} /></label>
             </section>
             <section>

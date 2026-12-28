@@ -23,7 +23,7 @@ const wallpaper = z.union([gradient, z.enum(PATTERNS)]);
 const shade = z.union([color, z.literal('')]).optional().catch(undefined);
 const handle = z.enum(['shell', 'knob', 'bar', 'ring', 'cut']).optional().catch(undefined);
 const metal = z.enum(['accent', 'brass', 'copper', 'nickel', 'black']);
-const lettering = z.enum(['condensed', 'typewriter', 'hand', 'serif']).optional().catch(undefined);
+const lettering = z.enum(['condensed', 'typewriter', 'hand', 'serif', 'trail', 'carved']).optional().catch(undefined);
 const material = z.enum(['plain', 'wood', 'steel', 'linen', 'slats']).optional().catch(undefined);
 export const theme = z.object({
   preset: z.enum(['gaveta', 'graphite', 'oled', 'nordic', 'paper', 'editorial']),
@@ -48,6 +48,7 @@ export const theme = z.object({
   shape: z.enum(['folder', 'round', 'square']).optional().catch(undefined),
   clock: z.enum(['digital', 'hands', 'none']).optional().catch(undefined),
   scale: z.enum(['normal', 'large', 'larger']).optional().catch(undefined),
+  view: z.enum(['none', 'pines', 'cabin', 'peaks', 'sea', 'city']).optional().catch(undefined),
 });
 const hour = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const settings = z.object({
@@ -136,7 +137,7 @@ export function parseBackup(raw: unknown): { snapshot: HubSnapshot; report: Impo
   const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
   const parsed = envelope.safeParse(data);
   if (!parsed.success) {
-    throw new Error('Este arquivo não é um backup válido do Hub (ou foi criado por uma versão mais nova).');
+    throw new Error('Este arquivo não é um backup válido da Kabin (ou foi criado por uma versão mais nova).');
   }
   const skipped: string[] = [];
   const each = <T>(schema: z.ZodType<T>, list: unknown[], kind: string): T[] => {

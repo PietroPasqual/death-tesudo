@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Ícones do Hub, desenhados em grade de 24: contorno reto de 2 px e uma única peça cheia, como a etiqueta na gaveta. */
+/** Ícones da Kabin, desenhados em grade de 24: contorno reto de 2 px e uma única peça cheia, como a etiqueta na gaveta. */
 const icon = (outline: string, solid?: ReactNode) =>
   function Icon({ size = 18 }: { size?: number }) {
     return (

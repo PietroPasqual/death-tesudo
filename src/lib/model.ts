@@ -17,7 +17,9 @@ export const STICKERS = ['estrela', 'raio', 'sorriso', 'flor', 'amor', 'foguete'
 export type ThingId = (typeof THINGS)[number];
 export type StickerId = (typeof STICKERS)[number];
 export const PATTERNS = ['azulejo', 'folhas', 'ondas', 'bolinhas', 'listras', 'xadrez'] as const;
-export type Lettering = 'condensed' | 'typewriter' | 'hand' | 'serif';
+export type Lettering = 'condensed' | 'typewriter' | 'hand' | 'serif' | 'trail' | 'carved';
+/** A paisagem atrás das abas. */
+export type View = 'none' | 'pines' | 'cabin' | 'peaks' | 'sea' | 'city';
 export type ViewMode = 'bento' | 'columns' | 'focus';
 export type TileSize = '1x1' | '2x1' | '2x2';
 
@@ -49,6 +51,8 @@ export interface Theme {
   shape?: IconShape;
   clock?: ClockFace;
   scale?: TextScale;
+  /** Ausente: sem paisagem. */
+  view?: View;
 }
 /** O visual da noite, e quando ele entra: junto com o sistema ou por horário. */
 export interface Night { when: 'system' | 'hours'; from: string; to: string; theme: Theme }
@@ -137,7 +141,7 @@ export const slugify = (name: string): string =>
   name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'workspace';
 
 export const defaultTheme = (): Theme => ({
-  preset: 'gaveta', accent: '#d0a85c', radius: 10, density: 'comfortable', surface: 'solid', iconStyle: 'color',
+  preset: 'gaveta', accent: '#d0a85c', radius: 10, density: 'comfortable', surface: 'solid', iconStyle: 'color', material: 'wood',
   wallpaper: { kind: 'none', value: '', blur: 0, scrim: 0.5 },
 });
 

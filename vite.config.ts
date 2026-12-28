@@ -25,14 +25,14 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['boot.js', 'icon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'Hub', short_name: 'Hub', description: 'Hub pessoal 100% local', lang: 'pt-BR',
+        name: 'Kabin', short_name: 'Kabin', description: 'Um canto só seu para apps, notas e links, 100% local', lang: 'pt-BR',
         start_url: './', scope: './', display: 'standalone', background_color: '#161c1d', theme_color: '#161c1d',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
-      // Sem skipWaiting a versão nova espera fechar todas as abas do Hub, o que no celular quase nunca acontece.
+      // Sem skipWaiting a versão nova espera fechar todas as abas da Kabin, o que no celular quase nunca acontece.
       workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['share.png', '**/{special-elite,patrick-hand,zilla-slab}*'], navigateFallback: 'index.html',
         // As letras opcionais só são baixadas por quem escolhe uma; depois disso funcionam sem internet.
         runtimeCaching: [{ urlPattern: /\/assets\/(special-elite|patrick-hand|zilla-slab)[^/]*\.woff2$/, handler: 'CacheFirst', options: { cacheName: 'letras' } }],

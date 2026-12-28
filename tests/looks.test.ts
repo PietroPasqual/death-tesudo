@@ -42,6 +42,9 @@ describe('código do visual', () => {
   it('aceita o link inteiro e códigos sem as peças mais novas', async () => {
     const look = surprise(defaultTheme(), ALL).theme;
     expect(await fromCode(`https://exemplo.com/hub/#visual=${toCode(look)}`)).toEqual({ ...look, clock: 'digital' });
+    const seaside = { ...look, view: 'sea' as const, lettering: 'trail' as const };
+    expect(await fromCode(toCode(seaside))).toEqual({ ...seaside, clock: 'digital' });
+    expect((await fromCode(`${toCode(defaultTheme())}.lua`))!.view).toBeUndefined();
     const short = toCode(look).split('.').slice(0, 15).join('.');
     expect(await fromCode(short)).toMatchObject({ base: look.base, handle: look.handle, lettering: look.lettering });
   });

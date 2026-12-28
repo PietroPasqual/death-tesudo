@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Piece, StickerId } from '../../lib/model';
+import { isDark } from '../../lib/sky';
 import { useHub } from '../../state/store';
 import { onAccent } from '../theming/apply';
 import { useAssetUrl } from '../theming/TileIcon';
@@ -100,7 +101,7 @@ function Thing({ piece, life }: { piece: Piece; life: Omit<Life, 'lit' | 'url'> 
 export function Niche({ pieces }: { pieces: Piece[] }) {
   const hour = useHour();
   const growth = useGrowth();
-  const dark = hour >= 18 || hour < 6;
+  const dark = isDark(hour);
   const life = { growth, dark, asleep: hour >= 22 || hour < 7, steam: hour >= 6 && hour < 11 };
   return (
     <div className="niche" role="group" aria-label="Nicho do móvel">

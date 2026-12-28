@@ -2,10 +2,11 @@ import { ColumnsIcon, FocusIcon, GridIcon, LeftIcon, MoreIcon, PlusIcon, RightIc
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { InlineName, tabKeys } from '../../components/ui';
 import { useSideScroll } from '../../components/ui/side-scroll';
-import { TAB_COLORS, type ViewMode } from '../../lib/model';
+import { TAB_COLORS, type View, type ViewMode } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { move } from '../../state/motion';
 import { tabPaint } from '../theming/apply';
+import { Vista } from '../vista';
 import { apply, openMenu, rearrange, setWorkspace, toast, useHub } from '../../state/store';
 
 const VIEWS = [['bento', 'Grade', GridIcon], ['columns', 'Colunas', ColumnsIcon], ['focus', 'Foco', FocusIcon]] as const;
@@ -33,7 +34,7 @@ function ViewSwitch() {
 }
 
 /** Guias de fichário, presas no topo do móvel. */
-export function WorkspaceTabs() {
+export function WorkspaceTabs({ view }: { view: View }) {
   const { list, current } = useCurrent();
   const [naming, setNaming] = useState(false);
   const tabs = useRef<HTMLDivElement>(null);
@@ -63,6 +64,7 @@ export function WorkspaceTabs() {
         </div>
       )}
       <div className="guides">
+        {view !== 'none' && <Vista view={view} />}
         <div ref={tabs} className="guide-list" role="tablist" aria-label="Workspaces" onKeyDown={tabKeys}>
           {list.map((w, i) => (
             <button
