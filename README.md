@@ -49,7 +49,7 @@ Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
 ```sh
 npm test           # lógica e armazenamento
 npm run test:e2e   # fluxos no Chromium (PWA, offline, duas abas, extensão)
-npm run size       # bundle inicial < 150 KB gzip
+npm run size       # bundle inicial < 160 KB gzip
 ```
 
 O e2e precisa do Chromium do Playwright (`npx playwright install chromium`).

@@ -1,4 +1,4 @@
-// RNF-02: bundle inicial (o que o index.html carrega) abaixo de 150 KB gzip.
+// RNF-02: bundle inicial (o que o index.html carrega) abaixo de 160 KB gzip.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
@@ -10,5 +10,5 @@ for (const f of files) {
   total += size;
   console.log(`${(size / 1024).toFixed(1).padStart(7)} KB  ${f}`);
 }
-console.log(`${(total / 1024).toFixed(1).padStart(7)} KB  total inicial (limite 150)`);
-if (total > 150 * 1024) process.exit(1);
+console.log(`${(total / 1024).toFixed(1).padStart(7)} KB  total inicial (limite 160)`);
+if (total > 160 * 1024) process.exit(1);

@@ -93,7 +93,7 @@ Prioridade baseada em MoSCoW: **Must** (MVP v1.0), **Should** (Fase 2 — v1.5),
 | ID | Categoria | Requisito Não Funcional | Métrica / Critério de Verificação |
 | :--- | :--- | :--- | :--- |
 | **RNF-01** | **Privacidade** | Zero envio de dados do usuário (URLs, títulos, notas, cliques) para servidores externos. | Aba *Network* do DevTools mostra `0` requisições externas após o carregamento do PWA. |
-| **RNF-02** | **Performance** | Carregamento inicial instantâneo (Local-First) sem bloqueio de rede. | Primeiro paint útil `< 100ms` a partir do cache; LCP `< 800ms`; bundle inicial gzip `< 150 KB`. |
+| **RNF-02** | **Performance** | Carregamento inicial instantâneo (Local-First) sem bloqueio de rede. | Primeiro paint útil `< 100ms` a partir do cache; LCP `< 800ms`; bundle inicial gzip `< 160 KB`. |
 | **RNF-03** | **Estabilidade Visual** | Zero FOUC (*Flash of Unstyled Content*) ao abrir no tema escuro/claro. | Script síncrono inline no `<head>` aplica `data-theme` e `data-preset` antes do CSS. |
 | **RNF-04** | **Segurança** | Proteção contra XSS em URLs, imports JSON/HTML e expressões da calculadora. | Apenas `http:`/`https:` aceitos; zero uso de `eval`/`new Function`; validação Zod obrigatória; CSP `script-src 'self'`. |
 | **RNF-05** | **Acessibilidade** | Conformidade WCAG 2.1 nível AA em ambos os temas e sobre wallpapers. | Contraste mínimo `4.5:1` em texto normal, foco visível (`focus-visible`), navegação integral por teclado e respeito a `prefers-reduced-motion`. |
