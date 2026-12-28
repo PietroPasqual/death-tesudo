@@ -63,15 +63,15 @@
 :root, [data-handle] { --hs: 0 3px 0 -1px var(--shadow); }
 [data-handle='ring'] { --hw: 46px; --hh: 25px; --hr: 4px; --hs: none; --hb: radial-gradient(circle at 6px 6px, color-mix(in srgb, var(--metal) 46%, black) 1.8px, var(--metal) 2.2px 5px, transparent 5.5px), radial-gradient(circle at 40px 6px, color-mix(in srgb, var(--metal) 46%, black) 1.8px, var(--metal) 2.2px 5px, transparent 5.5px), radial-gradient(ellipse 19px 18px at 50% 0, transparent 74%, var(--metal) 76% 90%, color-mix(in srgb, var(--metal) 46%, black) 92% 99%, transparent) 0 6px / 100% 100% no-repeat; }
 [data-handle='cut'] { --hw: 58px; --hh: 16px; --hr: 8px; --hs: inset 0 4px 0 rgb(0 0 0 / .45), 0 2px 0 -.5px var(--light); --hb: rgb(0 0 0 / .5); }
-/* Veio do material: escurece os móveis escuros e clareia os claros, então nunca tira contraste do texto. */
-:root, [data-theme='dark'] { --grain-ink: #000000; --grain-dim: 1; }
-[data-theme='light'] { --grain-ink: #ffffff; --grain-dim: 1.7; }
-:root, [data-material='plain'] { --grain: none; --grain-on: 0; }
-/* Texturas entalhadas por scripts/veios.mjs. */
-[data-material='wood'] { --grain: url('./assets/veio-madeira.svg?no-inline'); --grain-on: .5; }
-[data-material='steel'] { --grain: url('./assets/veio-aco.svg?no-inline'); --grain-on: .5; }
-[data-material='linen'] { --grain: url('./assets/veio-linho.svg?no-inline'); --grain-on: .3; }
-[data-material='slats'] { --grain: url('./assets/veio-ripas.svg?no-inline'); --grain-on: .5; }
+/* Texturas entalhadas por scripts/veios.mjs: corte e luz. Nos móveis claros os dois tons se invertem, então nunca tiram contraste do texto. */
+:root, [data-theme='dark'] { --grain-turn: none; }
+[data-theme='light'] { --grain-turn: invert(1); }
+:root, [data-material='plain'] { --grain: none; }
+[data-material='wood'] { --grain: url('./assets/veio-madeira.svg?no-inline'); }
+[data-material] { --patch: initial; }
+[data-material='steel'] { --patch: transparent; --grain: url('./assets/veio-aco.svg?no-inline'); }
+[data-material='linen'] { --grain: url('./assets/veio-linho.svg?no-inline'); }
+[data-material='slats'] { --grain: url('./assets/veio-ripas.svg?no-inline'); }
 :root, [data-shape='folder'] { --folder-d: inline; --chip-d: none; --chip-r: 0px; --glyph-y: 0px; --lid-open: skewX(-9deg) scaleY(.86); --img-r: 4px; }
 [data-shape='round'] { --folder-d: none; --chip-d: inline; --chip-r: 19px; --glyph-y: -4.5px; --lid-open: translateY(-2px); --img-r: 50%; }
 [data-shape='square'] { --folder-d: none; --chip-d: inline; --chip-r: 9px; --glyph-y: -4.5px; --lid-open: translateY(-2px); --img-r: 22%; }
@@ -187,10 +187,10 @@ html[data-scale='larger'] { font-size: 125%; }
   [data-surface='glass'] .movel { backdrop-filter: blur(12px); }
   .front, .movel { isolation: isolate; }
   .movel { position: relative; }
-  :is(.front, .movel, .material)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--grain-ink); -webkit-mask-image: var(--grain); mask-image: var(--grain); opacity: calc(var(--grain-on) * var(--grain-dim)); pointer-events: none; }
+  :is(.front, .movel, .material)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--grain); filter: var(--grain-turn); pointer-events: none; }
   /* Cada tábua sai de um pedaço diferente da madeira. */
-  .gaveta:nth-child(even) > .front::before { -webkit-mask-position: -250px -120px; mask-position: -250px -120px; }
-  .gaveta:nth-child(3n) > .front::before { -webkit-mask-position: -130px 90px; mask-position: -130px 90px; }
+  .gaveta:nth-child(even) > .front::before { background-position: -250px -120px; }
+  .gaveta:nth-child(3n) > .front::before { background-position: -130px 90px; }
   /* O móvel fica em pé: dois pés recuados, debaixo dele. */
   .movel::after { content: ''; position: absolute; inset: 100% 22px auto; height: 9px; margin-top: 1px; background: linear-gradient(90deg, var(--foot) 54px, transparent 54px calc(100% - 54px), var(--foot) calc(100% - 54px)); clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%); --foot: color-mix(in srgb, var(--s2) 72%, black); }
   /* Gaveta com cor própria pode ser clara num móvel escuro, e o contrário. */
@@ -245,7 +245,14 @@ html[data-scale='larger'] { font-size: 125%; }
   .gaveta > .tray { margin-inline: 8px; border-radius: 0 0 calc(var(--radius) * .6) calc(var(--radius) * .6); background: linear-gradient(var(--shade) 7px, transparent 7px), linear-gradient(90deg, var(--shade) 4px, transparent 4px calc(100% - 4px), var(--shade) calc(100% - 4px)), var(--well); }
   .front { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 54px; padding-right: 10px; border-radius: calc(var(--radius) * .6); background: var(--front); box-shadow: inset 0 2px 0 var(--light), inset 0 -3px 0 var(--shade); container-type: inline-size; }
   /* No móvel liso, um filete cavado em volta de cada frente. */
-  [data-material='plain'] .front:not([data-material]), .front[data-material='plain'] { outline: 1.5px solid var(--shade); outline-offset: -7px; }
+  .movel::before { opacity: .6; }
+  :is([data-material='slats'] :is(.front, .material):not([data-material]), :is(.front, .material)[data-material='slats'])::before { inset: 5px 4px 6px; }
+  /* Cada material com a sua construção: filete, rebites, costura e moldura. */
+  :is(.front, .material)::after { position: absolute; z-index: -1; border-radius: inherit; pointer-events: none; }
+  :is([data-material='plain'] :is(.front, .material):not([data-material]), :is(.front, .material)[data-material='plain'])::after { content: ''; inset: 6px 6px 7px; border: 1.5px solid var(--shade); box-shadow: 0 1.5px 0 var(--light), inset 0 1.5px 0 var(--light); }
+  :is([data-material='steel'] :is(.front, .material):not([data-material]), :is(.front, .material)[data-material='steel'])::after { content: ''; inset: 5px 5px 6px; --rivet: radial-gradient(circle at 3.5px 3.5px, color-mix(in srgb, var(--front) 55%, white) 1.9px, color-mix(in srgb, var(--front) 45%, black) 2.3px 3.2px, transparent 3.5px); background: var(--rivet) 0 0, var(--rivet) 100% 0, var(--rivet) 0 100%, var(--rivet) 100% 100%; background-size: 7px 7px; background-repeat: no-repeat; }
+  :is([data-material='linen'] :is(.front, .material):not([data-material]), :is(.front, .material)[data-material='linen'])::after { content: ''; inset: 5px 5px 7px; border: 1.5px dashed color-mix(in srgb, var(--text) 42%, var(--front)); }
+  :is([data-material='slats'] :is(.front, .material):not([data-material]), :is(.front, .material)[data-material='slats'])::after { content: ''; inset: 2px 0 3px; border: 5px solid var(--front); box-shadow: inset 0 2px 0 var(--shade), inset 0 0 0 1px var(--shade); }
   .front > form { flex: 1; max-width: 420px; padding: 8px 0 8px 10px; }
   .front-title { flex: 1 1 200px; min-width: 0; }
   .pull { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 0 8px 22px; text-align: left; border-radius: inherit; cursor: pointer; }
@@ -260,7 +267,7 @@ html[data-scale='larger'] { font-size: 125%; }
   .symbol { display: inline-block; margin: -3px 6px 0 -3px; vertical-align: middle; }
   .count { flex-shrink: 0; font-size: .8125rem; color: var(--muted); }
   /* A textura para em volta do texto. */
-  .front .count { margin-left: -7px; padding: 0 7px; background: var(--front); }
+  .front .count { margin-left: -7px; padding: 0 7px; background: var(--patch, var(--front)); }
   [data-surface='glass'] .front .count { background: none; }
   .peek { display: flex; align-items: center; gap: 8px; margin-left: auto; animation: peek var(--slide) var(--ease); }
   @keyframes peek { from { translate: 0 10px; opacity: 0; } }
@@ -453,78 +460,9 @@ html[data-scale='larger'] { font-size: 125%; }
   .tabs [aria-selected='true'] { border-color: var(--accent); color: var(--text); font-weight: 500; }
   .keys { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; font-size: .875rem; }
 
-  /* O painel não cobre o hub: sem véu, e em telas largas a página abre espaço para ele. */
-  dialog.studio { width: min(400px, 100vw); box-shadow: -12px 0 32px -12px var(--shadow); }
-  dialog.studio::backdrop { background: none; }
-  .studio-head { position: sticky; top: 0; z-index: 3; background: var(--s1); }
-  .studio-head .modal-head { justify-content: flex-start; box-shadow: inset 0 1px 0 var(--light); & h2 { flex: 1; } }
-  .studio-head .tabs { justify-content: space-between; gap: 12px; }
-  .studio .hint { font-size: .8125rem; color: var(--muted); }
   .file { position: relative; }
   .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
   .file:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
-  .material { position: relative; isolation: isolate; width: 44px; height: 28px; border-radius: 4px; background: var(--front); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
-  .material::before { inset: 0 -100% -100% 0; transform: scale(.5); transform-origin: 0 0; border-radius: 0; -webkit-mask-position: -400px 0; mask-position: -400px 0; }
-  .symbols { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
-  .symbol-pick { display: grid; place-items: center; min-height: 44px; border: 2px solid var(--line); border-radius: calc(var(--radius) * .6); & .symbol { margin: 0; } }
-  .symbol-pick:hover { border-color: var(--line-field); }
-  .symbol-pick[aria-pressed='true'] { border-color: var(--accent); }
-  .dots { display: flex; flex-wrap: wrap; gap: 8px; max-width: 244px; }
-  .dots.many { max-width: 290px; }
-  /* No alto contraste do sistema, a amostra continua mostrando a cor. */
-  .dot, .option-art, .swatch, .mini { forced-color-adjust: none; }
-  .letters .option-art { forced-color-adjust: auto; }
-  .dot { position: relative; width: 34px; height: 34px; border: 1px solid var(--line-field); border-radius: 50%; background: var(--dot, conic-gradient(#d0453f, #d8a63a, #6b9b4a, #3a8fb0, #7a5bb5, #d0453f)); }
-  .dot[aria-pressed='true'], .dot[data-on='true'] { outline: 2px solid var(--text); outline-offset: 2px; }
-  .dot-own { cursor: pointer; }
-  .dot-own:focus-within { outline: 2px solid var(--text); outline-offset: 4px; }
-  .dot-own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-  .own-color { display: flex; align-items: center; gap: 10px; font-size: .875rem; cursor: pointer; }
-  .pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
-  .piece-pick { display: grid; place-items: center; height: 62px; border: 2px solid var(--line); border-radius: calc(var(--radius) * .6); background: var(--s0); }
-  .piece-pick:hover { border-color: var(--line-field); }
-  .piece-pick .art { max-height: 46px; max-width: 46px; }
-  .studio .piece-tools { background: var(--s2); }
-  .piece-bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 8px 20px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--s2); font-size: .875rem; font-weight: 500; }
-  /* As alças ficam fora da caixa do painel, sobre os enfeites do móvel. */
-  .arrange > button { position: fixed; left: 0; top: 0; border: 2px solid transparent; border-radius: 8px; cursor: grab; touch-action: none; }
-  .arrange > button:hover { border-color: var(--line-field); }
-  .arrange > button[aria-pressed='true'] { border: 2px dashed var(--accent); }
-  .arrange > button:active { cursor: grabbing; }
-  .arrange > button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  .piece[data-new='true'] { animation: land var(--slide) var(--ease); }
-  .stickers .piece[data-new='true'] { animation-name: stick; }
-  .scene { font-size: .9375rem; & strong { display: inline-block; font-family: var(--font-label); font-size: 1.125rem; font-weight: 600; animation: stick var(--slide) var(--ease); } }
-  .draw-parts { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: .875rem; & legend { padding-bottom: 2px; font-size: .8125rem; color: var(--muted); } & label { display: flex; align-items: center; gap: 8px; cursor: pointer; } }
-  /* O sorteio mexe o móvel de cima para baixo, uma gaveta depois da outra. */
-  [data-drawn] .movel .front { animation: rattle 420ms var(--ease) both; }
-  [data-drawn] .gaveta:nth-child(2) .front { animation-delay: 70ms; } [data-drawn] .gaveta:nth-child(3) .front { animation-delay: 140ms; } [data-drawn] .gaveta:nth-child(n+4) .front { animation-delay: 210ms; }
-  [data-drawn] .niche .piece { animation: land 380ms var(--ease) both; }
-  [data-drawn] .niche .piece:nth-child(2n) { animation-delay: 80ms; } [data-drawn] .niche .piece:nth-child(3n) { animation-delay: 150ms; }
-  [data-drawn] .stickers .piece { animation: stick var(--slide) var(--ease) 260ms both; }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
-  .options.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-  .options.five .handle { zoom: .85; }
-  .options.letters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .option { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 8px 4px; border: 2px solid var(--line); border-radius: calc(var(--radius) * .6); font-size: .8125rem; line-height: 1.2; }
-  .option:hover { border-color: var(--line-field); }
-  .option[aria-pressed='true'] { border-color: var(--accent); font-weight: 500; }
-  .option-art { display: grid; place-items: center; height: 30px; }
-  .option .handle, .mini .handle { margin: 0; }
-  .metal { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(ellipse 5px 3px at 37% 30%, color-mix(in srgb, var(--metal) 50%, white) 92%, transparent), radial-gradient(circle at 45% 42%, var(--metal) 10.5px, color-mix(in srgb, var(--metal) 46%, black) 11px); }
-  .look { display: flex; align-items: center; gap: 4px; }
-  .look-use { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: calc(var(--radius) * .6); text-align: left; }
-  .look-use:hover { background: var(--s3); }
-  .mini { flex-shrink: 0; display: grid; gap: 3px; width: 72px; padding: 4px; border-radius: 4px; background: var(--s0); }
-  .mini i { display: flex; align-items: center; justify-content: space-between; height: 16px; padding: 0 4px; border-radius: 2px; background: var(--s2); }
-  .mini b { width: 22px; height: 9px; border: 1px solid var(--metal); background: var(--label, var(--paper)); }
-  .mini .handle { flex-shrink: 0; zoom: .4; }
-  .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .preset { display: grid; gap: 6px; padding: 6px; border: 2px solid var(--line); border-radius: calc(var(--radius) * .6); font-size: .8125rem; text-align: left; }
-  .preset:hover { border-color: var(--line-field); }
-  .preset[aria-pressed='true'] { border-color: var(--accent); font-weight: 500; }
-  .swatch { display: grid; gap: 3px; padding: 6px; border-radius: 3px; background: var(--s0); box-shadow: inset 0 0 0 1px var(--line); }
-  .swatch i { height: 13px; border-radius: 2px; background: linear-gradient(90deg, transparent 5px, var(--accent) 5px 6px, var(--paper) 6px 24px, var(--accent) 24px 25px, transparent 25px), var(--s2); }
 
   .segment { display: flex; }
   .segment button { flex: 1; min-height: 36px; font-size: .8125rem; }
@@ -568,8 +506,6 @@ html[data-scale='larger'] { font-size: 125%; }
   }
   @media (pointer: coarse), (max-width: 640px) {
     .tab-color { height: 44px; }
-    .dots { max-width: 304px; }
-    .dot { width: 44px; height: 44px; }
     .btn, .field, .menu button, .segment button, .tabs button, .legend button { min-height: 44px; }
     .btn-icon, .btn-quiet.btn-icon, .view { width: 44px; }
     .view, .guide { height: 44px; }
@@ -608,10 +544,6 @@ html[data-scale='larger'] { font-size: 125%; }
     .page:has([data-editing='true']) ~ .base .add-app { display: none; }
     .front-title { flex-basis: 110px; }
     [data-editing='true'] .count { display: none; }
-    /* Meia tela: o móvel continua à vista em cima. */
-    dialog.studio { margin: auto 0 0; width: 100vw; height: 56dvh; border-width: 1px 0 0; border-radius: var(--radius) var(--radius) 0 0; animation-name: sheet; }
-    .studio-head .tabs { gap: 5px; padding-inline: 14px; }
-    .options.five { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
     /* Perto do polegar e acima do teclado. */
     dialog.sheet { margin: auto 0 0; width: 100vw; max-width: none; max-height: 92dvh; border-width: 1px 0 0; border-radius: var(--radius) var(--radius) 0 0; animation-name: sheet; animation-duration: var(--slide); }
     .sheet .form-end { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }

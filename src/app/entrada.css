@@ -17,6 +17,7 @@
 .entrada { --corte: polygon(0 3px, 23% 0, 62% 2px, 100% 0, calc(100% - 3px) 46%, 100% 100%, 58% calc(100% - 2px), 19% 100%, 2px calc(100% - 3px), 3px 41%); }
 .mudanca :is(.movel, .front, .btn) { position: relative; isolation: isolate; border: 0; border-radius: 0; background: none; box-shadow: none; &::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--fundo); clip-path: var(--corte); -webkit-mask-image: none; mask-image: none; opacity: 1; } }
 .mudanca .movel { --fundo: var(--tinta); margin-bottom: 12px; padding: 12px; &::after { background: linear-gradient(90deg, var(--tinta) 54px, transparent 54px calc(100% - 54px), var(--tinta) calc(100% - 54px)); } }
+.mudanca .front::after { content: none; }
 .mudanca .front { --fundo: #96371e; padding-right: 16px; color: var(--papel); & .veios { position: absolute; inset: 0 7px; z-index: -1; width: calc(100% - 14px); height: 100%; fill: #7a2815; } }
 .mudanca .gaveta:nth-child(2) .front::before { scale: -1 1; } .mudanca .gaveta:nth-child(3) .front::before { scale: 1 -1; }
 .mudanca .gaveta > .tray { border-radius: 0; background: #261a1d; color: var(--papel); }

@@ -558,7 +558,8 @@ try {
     await p.getByRole('button', { name: 'Modo de edição' }).click();
     await p.locator('.tile-edit').first().waitFor();
     const cdp = await c.newCDPSession(p);
-    const order = async () => (await p.locator('.tile-title').allInnerTexts()).join();
+    // O conteúdo, e não o texto pintado: fora da tela o navegador ainda não pintou os nomes.
+    const order = async () => (await p.locator('.tile-title').allTextContents()).join();
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     const gesture = async (from, to, hold) => {
       await touch('touchStart', from.x, from.y);
@@ -816,6 +817,13 @@ try {
     const deploy = 'section[aria-label="Deploy"] .front';
     must((await css('--front', deploy)) === '#efe2bf' && (await p.locator(`${deploy} .symbol`).count()) === 1, 'a gaveta não ganhou cor e símbolo');
     must((await css('--front', 'section[aria-label="Código"] .front')) !== '#efe2bf', 'pintou a gaveta errada');
+    // Escolhe outra gaveta pelo desenho dela e troca uma peça só ali.
+    await pick('Gavetas de “Dev”', 'Código');
+    await panel.locator('summary', { hasText: 'Material' }).click();
+    await pick('Material da gaveta', 'Linho');
+    must((await p.locator('section[aria-label="Código"] .front').getAttribute('data-material')) === 'linen' && !(await p.locator(deploy).getAttribute('data-material')), 'o material não ficou só na gaveta escolhida');
+    await undo.click();
+    await pick('Gavetas de “Dev”', 'Deploy');
     await p.getByRole('button', { name: 'Uma cor para cada' }).click();
     await undo.click();
     must((await css('--front', deploy)) === '#efe2bf', 'desfazer não devolveu a cor da gaveta');
@@ -853,7 +861,7 @@ try {
     await settled(p);
     await p.getByRole('button', { name: 'Personalizar' }).click();
     await tab('Ajustes');
-    await panel.getByLabel('Tamanho do texto').selectOption('large');
+    await pick('Tamanho do texto', 'Grande');
     await p.keyboard.press('Escape');
     await settled(p);
     await p.evaluate(() => { location.hash = 'visual=gaveta1.paper.2c4f8f.6.comfortable.solid.color.5a1f2b.ring.copper.-.condensed.-.0.50.wood.round.hands'; });
