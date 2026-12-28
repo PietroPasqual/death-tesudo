@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { TAB_COLORS, slugify, uid, type Asset, type HubSnapshot } from '../lib/model';
+import { SYMBOLS, TAB_COLORS, slugify, uid, type Asset, type HubSnapshot } from '../lib/model';
 import { assetsInUse } from '../lib/ops';
 import { sanitizeUrl } from '../lib/url-guard';
 import type { ImportReport } from './adapter';
@@ -35,11 +35,16 @@ export const theme = z.object({
     scrim: z.number().min(0).max(1),
   }),
   base: shade,
-  handle: z.enum(['shell', 'knob', 'bar']).optional().catch(undefined),
+  handle: z.enum(['shell', 'knob', 'bar', 'ring', 'cut']).optional().catch(undefined),
   metal: z.enum(['accent', 'brass', 'copper', 'nickel', 'black']).optional().catch(undefined),
   label: shade,
   lettering: z.enum(['condensed', 'typewriter', 'hand', 'serif']).optional().catch(undefined),
+  material: z.enum(['plain', 'wood', 'steel', 'linen', 'slats']).optional().catch(undefined),
+  shape: z.enum(['folder', 'round', 'square']).optional().catch(undefined),
+  clock: z.enum(['digital', 'hands', 'none']).optional().catch(undefined),
+  scale: z.enum(['normal', 'large', 'larger']).optional().catch(undefined),
 });
+const hour = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const settings = z.object({
   id: z.literal('singleton'),
   globalTheme: theme,
@@ -50,6 +55,7 @@ const settings = z.object({
   checklist: z.array(z.object({ id, text, done: z.boolean() })).default([]),
   timezones: z.array(z.string().max(60)).default([]),
   plaque: z.string().max(60).optional().catch(undefined),
+  night: z.object({ when: z.enum(['system', 'hours']), from: hour, to: hour, theme }).optional().catch(undefined),
   looks: z.array(z.object({ id, name: text, theme })).max(100).optional().catch(undefined),
 });
 const workspace = z.object({
@@ -57,7 +63,7 @@ const workspace = z.object({
   themeOverride: theme.partial().optional(),
   color: z.enum(TAB_COLORS).optional().catch(undefined),
 });
-const group = z.object({ id, workspaceId: id, name: text, sortOrder: z.number(), isCollapsed: z.boolean(), isRoutine: z.boolean() });
+const group = z.object({ id, workspaceId: id, name: text, sortOrder: z.number(), isCollapsed: z.boolean(), isRoutine: z.boolean(), color: shade, symbol: z.enum(SYMBOLS).optional().catch(undefined) });
 const item = z.object({
   id, workspaceId: id, groupId: id, title: text.min(1), url, size: z.enum(['1x1', '2x1', '2x2']), note: text,
   tags: z.array(text).max(50), subLinks: z.array(link).max(100), environments: z.array(link).max(20),

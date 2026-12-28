@@ -147,10 +147,12 @@ describe('backup', () => {
 
   it('o backup guarda a personalização e descarta só o valor estragado', async () => {
     const s = buildSnapshot(['dev']);
-    const look = { ...s.settings.globalTheme, base: '#5a1f2b', handle: 'knob' as const, metal: 'copper' as const, label: '#fff3d6', lettering: 'hand' as const };
-    s.settings = { ...s.settings, globalTheme: look, plaque: 'Oficina', looks: [{ id: 'v1', name: 'Vinho', theme: look }] };
+    const look = { ...s.settings.globalTheme, base: '#5a1f2b', handle: 'knob' as const, metal: 'copper' as const, label: '#fff3d6', lettering: 'hand' as const, material: 'wood' as const, shape: 'round' as const, clock: 'hands' as const, scale: 'large' as const };
+    s.settings = { ...s.settings, globalTheme: look, plaque: 'Oficina', looks: [{ id: 'v1', name: 'Vinho', theme: look }], night: { when: 'hours', from: '18:00', to: '07:00', theme: look } };
+    s.groups[0] = { ...s.groups[0]!, color: '#234a3a', symbol: 'codigo' };
     const text = await serializeSnapshot(s, { includeAssets: false });
     expect(parseBackup(text).snapshot.settings).toEqual(s.settings);
+    expect(parseBackup(text).snapshot.groups[0]).toEqual(s.groups[0]);
     const broken = JSON.parse(text);
     broken.settings.globalTheme.metal = 'ouro';
     expect(parseBackup(JSON.stringify(broken)).snapshot.settings.globalTheme).toMatchObject({ base: '#5a1f2b', handle: 'knob' });
@@ -159,6 +161,7 @@ describe('backup', () => {
   it('imagem de fundo de um visual guardado não é apagada como sobra', () => {
     const s = buildSnapshot(['dev']);
     const theme = { ...s.settings.globalTheme, wallpaper: { kind: 'image' as const, value: '', assetId: 'fundo', blur: 0, scrim: 0.5 } };
+    expect(assetsInUse({ ...s, settings: { ...s.settings, night: { when: 'system', from: '18:00', to: '07:00', theme } } }).has('fundo')).toBe(true);
     expect(assetsInUse({ ...s, settings: { ...s.settings, looks: [{ id: 'v1', name: 'Praia', theme }] } }).has('fundo')).toBe(true);
   });
 

@@ -144,8 +144,8 @@ try {
   await step('tema persiste e é aplicado antes do app (sem FOUC)', async () => {
     await page.getByRole('button', { name: 'Personalizar' }).click();
     await page.getByRole('button', { name: 'Paper Light' }).click();
-    await page.getByText('Mais ajustes').click();
-    await page.getByLabel('Ícones').selectOption('monogram');
+    await page.getByRole('tab', { name: 'Peças' }).click();
+    await page.getByLabel('Cor dos ícones').selectOption('monogram');
     await close(page);
     await shot(page, '03-paper-monograma');
     const probe = await context.newPage();
@@ -665,6 +665,7 @@ try {
     const css = (name) => p.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
     const pick = (group, name) => p.getByRole('group', { name: group }).getByRole('button', { name, exact: true }).click();
     const panel = p.getByRole('dialog', { name: 'Personalizar' });
+    const tab = (name) => panel.getByRole('tab', { name }).click();
     await p.getByRole('button', { name: 'Novo workspace' }).click();
     await p.getByLabel('Nome do workspace').fill('Casa');
     await p.getByLabel('Nome do workspace').press('Enter');
@@ -679,31 +680,36 @@ try {
     await p.keyboard.press('Enter');
     await panel.waitFor();
     must((await panel.boundingBox()).x >= (await p.locator('.movel').evaluate((m) => m.getBoundingClientRect().right)), 'o painel cobre o móvel');
+    await tab('Cores');
     await pick('Cor do móvel', 'Vinho');
+    await pick('Papel da etiqueta', 'Kraft');
+    await tab('Peças');
     await pick('Formato do puxador', 'Botão');
     await pick('Metal', 'Cobre');
-    await pick('Papel da etiqueta', 'Kraft');
     await panel.getByLabel(/Sua placa/).fill('Oficina da Bia');
     must(!fonts.length, 'baixou uma letra que ninguém escolheu');
     await pick('Letra dos títulos', 'Manuscrita');
     await p.waitForFunction(() => document.fonts.check('600 16px "Patrick Hand"'));
     must(new Set(fonts).size === 1, 'baixou mais letras do que a escolhida');
-    await p.getByRole('button', { name: 'Copiar código deste visual' }).click();
-    await p.getByText('Código copiado').waitFor();
+    await tab('Estilo');
+    await p.getByRole('button', { name: 'Copiar link deste visual' }).click();
+    await p.getByText('Link copiado').waitFor();
     const code = await p.evaluate(() => navigator.clipboard.readText());
-    must(!code.includes('Bia'), 'o código leva a placa, que é pessoal');
+    must(!code.includes('Bia'), 'o link leva a placa, que é pessoal');
     // Dois cliques rápidos são duas mudanças; arrastar uma barra é uma só.
     const undo = p.getByRole('button', { name: 'Desfazer', exact: true });
+    await tab('Cores');
     await pick('Cor do móvel', 'Ameixa');
     await pick('Cor do móvel', 'Nogueira');
     await undo.click();
     must((await css('--s2')) === '#3b2a55', 'o desfazer pulou uma cor');
     await undo.click();
-    await p.getByText('Mais ajustes').click();
+    await tab('Ajustes');
     await panel.getByLabel(/Raio da borda/).focus();
     for (let i = 0; i < 5; i++) await p.keyboard.press('ArrowRight');
     await undo.click();
     must((await css('--radius')) === '10px', 'arrastar a barra virou várias mudanças');
+    await tab('Estilo');
     await p.getByRole('button', { name: 'Me surpreenda' }).click();
     must((await css('--s2')) !== '#5a1f2b', 'o sorteio não mudou a cor');
     await p.getByRole('button', { name: 'Desfazer', exact: true }).click();
@@ -712,14 +718,15 @@ try {
     await panel.getByRole('button', { name: 'Visual 1', exact: true }).waitFor();
     await p.getByRole('button', { name: 'Visual original' }).click();
     must((await css('--s2')) === original, 'não voltou ao visual original');
-    await panel.getByLabel('Código de um visual').fill('oi');
+    await panel.getByLabel('Link de um visual').fill('oi');
     await p.keyboard.press('Enter');
     await panel.getByRole('alert').waitFor();
-    await panel.getByLabel('Código de um visual').fill(code);
+    await panel.getByLabel('Link de um visual').fill(code);
     await p.keyboard.press('Enter');
     await p.waitForFunction(() => document.documentElement.dataset.metal === 'copper');
     // Só um workspace com outra cor; os demais seguem o geral.
     await panel.getByLabel('Aplicar em').selectOption('workspace');
+    await tab('Cores');
     await pick('Cor do móvel', 'Menta');
     must((await p.locator('html').getAttribute('data-theme')) === 'light', 'cor clara não deixou o móvel claro');
     await p.keyboard.press('Escape');
@@ -739,6 +746,79 @@ try {
     await p.locator('.plaque').waitFor();
     await p.evaluate(() => document.fonts.load('600 16px "Patrick Hand"'));
     must(await p.evaluate(() => [...document.fonts].some((f) => f.family.includes('Patrick') && f.status === 'loaded')), 'a letra escolhida não abre sem internet');
+    await c.close();
+  });
+
+  await step('personalizar: gavetas, foto, dia e noite e visual recebido por link', async () => {
+    const [c, p] = await second({ permissions: ['clipboard-read', 'clipboard-write'], colorScheme: 'light' });
+    const css = (name, on = 'html') => p.locator(on).first().evaluate((el, n) => getComputedStyle(el).getPropertyValue(n).trim(), name);
+    const pick = (group, name) => p.getByRole('group', { name: group, exact: true }).getByRole('button', { name, exact: true }).click();
+    const panel = p.getByRole('dialog', { name: 'Personalizar' });
+    const tab = (name) => panel.getByRole('tab', { name }).click();
+    const undo = p.getByRole('button', { name: 'Desfazer', exact: true });
+    // A gaveta certa chega escolhida quando se vem pelo menu dela.
+    await p.keyboard.press('e');
+    await p.getByRole('button', { name: 'Mais opções do grupo Deploy' }).click();
+    await p.getByRole('menuitem', { name: 'Cor e símbolo' }).click();
+    await panel.waitFor();
+    await pick('Cor da gaveta', 'Manteiga');
+    await pick('Símbolo da gaveta', 'Viagem');
+    const deploy = 'section[aria-label="Deploy"] .front';
+    must((await css('--front', deploy)) === '#efe2bf' && (await p.locator(`${deploy} .symbol`).count()) === 1, 'a gaveta não ganhou cor e símbolo');
+    must((await css('--front', 'section[aria-label="Código"] .front')) !== '#efe2bf', 'pintou a gaveta errada');
+    await p.getByRole('button', { name: 'Uma cor para cada' }).click();
+    await undo.click();
+    must((await css('--front', deploy)) === '#efe2bf', 'desfazer não devolveu a cor da gaveta');
+
+    await tab('Cores');
+    const photo = await p.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 80;
+      const g = canvas.getContext('2d');
+      g.fillStyle = '#143c5a'; g.fillRect(0, 0, 80, 80);
+      g.fillStyle = '#f09628'; g.fillRect(0, 0, 80, 20);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await panel.getByLabel('Escolher foto').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(photo, 'base64') });
+    await p.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--s2').trim() === '#143c5a');
+    must((await css('--accent')) === '#f09628', 'o destaque não veio da foto');
+    await panel.getByLabel('Escolher foto').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('nada') });
+    await p.getByText('Não foi possível ler essa imagem.').waitFor();
+
+    // O painel mostra a noite enquanto ela é montada, mesmo de dia.
+    await tab('Estilo');
+    await panel.getByLabel('Trocar o visual sozinho').selectOption('system');
+    must((await panel.getByLabel('Aplicar em').inputValue()) === 'night', 'não passou a editar a noite');
+    await tab('Cores');
+    await pick('Cor do móvel', 'Ameixa');
+    must((await css('--s2')) === '#3b2a55', 'não mostrou o visual da noite');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--s2').trim() === '#143c5a');
+    await p.emulateMedia({ colorScheme: 'dark' });
+    await p.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--s2').trim() === '#3b2a55');
+    await p.emulateMedia({ colorScheme: 'light' });
+    await p.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--s2').trim() === '#143c5a');
+
+    // Link recebido: mostra e pergunta; quem lê com texto maior continua com ele.
+    await settled(p);
+    await p.getByRole('button', { name: 'Personalizar' }).click();
+    await tab('Ajustes');
+    await panel.getByLabel('Tamanho do texto').selectOption('large');
+    await p.keyboard.press('Escape');
+    await settled(p);
+    await p.evaluate(() => { location.hash = 'visual=gaveta1.paper.2c4f8f.6.comfortable.solid.color.5a1f2b.ring.copper.-.condensed.-.0.50.wood.round.hands'; });
+    await panel.getByText('Mandaram um visual para você').waitFor();
+    must((await css('--s2')) === '#143c5a' && !p.url().includes('visual='), 'aplicou sem perguntar, ou o link ficou no endereço');
+    await panel.getByRole('button', { name: 'Usar este visual' }).click();
+    const look = await p.evaluate(() => ({ ...document.documentElement.dataset }));
+    must(look.handle === 'ring' && look.material === 'wood' && look.shape === 'round' && look.scale === 'large', 'o visual do link não foi aplicado inteiro');
+    must((await p.locator('.clock-face').count()) === 1, 'o relógio de ponteiros não apareceu');
+    await p.waitForTimeout(100);
+    await p.reload();
+    await p.locator('.tile-main').first().waitFor();
+    must((await css('--front', deploy)) === '#efe2bf' && (await css('--s2')) === '#5a1f2b', 'não ficou guardado');
+    await p.goto(`${base}#visual=gaveta1.quebrado`);
+    await p.getByText('Esse link de visual não vale').waitFor();
     await c.close();
   });
 

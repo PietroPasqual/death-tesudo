@@ -2,7 +2,13 @@ export type PresetId = 'gaveta' | 'graphite' | 'oled' | 'nordic' | 'paper' | 'ed
 export type Density = 'compact' | 'comfortable' | 'spacious';
 export type Surface = 'solid' | 'soft' | 'glass';
 export type IconStyle = 'color' | 'mono' | 'monogram';
-export type Handle = 'shell' | 'knob' | 'bar';
+export type Handle = 'shell' | 'knob' | 'bar' | 'ring' | 'cut';
+export type Material = 'plain' | 'wood' | 'steel' | 'linen' | 'slats';
+export type IconShape = 'folder' | 'round' | 'square';
+export type ClockFace = 'digital' | 'hands' | 'none';
+export type TextScale = 'normal' | 'large' | 'larger';
+export const SYMBOLS = ['casa', 'trabalho', 'estudo', 'codigo', 'musica', 'jogo', 'compras', 'viagem', 'dinheiro', 'cafe', 'camera', 'planta', 'coracao'] as const;
+export type SymbolId = (typeof SYMBOLS)[number];
 export type Metal = 'accent' | 'brass' | 'copper' | 'nickel' | 'black';
 export type Lettering = 'condensed' | 'typewriter' | 'hand' | 'serif';
 export type ViewMode = 'bento' | 'columns' | 'focus';
@@ -30,7 +36,13 @@ export interface Theme {
   /** Cor do papel das etiquetas. Vazia ou ausente: a do preset. */
   label?: string;
   lettering?: Lettering;
+  material?: Material;
+  shape?: IconShape;
+  clock?: ClockFace;
+  scale?: TextScale;
 }
+/** O visual da noite, e quando ele entra: junto com o sistema ou por horário. */
+export interface Night { when: 'system' | 'hours'; from: string; to: string; theme: Theme }
 export interface Look { id: string; name: string; theme: Theme }
 export interface Link { id: string; label: string; url: string }
 export interface ChecklistEntry { id: string; text: string; done: boolean }
@@ -49,6 +61,8 @@ export interface Settings {
   plaque?: string;
   /** Visuais guardados para usar de novo. */
   looks?: Look[];
+  /** Ausente: o mesmo visual o dia todo. */
+  night?: Night;
 }
 export const TAB_COLORS = ['azul', 'coral', 'musgo', 'lilas', 'rosa', 'areia'] as const;
 export type TabColor = (typeof TAB_COLORS)[number];
@@ -60,6 +74,9 @@ export interface Workspace {
 }
 export interface Group {
   id: string; workspaceId: string; name: string; sortOrder: number; isCollapsed: boolean; isRoutine: boolean;
+  /** Cor da frente desta gaveta. Vazia ou ausente: a do móvel. */
+  color?: string;
+  symbol?: SymbolId;
 }
 export interface Item {
   id: string; workspaceId: string; groupId: string; title: string; url: string; size: TileSize;

@@ -10,7 +10,7 @@ export type Dialog =
   | { type: 'item'; id?: string; groupId?: string }
   | { type: 'settings'; tab?: 'data' }
   | { type: 'widgets'; focus?: 'notes' }
-  | { type: 'look' }
+  | { type: 'look'; groupId?: string; code?: string }
   | { type: 'palette' }
   | null;
 
@@ -25,11 +25,13 @@ interface State {
   editing: boolean;
   dialog: Dialog;
   toasts: Toast[];
+  /** Período que o painel de personalizar está mostrando; `null` segue o relógio. */
+  night: boolean | null;
   menu: { x: number; y: number; entries: MenuEntry[] } | null;
 }
 
 export const useHub = create<State>(() => ({
-  ready: false, error: null, snapshot: null, workspaceId: '', editing: false, dialog: null, toasts: [], menu: null,
+  ready: false, error: null, snapshot: null, workspaceId: '', editing: false, dialog: null, toasts: [], night: null, menu: null,
 }));
 
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hub-sync');

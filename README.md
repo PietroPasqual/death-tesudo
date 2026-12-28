@@ -35,9 +35,10 @@ para levar os dados, exporte de um e importe no outro.
 Clique na frente de uma gaveta para abrir ou fechar o grupo.
 
 Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
-- **Personalizar** (pincel no topo): cor do móvel, destaque, puxadores, metal, etiquetas, letra e placa com
-  seu nome, para todos os workspaces ou só um. Dá para guardar visuais e trocar por um código de texto; o
-  código não leva a placa nem imagem de fundo.
+- **Personalizar** (pincel no topo): cores (também tiradas de uma foto), material do móvel, puxadores, letra,
+  formato dos ícones, relógio, placa com seu nome, e cor e símbolo por gaveta. Vale para todos os workspaces
+  ou só um, e pode trocar sozinho de dia e de noite. Dá para guardar visuais e mandar um por link; o link
+  não leva a placa, as cores das gavetas nem a imagem de fundo.
 
 ## Dados e backup
 

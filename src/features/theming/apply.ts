@@ -72,6 +72,13 @@ export function furniture(base: string): { mode: 'dark' | 'light'; vars: Record<
 }
 const OWN_VARS = [...Object.keys(furniture('#000000').vars), '--label', '--label-ink'];
 
+/** Pinta só uma gaveta: os mesmos tons, valendo da frente dela para dentro. */
+export function drawerPaint(color?: string) {
+  if (!color) return {};
+  const { mode, vars } = furniture(color);
+  return { 'data-theme': mode, style: { ...vars, '--front': vars['--s2'] } };
+}
+
 /** O que um tema põe na página: atributos e variáveis. Serve também para as amostras. */
 export function paint(theme: Theme) {
   const own = theme.base ? furniture(theme.base) : null;
@@ -79,6 +86,7 @@ export function paint(theme: Theme) {
   const data = {
     preset: theme.preset, theme: mode as string, density: theme.density, surface: theme.surface,
     handle: theme.handle ?? 'shell', metal: theme.metal ?? 'accent', lettering: theme.lettering ?? 'condensed',
+    material: theme.material ?? 'plain', shape: theme.shape ?? 'folder', scale: theme.scale ?? 'normal',
   };
   const rgb = [1, 3, 5].map((i) => parseInt(theme.accent.slice(i, i + 2), 16)).join(' ');
   const vars: Record<string, string> = { '--accent': theme.accent, '--accent-rgb': rgb, '--on-accent': onAccent(theme.accent), '--radius': `${theme.radius}px`, ...own?.vars };

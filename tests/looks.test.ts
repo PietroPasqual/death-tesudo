@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrast, furniture, onAccent } from '../src/features/theming/apply';
+import { isNight } from '../src/lib/night';
+import { pickColors } from '../src/features/theming/photo';
 import { fromCode, RECIPES, surprise, toCode } from '../src/features/theming/looks';
 import { defaultTheme, GRADIENTS } from '../src/lib/model';
 
@@ -31,8 +33,14 @@ describe('código do visual', () => {
   it('vai e volta igual', async () => {
     for (let i = 0; i < 30; i++) {
       const look = surprise({ ...defaultTheme(), wallpaper: { kind: 'gradient', value: GRADIENTS[i % 3]!, blur: 4, scrim: 0.35 } });
-      expect(await fromCode(` ${toCode(look)}\n`)).toEqual(look);
+      expect(await fromCode(` ${toCode(look)}\n`)).toEqual({ ...look, clock: 'digital' });
     }
+  });
+  it('aceita o link inteiro e códigos sem as peças mais novas', async () => {
+    const look = surprise(defaultTheme());
+    expect(await fromCode(`https://exemplo.com/hub/#visual=${toCode(look)}`)).toEqual({ ...look, clock: 'digital' });
+    const short = toCode(look).split('.').slice(0, 15).join('.');
+    expect(await fromCode(short)).toMatchObject({ base: look.base, handle: look.handle, lettering: look.lettering });
   });
   it('visual antigo, sem os campos novos, também serve', async () => {
     expect(await fromCode(toCode(defaultTheme()))).toMatchObject(defaultTheme());
@@ -47,5 +55,31 @@ describe('código do visual', () => {
   it('surpresa nunca repete a cor atual', () => {
     let now = defaultTheme();
     for (let i = 0; i < 50; i++) { const next = surprise(now); expect(next.base).not.toBe(now.base); now = next; }
+  });
+});
+
+describe('cores de uma foto', () => {
+  const photo = (...parts: [number, number[]][]) => new Uint8ClampedArray(parts.flatMap(([n, rgb]) => Array.from({ length: n }, () => [...rgb, 255]).flat()));
+  it('usa a cor que mais aparece no móvel e a mais viva no destaque', () => {
+    expect(pickColors(photo([700, [20, 60, 90]], [100, [240, 150, 40]], [200, [120, 120, 120]]))).toEqual({ base: '#143c5a', accent: '#f09628' });
+  });
+  it('foto de uma cor só, ou transparente, ainda dá um destaque visível', () => {
+    for (const pixels of [photo([100, [10, 10, 10]]), photo([100, [250, 250, 250]]), new Uint8ClampedArray(400)]) {
+      const { base, accent } = pickColors(pixels);
+      expect(contrast(accent, furniture(base).vars['--s2']!)).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+describe('dia e noite', () => {
+  it('a faixa vira a meia-noite', () => {
+    const night = { when: 'hours' as const, from: '18:00', to: '07:00' };
+    for (const [now, expected] of [['17:59', false], ['18:00', true], ['23:59', true], ['00:00', true], ['06:59', true], ['07:00', false]] as const) expect(isNight(night, now, false), now).toBe(expected);
+  });
+  it('também serve para quem dorme de dia, e para seguir o sistema', () => {
+    const night = { when: 'hours' as const, from: '08:00', to: '16:00' };
+    expect(isNight(night, '12:00', false)).toBe(true);
+    expect(isNight(night, '20:00', true)).toBe(false);
+    expect(isNight({ ...night, when: 'system' }, '20:00', true)).toBe(true);
   });
 });

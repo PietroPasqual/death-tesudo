@@ -8,6 +8,7 @@ import { initVault } from '../storage/file-vault';
 import { Board } from '../features/grid/Board';
 import { Wallpaper } from '../features/theming/Wallpaper';
 import { applyTheme } from '../features/theming/apply';
+import { dayTheme, useNight } from '../features/theming/night';
 import { WorkspaceTabs, WorkspaceTools } from '../features/workspaces/WorkspaceBar';
 import { effectiveTheme } from '../lib/model';
 import { tabColor } from '../lib/ops';
@@ -39,7 +40,7 @@ function Dialogs() {
       <Suspense>
         {dialog?.type === 'palette' && <Palette />}
         {dialog?.type === 'item' && <ItemEditor id={dialog.id} groupId={dialog.groupId} />}
-        {dialog?.type === 'look' && <Studio />}
+        {dialog?.type === 'look' && <Studio groupId={dialog.groupId} code={dialog.code} />}
         {dialog?.type === 'settings' && <SettingsDialog initial={dialog.tab} />}
         {dialog?.type === 'widgets' && <Widgets focus={dialog.focus} />}
       </Suspense>
@@ -50,10 +51,18 @@ function Dialogs() {
 export function App() {
   const { ready, error, snapshot, workspaceId, editing, dialog } = useHub();
   const workspace = snapshot?.workspaces.find((w) => w.id === workspaceId);
-  const theme = snapshot && effectiveTheme(snapshot.settings.globalTheme, workspace?.themeOverride);
+  const night = useNight(snapshot?.settings.night);
+  const theme = snapshot && effectiveTheme(dayTheme(snapshot.settings, night), workspace?.themeOverride);
   const isWide = useSyncExternalStore(onWide, () => wide.matches);
   useShortcuts();
   useEffect(() => { if (theme) applyTheme(theme); }, [JSON.stringify(theme)]);
+  useEffect(() => {
+    // Alguém mandou um visual por link: abre o painel, que mostra e pergunta antes de usar.
+    const arrived = () => { if (snapshot && location.hash.startsWith('#visual=')) { const code = location.hash.slice(8); history.replaceState(null, '', location.pathname + location.search); setDialog({ type: 'look', code }); } };
+    arrived();
+    addEventListener('hashchange', arrived);
+    return () => removeEventListener('hashchange', arrived);
+  }, [!snapshot]);
   useEffect(() => {
     if (ready) void initVault();
   }, [ready]);
@@ -76,7 +85,7 @@ export function App() {
       <div className="page">
         <header className="top">
           <h1 className="sr-only">Hub: {workspace.name}</h1>
-          <Clock />
+          <Clock face={theme.clock} />
           <button className="search" onClick={() => setDialog({ type: 'palette' })} aria-keyshortcuts="Control+K">
             <SearchIcon size={18} /> <span className="search-hint wide-only">Buscar apps, notas e na web</span><span className="search-hint narrow-only">Buscar</span> <kbd aria-hidden="true">{MOD} K</kbd>
           </button>

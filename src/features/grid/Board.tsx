@@ -5,6 +5,7 @@ import { DrawerLabel } from '../../components/ui/DrawerLabel';
 import type { Group, IconStyle, ViewMode } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { apply, openMenu, rearrange, removeWithUndo, setDialog, toast, useHub } from '../../state/store';
+import { drawerPaint } from '../theming/apply';
 import { TileIcon } from '../theming/TileIcon';
 import { openRoutine } from './actions';
 import { Tile } from './Tile';
@@ -36,15 +37,16 @@ function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyl
       </button>,
     );
   }
+  const { style, ...mode } = drawerPaint(group.color);
   return (
     <section aria-label={group.name} className="gaveta" data-open={open}>
-      <div className="front" style={{ '--vt': `gaveta-${group.id}` } as CSSProperties}>
+      <div className="front" {...mode} style={{ '--vt': `gaveta-${group.id}`, ...style } as CSSProperties}>
         {renaming ? (
           <InlineName label="Nome do grupo" initial={group.name} onCancel={() => setRenaming(false)} onSave={(name) => { patchGroup(group.id, { name }); setRenaming(false); }} />
         ) : (
           <h2 className="front-title">
             <button type="button" className="pull" aria-expanded={open} aria-controls={tray} title={open ? 'Fechar gaveta' : 'Abrir gaveta'} onClick={() => patchGroup(group.id, { isCollapsed: open })}>
-              <DrawerLabel>{group.name}</DrawerLabel>
+              <DrawerLabel symbol={group.symbol}>{group.name}</DrawerLabel>
               <span className="count">{items.length} {items.length === 1 ? 'app' : 'apps'}</span>
               {!open && !editing && <span className="peek" aria-hidden="true">{items.slice(0, 6).map((item) => <TileIcon key={item.id} item={item} style={iconStyle} size={24} />)}</span>}
               {!editing && <span className="handle" aria-hidden="true" />}
@@ -60,6 +62,7 @@ function Drawer({ group, iconStyle, first, last, dnd }: { group: Group; iconStyl
             <button
               className="btn btn-quiet btn-icon" aria-label={`Mais opções do grupo ${group.name}`}
               onClick={(e) => openMenu(e, [
+                { label: 'Cor e símbolo', run: () => setDialog({ type: 'look', groupId: group.id }) },
                 { label: 'Renomear grupo', run: () => setRenaming(true) },
                 ...(first ? [] : [{ label: 'Mover para cima', run: () => rearrange((s) => ops.moveGroup(s, group.id, -1)) }]),
                 ...(last ? [] : [{ label: 'Mover para baixo', run: () => rearrange((s) => ops.moveGroup(s, group.id, 1)) }]),
