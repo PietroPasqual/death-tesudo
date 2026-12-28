@@ -1,6 +1,7 @@
 /* Toda paisagem usa os tons do móvel: o texto do topo já é legível sobre eles. */
 .vista { --ceu: transparent; position: absolute; inset: auto 0 0; z-index: -1; height: 112px; pointer-events: none; --astro: calc(100% - 286px); }
-.vista::before { content: ''; position: absolute; inset: 0; background: radial-gradient(46% 100% at var(--astro) 100%, color-mix(in srgb, var(--ceu) 34%, transparent), transparent); mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); }
+.vista svg.vista-riscos { left: calc(var(--astro) - 170px); bottom: 22px; fill: color-mix(in srgb, var(--ceu) 46%, var(--s0)); }
+.vista[data-sky='dia'] svg.vista-riscos { display: none; }
 .vista[data-sky='amanhecer'] { --ceu: #e58f86; }
 .vista[data-sky='entardecer'] { --ceu: #e0763a; }
 .vista[data-sky='noite'] { --ceu: #46608f; }
@@ -9,7 +10,7 @@
 .vista .longe { fill: color-mix(in srgb, var(--s0) 40%, var(--s1)); }
 .vista .perto { fill: var(--s2); }
 .vista .neve { fill: color-mix(in srgb, var(--s1) 78%, var(--text)); }
-.vista .onda { fill: none; stroke: color-mix(in srgb, var(--s2) 78%, var(--text)); stroke-width: 1.6; stroke-linecap: round; }
+.vista .onda { fill: color-mix(in srgb, var(--s2) 74%, var(--text)); }
 .vista .acesas { fill: var(--s1); }
 .vista[data-lit='true'] .acesas { fill: color-mix(in srgb, #ffd883 62%, var(--s2)); }
 .vista .torre { fill: color-mix(in srgb, var(--s1) 26%, #f4efe2); }
@@ -29,25 +30,29 @@
 [data-theme='light'] .vista .lua { fill: #8d97ad; }
 .vista svg.vista-marco { right: 150px; }
 .vista .chamine { fill: color-mix(in srgb, var(--metal) 40%, black); }
-.vista .parede { fill: color-mix(in srgb, var(--metal) 52%, #1d120a); }
-.vista .tabuas { fill: none; stroke: color-mix(in srgb, var(--metal) 36%, black); stroke-width: 1; }
-.vista .telhado { fill: color-mix(in srgb, var(--metal) 88%, white); }
-.vista .porta { fill: color-mix(in srgb, var(--metal) 26%, black); }
-.vista .janela { fill: color-mix(in srgb, var(--metal) 18%, #10161c); }
-.vista .caixilho { fill: none; stroke: color-mix(in srgb, var(--metal) 36%, black); stroke-width: 1.4; }
-.vista[data-lit='true'] .janela { fill: #ffd883; filter: drop-shadow(0 0 5px #ffbf4d); animation: acende 700ms ease-out 500ms both; }
-.vista .fumaca { fill: none; stroke: color-mix(in srgb, var(--s0) 62%, var(--text)); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 9 5; animation: sobe 2.4s linear 3; }
+.vista .parede { fill: color-mix(in srgb, var(--metal) 60%, #1d120a); }
+.vista :is(.tabuas, .telhas) { fill: #17100d; }
+.vista .telhado, .vista .batente { fill: color-mix(in srgb, var(--metal) 24%, #f6ecd6); }
+.vista .porta { fill: #2b7560; }
+.vista .janela { fill: #1b2530; }
+.vista .caixilho { fill: none; stroke: color-mix(in srgb, var(--metal) 24%, #f6ecd6); stroke-width: 1.6; }
+.vista .clarao { fill: #ffcf6a; opacity: 0; }
+.vista[data-lit='true'] :is(.janela, .clarao) { fill: #ffcf6a; opacity: 1; animation: acende 700ms ease-out 500ms both; }
+.vista .fumaca { fill: color-mix(in srgb, var(--s0) 45%, var(--text)); transform-box: fill-box; transform-origin: 50% 100%; animation: sobe 2.4s ease-out both; }
 /* Os botões da faixa ficam sobre a paisagem, não no meio dela. */
 .vista ~ :is(.btn, .views) { background: var(--s0); border-radius: 8px; }
-@keyframes acende { from { fill: #2a2a2a; filter: none; } }
-@keyframes sobe { from { stroke-dashoffset: 28; } }
+@keyframes acende { from { fill: #2a2a2a; } }
+@keyframes sobe { from { scale: 1 .2; opacity: 0; } }
 /* Com fundo próprio, a mata fica só dentro da faixa das abas. */
 .wallpaper ~ .page .vista { height: 100%; overflow: clip; border-radius: inherit; }
+.wallpaper ~ .page .vista svg.vista-marco { scale: .66; transform-origin: 100% 100%; }
 @media (max-width: 640px) {
   /* No celular o céu termina onde começam os botões. */
   .guides .vista { --astro: calc(100% - 116px); height: 63px; overflow: clip; }
-  .guides .vista svg.vista-astro { bottom: 35px; scale: .8; }
+  .guides .vista svg.vista-astro { bottom: 32px; scale: .76; }
+  .guides .vista svg.vista-riscos { bottom: 0; }
   .guides .vista-longe { transform: scaleY(.78); transform-origin: bottom; }
   .guides .vista .ceu { display: none; }
   .vista svg.vista-marco { right: 12px; }
+  .guides .vista svg.vista-marco { scale: .7; transform-origin: 100% 100%; }
 }

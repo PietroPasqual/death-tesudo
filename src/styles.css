@@ -56,20 +56,22 @@
 [data-metal='copper'] { --metal: #cd845c; --on-metal: #14191a; }
 [data-metal='nickel'] { --metal: #bcc3c8; --on-metal: #14191a; }
 [data-metal='black'] { --metal: #45494d; --on-metal: #ffffff; }
-:root, [data-handle='shell'] { --hw: 46px; --hh: 20px; --hr: 3px 3px 16px 16px; --hb: linear-gradient(var(--metal) 5px, color-mix(in srgb, var(--metal) 45%, black) 5px 6px, color-mix(in srgb, var(--metal) 92%, white) 6px, color-mix(in srgb, var(--metal) 66%, black)); }
-[data-handle='knob'] { --hw: 26px; --hh: 26px; --hr: 50%; --hb: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--metal) 55%, white), var(--metal) 38%, color-mix(in srgb, var(--metal) 58%, black) 72%, color-mix(in srgb, var(--metal) 82%, black) 74%); }
-[data-handle='bar'] { --hw: 62px; --hh: 10px; --hr: 5px; --hb: linear-gradient(90deg, transparent 8px, color-mix(in srgb, var(--metal) 50%, black) 8px 9px, transparent 9px calc(100% - 9px), color-mix(in srgb, var(--metal) 50%, black) calc(100% - 9px) calc(100% - 8px), transparent calc(100% - 8px)), linear-gradient(color-mix(in srgb, var(--metal) 70%, white), var(--metal) 45%, color-mix(in srgb, var(--metal) 60%, black)); }
-:root, [data-handle] { --hs: 0 3px 4px -1px var(--shadow); }
-[data-handle='ring'] { --hw: 46px; --hh: 24px; --hr: 4px; --hs: none; --hb: radial-gradient(circle at 6px 6px, color-mix(in srgb, var(--metal) 45%, black) 1.5px, var(--metal) 2px 5px, transparent 5.5px), radial-gradient(circle at 40px 6px, color-mix(in srgb, var(--metal) 45%, black) 1.5px, var(--metal) 2px 5px, transparent 5.5px), radial-gradient(ellipse 19px 17px at 50% 0, transparent 76%, color-mix(in srgb, var(--metal) 60%, black) 78%, var(--metal) 86% 94%, color-mix(in srgb, var(--metal) 70%, white) 98%, transparent) 0 6px / 100% 100% no-repeat; }
-[data-handle='cut'] { --hw: 58px; --hh: 16px; --hr: 8px; --hs: inset 0 2px 3px rgb(0 0 0 / .55), 0 1px 0 var(--light); --hb: linear-gradient(rgb(0 0 0 / .62), rgb(0 0 0 / .4)); }
+/* Metais em tinta chapada: a cor, um golpe claro e a sombra seca. */
+:root, [data-handle='shell'] { --hw: 46px; --hh: 21px; --hr: 3px 3px 17px 17px; --hb: linear-gradient(color-mix(in srgb, var(--metal) 50%, white), color-mix(in srgb, var(--metal) 50%, white)) 8px 10px / 17px 2px no-repeat, linear-gradient(var(--metal) 5px, color-mix(in srgb, var(--metal) 46%, black) 5px 7px, var(--metal) 7px calc(100% - 3px), color-mix(in srgb, var(--metal) 46%, black) calc(100% - 3px)); }
+[data-handle='knob'] { --hw: 26px; --hh: 26px; --hr: 50%; --hb: radial-gradient(ellipse 4.5px 3px at 37% 30%, color-mix(in srgb, var(--metal) 50%, white) 92%, transparent), radial-gradient(circle at 45% 42%, var(--metal) 10.5px, color-mix(in srgb, var(--metal) 46%, black) 11px); }
+[data-handle='bar'] { --hw: 62px; --hh: 11px; --hr: 4px; --hb: linear-gradient(90deg, transparent 9px, color-mix(in srgb, var(--metal) 46%, black) 9px 11px, transparent 11px calc(100% - 11px), color-mix(in srgb, var(--metal) 46%, black) calc(100% - 11px) calc(100% - 9px), transparent calc(100% - 9px)), linear-gradient(color-mix(in srgb, var(--metal) 50%, white), color-mix(in srgb, var(--metal) 50%, white)) 16px 3px / 24px 1.5px no-repeat, linear-gradient(var(--metal) calc(100% - 3px), color-mix(in srgb, var(--metal) 46%, black) calc(100% - 3px)); }
+:root, [data-handle] { --hs: 0 3px 0 -1px var(--shadow); }
+[data-handle='ring'] { --hw: 46px; --hh: 25px; --hr: 4px; --hs: none; --hb: radial-gradient(circle at 6px 6px, color-mix(in srgb, var(--metal) 46%, black) 1.8px, var(--metal) 2.2px 5px, transparent 5.5px), radial-gradient(circle at 40px 6px, color-mix(in srgb, var(--metal) 46%, black) 1.8px, var(--metal) 2.2px 5px, transparent 5.5px), radial-gradient(ellipse 19px 18px at 50% 0, transparent 74%, var(--metal) 76% 90%, color-mix(in srgb, var(--metal) 46%, black) 92% 99%, transparent) 0 6px / 100% 100% no-repeat; }
+[data-handle='cut'] { --hw: 58px; --hh: 16px; --hr: 8px; --hs: inset 0 4px 0 rgb(0 0 0 / .45), 0 2px 0 -.5px var(--light); --hb: rgb(0 0 0 / .5); }
 /* Veio do material: escurece os móveis escuros e clareia os claros, então nunca tira contraste do texto. */
 :root, [data-theme='dark'] { --grain-ink: #000000; --grain-dim: 1; }
 [data-theme='light'] { --grain-ink: #ffffff; --grain-dim: 1.7; }
 :root, [data-material='plain'] { --grain: none; --grain-on: 0; }
-[data-material='wood'] { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .11' numOctaves='4' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 -2.1'/%3E%3C/filter%3E%3Crect width='640' height='220' filter='url(%23g)'/%3E%3C/svg%3E"); --grain-on: .42; }
-[data-material='steel'] { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='128'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 -1.6'/%3E%3C/filter%3E%3Crect width='512' height='128' filter='url(%23g)'/%3E%3C/svg%3E"); --grain-on: .3; }
-[data-material='linen'] { --grain: repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, #000 0 1px, transparent 1px 4px); --grain-on: .2; }
-[data-material='slats'] { --grain: repeating-linear-gradient(90deg, #000 0 2px, rgb(0 0 0 / .35) 2px 4px, transparent 4px 18px); --grain-on: .4; }
+/* Texturas entalhadas por scripts/veios.mjs. */
+[data-material='wood'] { --grain: url('./assets/veio-madeira.svg?no-inline'); --grain-on: .5; }
+[data-material='steel'] { --grain: url('./assets/veio-aco.svg?no-inline'); --grain-on: .5; }
+[data-material='linen'] { --grain: url('./assets/veio-linho.svg?no-inline'); --grain-on: .3; }
+[data-material='slats'] { --grain: url('./assets/veio-ripas.svg?no-inline'); --grain-on: .5; }
 :root, [data-shape='folder'] { --folder-d: inline; --chip-d: none; --chip-r: 0px; --glyph-y: 0px; --lid-open: skewX(-9deg) scaleY(.86); --img-r: 4px; }
 [data-shape='round'] { --folder-d: none; --chip-d: inline; --chip-r: 19px; --glyph-y: -4.5px; --lid-open: translateY(-2px); --img-r: 50%; }
 [data-shape='square'] { --folder-d: none; --chip-d: inline; --chip-r: 9px; --glyph-y: -4.5px; --lid-open: translateY(-2px); --img-r: 22%; }
@@ -81,7 +83,7 @@ html[data-scale='larger'] { font-size: 125%; }
 
 @layer base {
   html { scroll-padding: 68px 0 calc(var(--base) + 12px); }
-  body { --sheet: var(--paper); --knob: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--metal) 55%, white), var(--metal) 45%, color-mix(in srgb, var(--metal) 68%, black)); --folder: var(--paper); --glyph: var(--ink); margin: 0; min-height: 100dvh; background: var(--s0); color: var(--text); font-family: var(--font-sans); overflow-x: hidden; accent-color: var(--accent); }
+  body { --sheet: var(--paper); --knob: radial-gradient(ellipse 4px 2.5px at 38% 30%, color-mix(in srgb, var(--metal) 50%, white) 92%, transparent), var(--metal); --folder: var(--paper); --glyph: var(--ink); margin: 0; min-height: 100dvh; background: var(--s0); color: var(--text); font-family: var(--font-sans); overflow-x: hidden; accent-color: var(--accent); }
   :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   ::selection { background: var(--accent); color: var(--on-accent); }
   button { cursor: pointer; }
@@ -92,8 +94,8 @@ html[data-scale='larger'] { font-size: 125%; }
   input[type='checkbox']:checked::before { scale: 1; }
   /* O botão que corre é o mesmo metal dos puxadores. */
   input[type='range'] { appearance: none; width: 100%; height: 28px; background: linear-gradient(var(--line-field), var(--line-field)) center / 100% 4px no-repeat; cursor: pointer; }
-  input[type='range']::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--knob); box-shadow: 0 1px 3px var(--shadow), 0 0 0 1px color-mix(in srgb, var(--metal) 50%, black); }
-  input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--knob); box-shadow: 0 1px 3px var(--shadow), 0 0 0 1px color-mix(in srgb, var(--metal) 50%, black); }
+  input[type='range']::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--knob); box-shadow: 0 0 0 2px color-mix(in srgb, var(--metal) 46%, black); }
+  input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--knob); box-shadow: 0 0 0 2px color-mix(in srgb, var(--metal) 46%, black); }
   @media (forced-colors: active) { input:is([type='checkbox'], [type='range']) { appearance: auto; } input[type='checkbox']::before { content: none; } }
   ::placeholder { color: var(--muted); opacity: 1; }
   code { font-family: var(--font-mono); font-size: .9em; }
@@ -109,7 +111,7 @@ html[data-scale='larger'] { font-size: 125%; }
   .btn-quiet { padding: 0 9px; background: transparent; border-color: transparent; }
   .btn-primary, .btn-primary:hover, .btn[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
   .btn-primary:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 88%, var(--on-accent)); }
-  .btn-primary:not(:disabled) { box-shadow: inset 0 1px 0 rgb(255 255 255 / .32), inset 0 -1px 0 rgb(0 0 0 / .22); }
+  .btn-primary:not(:disabled) { box-shadow: inset 0 -3px 0 rgb(0 0 0 / .22); }
   .btn-icon, .btn-quiet.btn-icon { padding: 0; width: 36px; flex-shrink: 0; }
   .btn-danger:not(.btn-quiet) { border-color: var(--danger); }
   .btn-danger[data-armed='true'] { background: var(--danger-fill); color: var(--on-danger); }
@@ -181,11 +183,14 @@ html[data-scale='larger'] { font-size: 125%; }
   .view[aria-pressed='true'] { background: var(--s3); color: var(--text); }
 
   /* O móvel: gavetas empilhadas. */
-  .movel { padding: 10px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); background: color-mix(in srgb, var(--card) 93%, var(--tab)); box-shadow: 0 18px 40px -24px var(--shadow); }
+  .movel { padding: 10px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); background: color-mix(in srgb, var(--card) 93%, var(--tab)); box-shadow: 0 6px 0 -2px var(--shadow); }
   [data-surface='glass'] .movel { backdrop-filter: blur(12px); }
   .front, .movel { isolation: isolate; }
   .movel { position: relative; }
   :is(.front, .movel, .material)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--grain-ink); -webkit-mask-image: var(--grain); mask-image: var(--grain); opacity: calc(var(--grain-on) * var(--grain-dim)); pointer-events: none; }
+  /* Cada tábua sai de um pedaço diferente da madeira. */
+  .gaveta:nth-child(even) > .front::before { -webkit-mask-position: -250px -120px; mask-position: -250px -120px; }
+  .gaveta:nth-child(3n) > .front::before { -webkit-mask-position: -130px 90px; mask-position: -130px 90px; }
   /* O móvel fica em pé: dois pés recuados, debaixo dele. */
   .movel::after { content: ''; position: absolute; inset: 100% 22px auto; height: 9px; margin-top: 1px; background: linear-gradient(90deg, var(--foot) 54px, transparent 54px calc(100% - 54px), var(--foot) calc(100% - 54px)); clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%); --foot: color-mix(in srgb, var(--s2) 72%, black); }
   /* Gaveta com cor própria pode ser clara num móvel escuro, e o contrário. */
@@ -193,17 +198,17 @@ html[data-scale='larger'] { font-size: 125%; }
   .front[data-theme='light'] { --folder: var(--ink-muted); --glyph: var(--paper); }
   .front[data-theme] { color: var(--text); }
   .plaque { display: flex; justify-content: center; margin: 2px 0 12px; }
-  .plaque span { position: relative; max-width: 100%; overflow: hidden; padding: 2px 30px; border-radius: 4px; background: radial-gradient(circle at 12px 50%, color-mix(in srgb, var(--metal) 40%, black) 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 12px) 50%, color-mix(in srgb, var(--metal) 40%, black) 2px, transparent 2.6px), linear-gradient(color-mix(in srgb, var(--metal) 86%, white), var(--metal)); box-shadow: 0 2px 4px -1px var(--shadow); color: var(--on-metal); font-family: var(--font-label); font-weight: 600; font-size: 1.0625rem; line-height: 1.7; text-overflow: ellipsis; white-space: nowrap; }
+  .plaque span { position: relative; max-width: 100%; overflow: hidden; padding: 2px 30px; border-radius: 4px; background: radial-gradient(circle at 12px 50%, color-mix(in srgb, var(--metal) 40%, black) 2px, transparent 2.6px), radial-gradient(circle at calc(100% - 12px) 50%, color-mix(in srgb, var(--metal) 40%, black) 2px, transparent 2.6px), var(--metal); box-shadow: inset 0 0 0 2px var(--metal), inset 0 0 0 3px color-mix(in srgb, var(--metal) 46%, black), 0 3px 0 -1px var(--shadow); color: var(--on-metal); font-family: var(--font-label); font-weight: 600; font-size: 1.0625rem; line-height: 1.7; text-overflow: ellipsis; white-space: nowrap; }
   .drawers { display: grid; gap: 10px; }
   .drawers.columns { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
   /* O nicho: um vão aberto, com fundo escuro e uma tábua embaixo. */
-  .niche { position: relative; height: 104px; margin-bottom: 10px; overflow: clip; border-radius: calc(var(--radius) * .6); background: radial-gradient(ellipse 70% 120% at 50% 100%, color-mix(in srgb, var(--s0) 86%, var(--text)), transparent), var(--s0); box-shadow: inset 0 8px 14px -6px var(--shadow), inset 0 0 0 1px var(--shade); }
-  .niche::after { content: ''; position: absolute; inset: auto 0 0; height: 11px; background: var(--front); box-shadow: inset 0 1px 0 var(--light), 0 -3px 8px var(--shadow); }
+  .niche { position: relative; height: 104px; margin-bottom: 10px; overflow: clip; border-radius: calc(var(--radius) * .6); background: var(--s0); box-shadow: inset 0 7px 0 var(--shade), inset 0 0 0 1px var(--shade); }
+  .niche::after { content: ''; position: absolute; inset: auto 0 0; height: 11px; background: var(--front); box-shadow: inset 0 2px 0 var(--light), 0 -2px 0 var(--shade); }
   .drawers + .niche { margin: 10px 0 0; }
   .niche-row { position: absolute; inset: 0 10px 7px; z-index: 1; }
   .piece { position: absolute; translate: -50% 0; line-height: 0; }
   .niche .piece { bottom: 0; transform: scale(var(--size)); transform-origin: 50% 100%; }
-  .niche .piece::before { content: ''; position: absolute; inset: auto 2% -3px; height: 7px; border-radius: 50%; background: rgb(0 0 0 / .38); filter: blur(2px); }
+  .niche .piece::before { content: ''; position: absolute; inset: auto 2% -3px; height: 7px; border-radius: 50%; background: rgb(0 0 0 / .32); }
   .thing { position: relative; display: block; border-radius: 6px; line-height: 0; }
   /* Só o que responde ao toque recebe o toque, mesmo com outro objeto na frente. */
   .niche-row, .niche .piece { pointer-events: none; }
@@ -217,7 +222,7 @@ html[data-scale='larger'] { font-size: 125%; }
   .art .line { stroke: #23282b; stroke-width: 1.6; } .art .tail-line { stroke: color-mix(in srgb, var(--c) 82%, black); stroke-width: 6; } .art .arm { stroke: #6da35f; stroke-width: 7; }
   .art .ring { stroke: color-mix(in srgb, var(--c) 82%, black); stroke-width: 4; } .art .wire { stroke: var(--metal); stroke-width: 2; } .art .orbit { stroke: var(--metal); stroke-width: 3; }
   .art .steam { stroke: var(--muted); stroke-width: 2; opacity: .6; } .art .groove { stroke: rgb(255 255 255 / .35); stroke-width: 1.5; } .art .hoop { stroke: #f4eee0; stroke-width: 3; }
-  .thing[aria-pressed='true']::before { content: ''; position: absolute; left: 50%; top: 18px; width: 340px; height: 260px; translate: -50% -50%; background: radial-gradient(closest-side, rgb(255 214 130 / .42), rgb(255 200 110 / .14) 55%, transparent); pointer-events: none; }
+  .thing[aria-pressed='true']::before { content: ''; position: absolute; left: 50%; top: 18px; width: 340px; height: 260px; translate: -50% -50%; background: radial-gradient(closest-side, rgb(255 214 130 / .34) 36%, rgb(255 206 120 / .17) 36.5% 66%, rgb(255 200 110 / .08) 66.5% 98%, transparent); pointer-events: none; }
   .art .breathe { transform-origin: 50% 100%; transform-box: fill-box; }
   /* Só com o ponteiro por perto: a página fica aberta o dia todo. */
   .niche:hover .breathe { animation: breathe 3.6s ease-in-out infinite; }
@@ -230,28 +235,33 @@ html[data-scale='larger'] { font-size: 125%; }
 
   /* Adesivos: ficam no espaço livre da gaveta, entre a etiqueta e o puxador, e são cortados na borda dela. */
   .stickers { position: relative; flex: 1 1 0; min-width: 0; align-self: stretch; margin: -8px 0; clip-path: inset(0 -40px); }
-  .stickers .piece { top: calc(var(--y) * 100%); translate: -50% -50%; rotate: var(--angle); scale: var(--size); filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .35)); }
+  .stickers .piece { top: calc(var(--y) * 100%); translate: -50% -50%; rotate: var(--angle); scale: var(--size); filter: drop-shadow(1px 2px 0 rgb(0 0 0 / .3)); }
   .sticker-art { width: 42px; height: 42px; }
   .sticker-art .cut { fill: #fff; stroke: #fff; stroke-width: 6; }
   .piece[data-kind='imagem'] img { display: block; max-width: 72px; max-height: 44px; }
   .tape { display: block; padding: 0 10px; border-radius: 2px; font: 600 .9375rem/1.75 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), inset 0 -1px 0 rgb(0 0 0 / .25); forced-color-adjust: none; }
   .gaveta { min-width: 0; }
   /* A frente é mais larga que a caixa: de cima, dá para ver os lados e a sombra dela lá dentro. */
-  .gaveta > .tray { margin-inline: 8px; border-radius: 0 0 calc(var(--radius) * .6) calc(var(--radius) * .6); background: linear-gradient(var(--shadow), transparent 16px), linear-gradient(90deg, var(--shade), transparent 7px calc(100% - 7px), var(--shade)), var(--well); }
-  .front { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 54px; padding-right: 10px; border-radius: calc(var(--radius) * .6); background: var(--front); box-shadow: inset 0 1px 0 var(--light), inset 0 -1px 0 var(--shade), 0 3px 6px -3px var(--shadow); container-type: inline-size; }
+  .gaveta > .tray { margin-inline: 8px; border-radius: 0 0 calc(var(--radius) * .6) calc(var(--radius) * .6); background: linear-gradient(var(--shade) 7px, transparent 7px), linear-gradient(90deg, var(--shade) 4px, transparent 4px calc(100% - 4px), var(--shade) calc(100% - 4px)), var(--well); }
+  .front { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 54px; padding-right: 10px; border-radius: calc(var(--radius) * .6); background: var(--front); box-shadow: inset 0 2px 0 var(--light), inset 0 -3px 0 var(--shade); container-type: inline-size; }
+  /* No móvel liso, um filete cavado em volta de cada frente. */
+  [data-material='plain'] .front:not([data-material]), .front[data-material='plain'] { outline: 1.5px solid var(--shade); outline-offset: -7px; }
   .front > form { flex: 1; max-width: 420px; padding: 8px 0 8px 10px; }
   .front-title { flex: 1 1 200px; min-width: 0; }
   .pull { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 0 8px 22px; text-align: left; border-radius: inherit; cursor: pointer; }
   .pull:focus-visible { outline-offset: -3px; }
 
   /* Porta-etiqueta: moldura fina de latão, presa por uma orelha com parafuso de cada lado. */
-  .label-holder { position: relative; min-width: 0; margin-right: 8px; border: 2px solid var(--metal); border-radius: 3px; box-shadow: 0 1px 2px var(--shadow); }
+  .label-holder { position: relative; min-width: 0; margin-right: 8px; border: 2px solid var(--metal); border-radius: 3px; box-shadow: 0 2px 0 var(--shade); }
   .label-holder::before, .label-holder::after { content: ''; position: absolute; top: 50%; width: 10px; height: 14px; margin-top: -7px; background: radial-gradient(circle at center, color-mix(in srgb, var(--metal) 40%, black) 1.6px, transparent 2.1px), var(--metal); }
   .label-holder::before { right: 100%; border-radius: 4px 0 0 4px; }
   .label-holder::after { left: 100%; border-radius: 0 4px 4px 0; }
   .label-paper { display: block; overflow: hidden; padding: 0 12px; background: var(--label, var(--paper)); color: var(--label-ink, var(--ink)); font-family: var(--font-label); font-weight: 600; font-size: 1.0625rem; line-height: 1.65; text-overflow: ellipsis; white-space: nowrap; }
   .symbol { display: inline-block; margin: -3px 6px 0 -3px; vertical-align: middle; }
   .count { flex-shrink: 0; font-size: .8125rem; color: var(--muted); }
+  /* A textura para em volta do texto. */
+  .front .count { margin-left: -7px; padding: 0 7px; background: var(--front); }
+  [data-surface='glass'] .front .count { background: none; }
   .peek { display: flex; align-items: center; gap: 8px; margin-left: auto; animation: peek var(--slide) var(--ease); }
   @keyframes peek { from { translate: 0 10px; opacity: 0; } }
   /* Puxador em concha, sempre no canto direito da frente. */
@@ -401,19 +411,19 @@ html[data-scale='larger'] { font-size: 125%; }
   @keyframes appear { from { opacity: 0; } }
   dialog::backdrop { background: var(--veil); animation: appear var(--swap); }
   dialog.palette { margin-top: 10vh; width: min(640px, calc(100vw - 24px)); overflow: hidden; }
-  .modal-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 8px 12px 8px 24px; background: linear-gradient(var(--front), var(--front)), var(--s1); box-shadow: inset 0 1px 0 var(--light), 0 3px 6px -3px var(--shadow); }
+  .modal-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 8px 12px 8px 24px; background: linear-gradient(var(--front), var(--front)), var(--s1); box-shadow: inset 0 -3px 0 var(--shade); }
   .modal-head h2 { min-width: 0; padding-inline: 10px; margin-inline: -10px; }
   .modal-head .label-holder { display: block; width: fit-content; max-width: 100%; margin: 0; }
   .modal-head .label-paper { font-size: 1.1875rem; }
   /* Tudo que é papel no Hub usa a cor da etiqueta, e o que está em cima dele escreve com a tinta dela. */
   .folha, .toast, [cmdk-item][data-selected='true'] { --text: var(--label-ink, var(--ink)); --muted: var(--label-dim, var(--ink-muted)); --line-field: var(--muted); --s0: var(--label, var(--sheet)); --s1: var(--s0); --s2: color-mix(in srgb, var(--s0) 93%, var(--text)); --s3: color-mix(in srgb, var(--s0) 86%, var(--text)); --line: color-mix(in srgb, var(--s0) 78%, var(--text)); --folder: var(--muted); --glyph: var(--s0); background: var(--s0); color: var(--text); }
   .mesa { position: relative; display: grid; grid-template-columns: 3fr 2fr; align-items: start; gap: 18px; margin-top: 38px; }
-  .folha { position: relative; border: 1px solid transparent; border-radius: 3px 3px calc(var(--radius) * .6) calc(var(--radius) * .6); box-shadow: 0 1px 0 var(--line), 0 10px 22px -12px var(--shadow); }
+  .folha { position: relative; border: 1px solid transparent; border-radius: 3px 3px calc(var(--radius) * .6) calc(var(--radius) * .6); box-shadow: 0 2px 0 var(--line), 0 6px 0 -1px var(--shadow); }
   /* Bloco espiral: os furos na folha e o arame no metal do móvel. */
-  .bloco::before { content: ''; position: absolute; inset: -7px 14px auto; height: 19px; background: linear-gradient(90deg, transparent 8.5px, color-mix(in srgb, var(--metal) 65%, white) 8.5px 10px, var(--metal) 10px 12px, color-mix(in srgb, var(--metal) 55%, black) 12px 13.5px, transparent 13.5px) 0 0 / 22px 15px round no-repeat, radial-gradient(circle at 11px 14px, color-mix(in srgb, var(--text) 82%, var(--s0)) 3.6px, transparent 4.2px) 0 0 / 22px 100% round no-repeat; }
+  .bloco::before { content: ''; position: absolute; inset: -7px 14px auto; height: 19px; background: linear-gradient(90deg, transparent 8px, var(--metal) 8px 11.5px, color-mix(in srgb, var(--metal) 46%, black) 11.5px 13.5px, transparent 13.5px) 0 0 / 22px 15px round no-repeat, radial-gradient(circle at 11px 14px, color-mix(in srgb, var(--text) 82%, var(--s0)) 3.6px, transparent 4.2px) 0 0 / 22px 100% round no-repeat; }
   .folha.bloco { padding-top: 22px; }
   /* A lista vai presa por um grampo. */
-  .lista::before { content: ''; position: absolute; left: 50%; top: -9px; width: 54px; height: 20px; translate: -50% 0; border-radius: 4px 4px 2px 2px; background: radial-gradient(circle at 50% 6px, color-mix(in srgb, var(--metal) 40%, black) 2.5px, transparent 3px), linear-gradient(color-mix(in srgb, var(--metal) 82%, white), var(--metal) 40%, color-mix(in srgb, var(--metal) 68%, black)); box-shadow: 0 2px 3px -1px var(--shadow); }
+  .lista::before { content: ''; position: absolute; left: 50%; top: -9px; width: 54px; height: 20px; translate: -50% 0; border-radius: 4px 4px 2px 2px; background: radial-gradient(circle at 50% 6px, color-mix(in srgb, var(--metal) 40%, black) 2.5px, transparent 3px), linear-gradient(color-mix(in srgb, var(--metal) 50%, white), color-mix(in srgb, var(--metal) 50%, white)) 8px 11px / 14px 2px no-repeat, linear-gradient(var(--metal) calc(100% - 4px), color-mix(in srgb, var(--metal) 46%, black) calc(100% - 4px)); box-shadow: 0 2px 0 var(--shade); }
   .folha.lista { padding-top: 22px; }
   .bloco-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .bloco .field { min-height: 168px; padding: 0 2px; border: 0; border-radius: 0; background: linear-gradient(transparent 27px, var(--line) 27px) 0 0 / 100% 28px local; font-size: .9375rem; line-height: 28px; }
@@ -453,7 +463,8 @@ html[data-scale='larger'] { font-size: 125%; }
   .file { position: relative; }
   .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
   .file:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
-  .material { position: relative; isolation: isolate; width: 44px; height: 28px; border-radius: 4px; background: var(--front); box-shadow: inset 0 0 0 1px var(--line); }
+  .material { position: relative; isolation: isolate; width: 44px; height: 28px; border-radius: 4px; background: var(--front); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .material::before { inset: 0 -100% -100% 0; transform: scale(.5); transform-origin: 0 0; border-radius: 0; -webkit-mask-position: -400px 0; mask-position: -400px 0; }
   .symbols { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
   .symbol-pick { display: grid; place-items: center; min-height: 44px; border: 2px solid var(--line); border-radius: calc(var(--radius) * .6); & .symbol { margin: 0; } }
   .symbol-pick:hover { border-color: var(--line-field); }
@@ -500,7 +511,7 @@ html[data-scale='larger'] { font-size: 125%; }
   .option[aria-pressed='true'] { border-color: var(--accent); font-weight: 500; }
   .option-art { display: grid; place-items: center; height: 30px; }
   .option .handle, .mini .handle { margin: 0; }
-  .metal { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, color-mix(in srgb, var(--metal) 60%, white), var(--metal) 45%, color-mix(in srgb, var(--metal) 65%, black)); }
+  .metal { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(ellipse 5px 3px at 37% 30%, color-mix(in srgb, var(--metal) 50%, white) 92%, transparent), radial-gradient(circle at 45% 42%, var(--metal) 10.5px, color-mix(in srgb, var(--metal) 46%, black) 11px); }
   .look { display: flex; align-items: center; gap: 4px; }
   .look-use { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: calc(var(--radius) * .6); text-align: left; }
   .look-use:hover { background: var(--s3); }

@@ -41,6 +41,8 @@ Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
   não leva a placa, os enfeites, as gavetas nem a imagem de fundo.
 - **Entrada**: na primeira visita, cada gaveta escolhida acende uma janela da cabana, e a porta se abre para entrar. O desenho
   segue a xilogravura de cordel: tinta chapada e corte de faca, gerados em `src/features/vista/gravura.ts`.
+- **Texturas entalhadas**: madeira, aço, linho e ripas são vetores feitos por `scripts/veios.mjs`, na mesma goiva
+  da cabana; metais e sombras são tinta chapada, sem degradê.
 - **Letra Kabin Entalhada**: alfabeto próprio, gerado por `scripts/letra-entalhada.py`; está na marca e entre as
   letras que cada pessoa pode usar nas gavetas.
 - **Aparência**: o hub é um móvel de arquivo. As gavetas abrem com profundidade, as janelas levam etiqueta, e notas,

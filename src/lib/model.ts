@@ -141,7 +141,7 @@ export const slugify = (name: string): string =>
   name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'workspace';
 
 export const defaultTheme = (): Theme => ({
-  preset: 'gaveta', accent: '#d0a85c', radius: 10, density: 'comfortable', surface: 'solid', iconStyle: 'color',
+  preset: 'gaveta', accent: '#d0a85c', radius: 10, density: 'comfortable', surface: 'solid', iconStyle: 'color', material: 'wood',
   wallpaper: { kind: 'none', value: '', blur: 0, scrim: 0.5 },
 });
 
