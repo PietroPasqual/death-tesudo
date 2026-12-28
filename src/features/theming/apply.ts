@@ -70,9 +70,14 @@ export function furniture(base: string): { mode: 'dark' | 'light'; vars: Record<
     },
   };
 }
-const OWN_VARS = [...Object.keys(furniture('#000000').vars), '--label', '--label-ink', '--metal', '--on-metal'];
+const OWN_VARS = [...Object.keys(furniture('#000000').vars), '--label', '--label-ink', '--label-dim', '--metal', '--on-metal'];
 
-const paper = (label?: string) => (label ? { '--label': label, '--label-ink': onAccent(label) } : {});
+const paper = (label?: string) => {
+  if (!label) return {};
+  const ink = onAccent(label);
+  const dim = mix(ink, label, 0.25);
+  return { '--label': label, '--label-ink': ink, '--label-dim': contrast(dim, label) >= 5 ? dim : ink };
+};
 
 /** Pinta só uma gaveta: os mesmos tons e peças, valendo da frente dela para dentro. */
 export function drawerPaint(g: Pick<Group, 'color' | 'label' | 'material' | 'handle' | 'metal' | 'lettering'>, handle: Handle = 'shell') {

@@ -1,3 +1,4 @@
+import { DrawerLabel } from './DrawerLabel';
 import { CloseIcon } from './icons';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { dismiss, useHub } from '../../state/store';
@@ -31,7 +32,7 @@ export function Modal({ title, onClose, className = '', children }: { title: str
 export function ModalHeader({ title, onClose, children }: { title: string; onClose: () => void; children?: ReactNode }) {
   return (
     <header className="modal-head">
-      <h2>{title}</h2>
+      <h2><DrawerLabel>{title}</DrawerLabel></h2>
       {children}
       <button type="button" className="btn btn-quiet btn-icon" aria-label="Fechar" onClick={onClose}><CloseIcon size={18} /></button>
     </header>

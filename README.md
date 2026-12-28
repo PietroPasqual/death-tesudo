@@ -39,6 +39,8 @@ Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
   formato dos ícones, relógio, placa com seu nome, estampa na parede, e peças próprias por gaveta. Vale para todos os workspaces
   ou só um, e pode trocar sozinho de dia e de noite. Dá para guardar visuais e mandar um por link; o link
   não leva a placa, os enfeites, as gavetas nem a imagem de fundo.
+- **Aparência**: o hub é um móvel de arquivo. As gavetas abrem com profundidade, as janelas levam etiqueta, e notas,
+  checklist e avisos são folhas na cor e no metal que a pessoa escolheu.
 - **Enfeites**: um nicho no móvel com objetos (a luminária acende à noite, a planta cresce com o uso) e adesivos
   nas gavetas, com fita rotuladora ou imagem sua. Tudo se arrasta no próprio móvel.
 
