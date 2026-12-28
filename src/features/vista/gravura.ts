@@ -37,8 +37,8 @@ export function carver(seed: number) {
       const long = reach * between(0.55, 1), gap = 4;
       path += cut(px + dx * gap, py + dy * gap, px + dx * (gap + long), py + dy * (gap + long), between(2.4, 3.8));
     };
-    for (let t = 0.04; t < 1; t += 0.13) { const lean = (t - 0.5) * 0.9; ray(x + w * t, y, lean, -1); }
-    for (let t = 0.06; t < 1; t += 0.17) { const lean = (t - 0.5) * 0.7; ray(x, y + h * t, -1, lean); ray(x + w, y + h * t, 1, lean); }
+    for (let t = 0.04; t < 1; t += 0.18) { const lean = (t - 0.5) * 0.9; ray(x + w * t, y, lean, -1); }
+    for (let t = 0.06; t < 1; t += 0.24) { const lean = (t - 0.5) * 0.7; ray(x, y + h * t, -1, lean); ray(x + w, y + h * t, 1, lean); }
     return path;
   };
 

@@ -44,7 +44,7 @@
 .lugar > .l-casa { left: var(--porta); bottom: calc(var(--solo) - 62px); width: clamp(500px, 32vw, 610px); translate: -50%; overflow: visible; }
 
 /* Quatro tintas e o papel. */
-.l-casa { & .tinta { fill: var(--tinta); } & .papel, & .l-fumaca { fill: var(--papel); } & .barro { fill: var(--barro); } & .verde { fill: var(--mata); } & .madeira { fill: #dd8a4a; } & .pedra { fill: #a89f8c; } & .moita { fill: var(--mata); } }
+.l-casa { & .tinta { fill: var(--tinta); } & .papel, & .l-fumaca { fill: var(--papel); } & .barro { fill: var(--barro); } & .verde { fill: var(--mata); } & .pedra { fill: #a89f8c; } & .moita { fill: var(--mata); } }
 .l-folhagem { fill: #174a3c; }
 .l-janela, .l-porta { cursor: pointer; }
 .l-vidro { fill: #1c2a3b; transition: fill 160ms; } .l-reflexo { fill: #4c6076; }
