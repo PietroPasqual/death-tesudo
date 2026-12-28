@@ -66,7 +66,7 @@ R = {  # letra: (largura, traços)
     'K': (490, [v(a + 8), bar([(120, 300), (418, H)], 128, (False, True)), bar([(216, 400), (424, 0)], V, (False, True))]),
     'L': (400, [v(a + 8), h(a, 390, b)]),
     'M': (640, [v(a + 6, w=130), v(640 - a - 6), bar([(96, H - 20), (320, 170)], 118, (False, False)), bar([(320, 170), (548, H - 20)], 118, (False, False)), Polygon([(256, 200), (384, 200), (322, 96)])]),
-    'N': (520, [v(a, w=124), v(520 - a, w=124), bar([(70, H - 10), (450, 10)], 136, (False, False))]),
+    'N': (520, [v(a, w=124), v(520 - a, w=124), bar([(92, H + 30), (428, -30)], 128, (False, False))]),
     'O': (510, [ring(510)]),
     'P': (440, [v(a + 8), bowl(a, 358, 296, TOP)]),
     'Q': (520, [ring(510), bar([(300, 210), (478, -60)], 112)]),
@@ -121,7 +121,7 @@ def carve(shape, rnd):
             n = max(1, round(d / 170))
             for i in range(n):
                 t = i / n + (rnd.uniform(-.1, .1) / n if i else 0)
-                k = 9 if i else 6
+                k = 7 if i else 5
                 out.append((round(x + (nx - x) * t + rnd.uniform(-k, k)), round(y + (ny - y) * t + rnd.uniform(-k, k))))
         return out
     polys = getattr(shape, 'geoms', [shape])
@@ -139,7 +139,7 @@ def draw(shape, rnd):
 
 
 def main(out='src/assets/kabin-entalhada.woff2'):
-    glyphs, widths, cmap = {'.notdef': TTGlyphPen(None).glyph(), 'space': TTGlyphPen(None).glyph()}, {'.notdef': 400, 'space': 210}, {32: 'space', 160: 'space'}
+    glyphs, widths, cmap = {'.notdef': TTGlyphPen(None).glyph(), 'space': TTGlyphPen(None).glyph()}, {'.notdef': 400, 'space': 250}, {32: 'space', 160: 'space'}
 
     def add(char, width, shape):
         name = f'u{ord(char):04X}'

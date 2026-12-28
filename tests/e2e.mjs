@@ -57,6 +57,10 @@ try {
       await page.setViewportSize({ width, height: 800 });
       const covered = await page.locator('.mudanca > h1, .mudanca > p').evaluateAll((all) => all.filter((el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.y + r.height / 2) !== el; }).length);
       must(covered === 0, `texto da entrada coberto em ${width}px`);
+      if (width === 360) {
+        const enter = await page.getByRole('button', { name: 'Entrar na Kabin' }).boundingBox();
+        must(enter.y + enter.height <= 740, 'o botão de entrar ficou fora da primeira tela do celular');
+      }
     }
     await shot(page, '00-entrada');
     await page.getByRole('button', { name: 'Entrar na Kabin' }).click();

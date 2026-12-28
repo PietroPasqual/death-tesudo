@@ -23,12 +23,11 @@ export function carver(seed: number) {
   };
   const box = (x: number, y: number, w: number, h: number, slip?: number, step?: number) => block([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], slip, step);
 
-  /** Um golpe de goiva: entra fino, abre e sai fino. */
-  const cut = (x1: number, y1: number, x2: number, y2: number, wide: number) => {
+  /** Um golpe de goiva: entra fino, abre e sai fino. `bend` entorta o golpe. */
+  const cut = (x1: number, y1: number, x2: number, y2: number, wide: number, bend = 0) => {
     const dx = x2 - x1, dy = y2 - y1, long = Math.hypot(dx, dy) || 1;
-    const at = (t: number, side: number): string => `${n(x1 + dx * t - (dy / long) * side)} ${n(y1 + dy * t + (dx / long) * side)}`;
-    const w = wide / 2, open = between(0.2, 0.42), shut = between(0.6, 0.85);
-    return `M${at(0, 0)}L${at(open, w)}L${at(shut, w * between(0.6, 1.1))}L${at(1, 0)}L${at(shut, -w * between(0.5, 1))}L${at(open, -w * between(0.7, 1.1))}Z`;
+    const at = (t: number, side: number) => `${n(x1 + dx * t - (dy / long) * side)} ${n(y1 + dy * t + (dx / long) * side)}`;
+    return `M${n(x1)} ${n(y1)}Q${at(between(0.3, 0.62), wide * between(0.8, 1.1) + bend)} ${n(x2)} ${n(y2)}Q${at(between(0.36, 0.7), bend - wide * between(0.8, 1.1))} ${n(x1)} ${n(y1)}Z`;
   };
 
   /** Raios abertos em volta de uma janela acesa. */

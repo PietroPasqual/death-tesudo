@@ -11,9 +11,22 @@
 .mudanca { position: relative; z-index: 1; display: grid; align-content: center; gap: 20px; pointer-events: none; & > * { pointer-events: auto; transition: opacity 240ms, translate 500ms; } }
 .mudanca h1 { color: var(--papel); font-family: var(--entalhe); font-weight: 400; font-size: clamp(2.75rem, 1.3rem + 3.6vw, 4.25rem); line-height: 1; text-wrap: balance; }
 .mudanca > p { margin-top: -6px; max-width: 46ch; color: var(--papel); font-size: 1.0625rem; line-height: 1.5; }
-.mudanca .front { padding-right: 16px; }
 .mudanca .count { flex: 1 1 0; min-width: 0; }
-.mudanca .movel { margin-bottom: 12px; border-top: 4px solid var(--metal); border-radius: calc(var(--radius) * .4) calc(var(--radius) * .4) var(--radius) var(--radius); --tab: var(--metal); background: color-mix(in srgb, var(--s1) 93%, var(--metal)); }
+/* O móvel, os botões e a folha saem da mesma matriz: tinta chapada e corte à mão. A forma fica no
+   ::before para o anel de foco não ser cortado junto. */
+.entrada { --corte: polygon(0 3px, 23% 0, 62% 2px, 100% 0, calc(100% - 3px) 46%, 100% 100%, 58% calc(100% - 2px), 19% 100%, 2px calc(100% - 3px), 3px 41%); }
+.mudanca :is(.movel, .front, .btn) { position: relative; isolation: isolate; border: 0; border-radius: 0; background: none; box-shadow: none; &::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--fundo); clip-path: var(--corte); -webkit-mask-image: none; mask-image: none; opacity: 1; } }
+.mudanca .movel { --fundo: var(--tinta); margin-bottom: 12px; padding: 12px; &::after { background: linear-gradient(90deg, var(--tinta) 54px, transparent 54px calc(100% - 54px), var(--tinta) calc(100% - 54px)); } }
+.mudanca .front { --fundo: #96371e; padding-right: 16px; color: var(--papel); & .veios { position: absolute; inset: 0 7px; z-index: -1; width: calc(100% - 14px); height: 100%; fill: #7a2815; } }
+.mudanca .gaveta:nth-child(2) .front::before { scale: -1 1; } .mudanca .gaveta:nth-child(3) .front::before { scale: 1 -1; }
+.mudanca .gaveta > .tray { border-radius: 0; background: #261a1d; color: var(--papel); }
+.mudanca .label-holder { border: 0; border-radius: 0; box-shadow: none; &::before, &::after { content: none; } }
+.mudanca .label-paper { padding: 0 14px; background: var(--papel); color: var(--tinta); clip-path: polygon(0 2px, 40% 0, 100% 1px, calc(100% - 2px) 60%, 100% 100%, 55% calc(100% - 1px), 1px 100%, 2px 45%); font: 400 1.25rem/1.6 var(--entalhe); }
+.mudanca .count { color: var(--papel); }
+.mudanca input[type='checkbox'] { width: 24px; height: 24px; border: 2px solid var(--papel); border-radius: 0; background: var(--tinta); &::before { background: var(--tinta); } &:checked { border-color: var(--ouro); background: var(--ouro); } }
+.mudanca .btn { --fundo: var(--papel); min-height: 44px; padding: 0 18px; color: var(--tinta); font-weight: 500; &:not(:disabled):hover { --fundo: #fff6e0; } }
+.mudanca .btn-primary { --fundo: var(--ouro); padding: 0 24px; font: 400 1.375rem/1 var(--entalhe); &:not(:disabled):hover { --fundo: #ffcf66; } }
+.entrada :focus-visible { outline-color: var(--papel); }
 
 .lugar { position: absolute; inset: 0 50% -1px; width: 100vw; translate: -50%; background: var(--ceu); transition: scale 700ms cubic-bezier(.6, 0, .9, .5); transform-origin: var(--porta) calc(100% - 118px); --porta: calc(50% + 340px); }
 .lugar > svg { position: absolute; }
@@ -31,7 +44,7 @@
 
 /* Quatro tintas e o papel. */
 .l-casa { & .tinta { fill: var(--tinta); } & .papel, & .l-fumaca { fill: var(--papel); } & .barro { fill: var(--barro); } & .verde { fill: var(--mata); } & .madeira { fill: #dd8a4a; } & .pedra { fill: #a89f8c; } & .moita { fill: var(--mata); } }
-.l-veios { opacity: .5; } .l-falhas { opacity: .55; } .l-moita { fill: var(--mata); }
+.l-veios { opacity: .5; } .l-folhagem { fill: #174a3c; } .l-falhas { opacity: .55; } .l-moita { fill: var(--mata); }
 .l-janela, .l-porta { cursor: pointer; }
 .l-vidro { fill: #1c2a3b; transition: fill 160ms; } .l-reflexo { fill: #4c6076; }
 .l-dentro { opacity: 0; fill: var(--tinta); transition: opacity 160ms; & .tela { fill: var(--ouro); } }
@@ -50,10 +63,10 @@
 }
 
 .regras { position: relative; max-width: 1184px; margin: 0 auto; padding: 0 16px 56px; transition: opacity 200ms; }
-.regras .folha { padding: 30px 28px 26px; }
-.regras h2 { font-family: var(--entalhe); font-weight: 400; font-size: 1.75rem; line-height: 1.1; }
+.regras .folha { --label: var(--papel); --label-ink: var(--tinta); --label-dim: #55433c; padding: 34px 32px 34px; border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(0 5px, 17% 0, 48% 4px, 79% 1px, 100% 4px, calc(100% - 4px) 52%, 100% calc(100% - 3px), 66% 100%, 31% calc(100% - 5px), 3px 100%, 5px 47%); &::before { content: none; } }
+.regras h2 { font-family: var(--entalhe); font-weight: 400; font-size: 2.25rem; line-height: 1; }
 .regras ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 32px; margin-top: 14px; }
-.regras li { display: grid; align-content: start; gap: 4px; font-size: .9375rem; line-height: 1.45; & span { color: var(--muted); } }
+.regras li { display: grid; align-content: start; gap: 4px; & svg { margin: 0 0 6px -4px; fill: var(--barro); } & .claro { fill: var(--papel); } font-size: .9375rem; line-height: 1.45; & span { color: var(--muted); } }
 
 /* Em telas estreitas a casa fica entre o convite e o móvel, com o pé no chão. */
 @media (max-width: 1000px) {
@@ -72,8 +85,9 @@
   .regras { max-width: 640px; }
 }
 @media (max-width: 640px) {
-  .chegada { gap: 14px; padding-top: 24px; }
-  .mudanca h1 { font-size: clamp(2.1rem, 11.4vw, 3.2rem); }
+  .chegada { gap: 12px; padding-top: 22px; }
+  .mudanca h1 { font-size: clamp(1.9rem, 10.3vw, 3.2rem); white-space: nowrap; }
+  .lugar { height: 250px; }
   .mudanca > p { font-size: 1rem; }
   .mudanca .count, .mudanca .preview span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .mudanca .preview { gap: 7px; padding: 12px; }
