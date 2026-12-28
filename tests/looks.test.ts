@@ -3,9 +3,11 @@ import { contrast, furniture, onAccent, drawerPaint, tabPaint } from '../src/fea
 import { isNight } from '../src/lib/night';
 import { settle } from '../src/features/decor/settle';
 import { pickColors } from '../src/features/theming/photo';
-import { fromCode, RECIPES, surprise, toCode } from '../src/features/theming/looks';
+import { own, painted, PARTS, SCENES, surprise, type Part } from '../src/features/theming/scenes';
+import { fromCode, RECIPES, toCode } from '../src/features/theming/looks';
 import { defaultTheme, GRADIENTS } from '../src/lib/model';
 
+const ALL = Object.keys(PARTS) as Part[];
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
 describe('cor do móvel', () => {
@@ -33,12 +35,12 @@ describe('cor do móvel', () => {
 describe('código do visual', () => {
   it('vai e volta igual', async () => {
     for (let i = 0; i < 30; i++) {
-      const look = surprise({ ...defaultTheme(), wallpaper: { kind: 'gradient', value: GRADIENTS[i % 3]!, blur: 4, scrim: 0.35 } });
+      const look = surprise({ ...defaultTheme(), wallpaper: { kind: 'gradient', value: GRADIENTS[i % 3]!, blur: 4, scrim: 0.35 } }, ['cores', 'pecas']).theme;
       expect(await fromCode(` ${toCode(look)}\n`)).toEqual({ ...look, clock: 'digital' });
     }
   });
   it('aceita o link inteiro e códigos sem as peças mais novas', async () => {
-    const look = surprise(defaultTheme());
+    const look = surprise(defaultTheme(), ALL).theme;
     expect(await fromCode(`https://exemplo.com/hub/#visual=${toCode(look)}`)).toEqual({ ...look, clock: 'digital' });
     const short = toCode(look).split('.').slice(0, 15).join('.');
     expect(await fromCode(short)).toMatchObject({ base: look.base, handle: look.handle, lettering: look.lettering });
@@ -52,10 +54,6 @@ describe('código do visual', () => {
   });
   it('recusa texto que não é um código', async () => {
     for (const bad of ['', 'oi', 'gaveta1', 'gaveta1.nordic.zzzzzz.10', 'gaveta2.x', toCode(defaultTheme()).replace('10', '999')]) expect(await fromCode(bad), bad).toBeNull();
-  });
-  it('surpresa nunca repete a cor atual', () => {
-    let now = defaultTheme();
-    for (let i = 0; i < 50; i++) { const next = surprise(now); expect(next.base).not.toBe(now.base); now = next; }
   });
 });
 
@@ -124,5 +122,56 @@ describe('enfeites na fileira', () => {
   it('fileira vazia ou sem largura não quebra', () => {
     expect(settle([], 300, 1000).at).toEqual([]);
     expect(settle(row(0.5), 0, 1000).at).toEqual([0]);
+  });
+});
+
+describe('me surpreenda', () => {
+  const drawers = [{}, {}, {}, {}];
+  it('todo ambiente passa por todos antes de repetir, e nunca repete a cor atual', () => {
+    let now = defaultTheme();
+    const names: string[] = [];
+    for (let i = 0; i < SCENES.length * 6; i++) {
+      const next = surprise(now, ALL, drawers);
+      expect(next.theme.base).not.toBe(now.base);
+      expect(next.name).not.toBe(names.at(-1));
+      names.push(next.name);
+      now = next.theme;
+    }
+    for (const { name } of SCENES) expect(names.filter((n) => n === name).length).toBeGreaterThanOrEqual(5);
+  });
+  it('o destaque de cada ambiente aparece sobre o móvel, e o metal também', () => {
+    for (const s of SCENES) for (const [base, accent] of s.colors) {
+      const { vars } = furniture(base);
+      for (const wall of ['--s0', '--s1', '--s2']) expect(contrast(accent, vars[wall]!), `${s.name} ${accent} em ${wall}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it('só muda o que a pessoa deixou', () => {
+    const mine = { ...defaultTheme(), base: '#123456', material: 'steel' as const };
+    for (let i = 0; i < 30; i++) {
+      expect(surprise(mine, ['pecas'], drawers)).toMatchObject({ theme: { base: '#123456', accent: mine.accent, wallpaper: mine.wallpaper } });
+      expect(surprise(mine, ['pecas'], drawers).colors).toBeUndefined();
+      const colors = surprise(mine, ['cores'], drawers);
+      expect(colors.theme.material).toBe('steel');
+      expect([colors.niche, colors.stickers]).toEqual([undefined, undefined]);
+      expect(surprise(mine, ['enfeites'], drawers).theme).toEqual(mine);
+    }
+  });
+  it('os enfeites cabem no móvel, valem no backup e se distinguem dos de quem usa', () => {
+    for (let i = 0; i < 200; i++) {
+      const { niche, stickers, colors } = surprise(defaultTheme(), ALL, drawers, { at: 'bottom', pieces: [] });
+      expect(niche!.at).toBe('bottom');
+      expect(niche!.pieces.length).toBeGreaterThanOrEqual(4);
+      expect(niche!.pieces.filter((p) => p.kind === 'luminaria').length).toBeLessThanOrEqual(1);
+      const all = [...niche!.pieces, ...stickers!.flat()];
+      for (const p of all) expect(p.x >= 0 && p.x <= 1 && Math.abs(p.angle) <= 180, JSON.stringify(p)).toBe(true);
+      expect(own(all)).toEqual([]);
+      expect(stickers).toHaveLength(4);
+      expect(colors).toHaveLength(4);
+      for (const c of colors!) { expect(c).toMatch(/^(#[0-9a-f]{6})?$/); expect(painted(c)).toBe(false); }
+    }
+    expect(painted('#123456')).toBe(true);
+  });
+  it('sem gavetas também funciona', () => {
+    expect(surprise(defaultTheme(), ALL)).toMatchObject({ colors: [], stickers: [] });
   });
 });

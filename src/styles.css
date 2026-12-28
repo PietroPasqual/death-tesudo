@@ -485,6 +485,14 @@ html[data-scale='larger'] { font-size: 125%; }
   .arrange > button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .piece[data-new='true'] { animation: land var(--slide) var(--ease); }
   .stickers .piece[data-new='true'] { animation-name: stick; }
+  .scene { font-size: .9375rem; & strong { display: inline-block; font-family: var(--font-label); font-size: 1.125rem; font-weight: 600; animation: stick var(--slide) var(--ease); } }
+  .draw-parts { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: .875rem; & legend { padding-bottom: 2px; font-size: .8125rem; color: var(--muted); } & label { display: flex; align-items: center; gap: 8px; cursor: pointer; } }
+  /* O sorteio mexe o móvel de cima para baixo, uma gaveta depois da outra. */
+  [data-drawn] .movel .front { animation: rattle 420ms var(--ease) both; }
+  [data-drawn] .gaveta:nth-child(2) .front { animation-delay: 70ms; } [data-drawn] .gaveta:nth-child(3) .front { animation-delay: 140ms; } [data-drawn] .gaveta:nth-child(n+4) .front { animation-delay: 210ms; }
+  [data-drawn] .niche .piece { animation: land 380ms var(--ease) both; }
+  [data-drawn] .niche .piece:nth-child(2n) { animation-delay: 80ms; } [data-drawn] .niche .piece:nth-child(3n) { animation-delay: 150ms; }
+  [data-drawn] .stickers .piece { animation: stick var(--slide) var(--ease) 260ms both; }
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
   .options.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .options.five .handle { zoom: .85; }
@@ -638,6 +646,7 @@ html[data-scale='larger'] { font-size: 125%; }
 @keyframes breathe { 50% { transform: scaleY(1.035); } }
 @keyframes steam { 50% { translate: 0 -2px; opacity: .25; } }
 @keyframes wag { to { rotate: -22deg; } }
+@keyframes rattle { 0% { translate: 0 -6px; } 45% { translate: 0 3px; } 100% { translate: 0; } }
 @keyframes stick { from { transform: scale(1.5); opacity: 0; } }
 @keyframes land { from { transform: translateY(-16px) scale(var(--size)); opacity: 0; } }
 @keyframes board-out { to { translate: calc(var(--dir) * -24px) 0; opacity: 0; } }

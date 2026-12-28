@@ -66,7 +66,7 @@ const settings = z.object({
 const spot = z.number().min(0).max(1);
 const piece = z.object({
   id, kind: z.enum([...THINGS, ...STICKERS]), x: spot, y: spot, size: z.number().min(0.4).max(2.5), angle: z.number().min(-180).max(180),
-  color: shade, flip: z.boolean().optional(), text: z.string().max(40).optional(), assetId: id.optional(),
+  color: shade, flip: z.boolean().optional(), drawn: z.boolean().optional(), text: z.string().max(40).optional(), assetId: id.optional(),
 });
 /** Um enfeite estragado sai sozinho, sem levar os outros. */
 const pieces = z.array(z.unknown()).max(200).transform((list): Piece[] => list.flatMap((p) => piece.safeParse(p).data ?? []));

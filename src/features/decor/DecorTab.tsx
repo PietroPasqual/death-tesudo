@@ -89,7 +89,7 @@ export function DecorTab({ workspace, groups, remember }: { workspace: Workspace
   const change = (changes: Partial<Piece>, asset?: Asset) => {
     if (!now) return;
     remember(selected + Object.keys(changes).join());
-    apply((s) => setRow(asset ? { ...s, assets: [...s.assets, asset] } : s, now.place, (pieces) => pieces.map((p) => (p.id === selected ? { ...p, ...changes } : p))));
+    apply((s) => setRow(asset ? { ...s, assets: [...s.assets, asset] } : s, now.place, (pieces) => pieces.map((p) => (p.id === selected ? { ...p, ...changes, drawn: undefined } : p))));
   };
   const remove = (id: string) => {
     const from = placed.find((p) => p.piece.id === id);
@@ -103,7 +103,7 @@ export function DecorTab({ workspace, groups, remember }: { workspace: Workspace
     const from = placed.find((p) => p.piece.id === id);
     if (!from) return;
     if (start) { remember(`mover${id}${Date.now()}`); setSelected(id); }
-    const next = { ...from.piece, x: to.x, y: to.y };
+    const next = { ...from.piece, x: to.x, y: to.y, drawn: undefined };
     const full = to.place !== from.place && (groups.find((g) => g.id === to.place)?.stickers?.length ?? 0) >= MOST.front;
     apply((s) => (to.place === from.place || full
       ? setRow(s, from.place, (pieces) => pieces.map((p) => (p.id === id ? next : p)))
@@ -160,7 +160,7 @@ export function DecorTab({ workspace, groups, remember }: { workspace: Workspace
         </div>
         {niche && <button type="button" className="btn justify-self-start" onClick={() => {
           remember('todos-nichos');
-          apply((s) => ({ ...s, workspaces: s.workspaces.map((w) => (w.id === workspace.id ? w : { ...w, niche: { ...niche, pieces: niche.pieces.map((p) => ({ ...p, id: uid() })) } })) }));
+          apply((s) => ({ ...s, workspaces: s.workspaces.map((w) => (w.id === workspace.id ? w : { ...w, niche: { ...niche, pieces: niche.pieces.map((p) => ({ ...p, id: uid(), drawn: undefined })) } })) }));
           toast('Nicho repetido em todos os workspaces');
         }}>Repetir em todos os workspaces</button>}
       </section>

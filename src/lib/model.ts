@@ -58,6 +58,8 @@ export interface Piece {
   /** Vazia ou ausente: a cor do desenho. */
   color?: string;
   flip?: boolean; text?: string; assetId?: string;
+  /** Posto pelo “Me surpreenda” e nunca ajustado à mão: um sorteio novo pode trocar. */
+  drawn?: boolean;
 }
 export interface Niche { at: 'top' | 'bottom'; pieces: Piece[] }
 export interface Look { id: string; name: string; theme: Theme }
