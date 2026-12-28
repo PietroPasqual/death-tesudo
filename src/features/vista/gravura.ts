@@ -37,8 +37,8 @@ export function carver(seed: number) {
       const long = reach * between(0.55, 1), gap = 4;
       path += cut(px + dx * gap, py + dy * gap, px + dx * (gap + long), py + dy * (gap + long), between(2.4, 3.8));
     };
-    for (let t = 0.04; t < 1; t += 0.13) { const lean = (t - 0.5) * 0.9; ray(x + w * t, y, lean, -1); }
-    for (let t = 0.06; t < 1; t += 0.17) { const lean = (t - 0.5) * 0.7; ray(x, y + h * t, -1, lean); ray(x + w, y + h * t, 1, lean); }
+    for (let t = 0.04; t < 1; t += 0.18) { const lean = (t - 0.5) * 0.9; ray(x + w * t, y, lean, -1); }
+    for (let t = 0.06; t < 1; t += 0.24) { const lean = (t - 0.5) * 0.7; ray(x, y + h * t, -1, lean); ray(x + w, y + h * t, 1, lean); }
     return path;
   };
 
@@ -59,8 +59,5 @@ export function carver(seed: number) {
   };
   const woods = (trees: readonly Point[], floor: number) => trees.map(([x, tall]) => pine(x, floor, tall)).reduce((all, p) => ({ shape: all.shape + p.shape, cuts: all.cuts + p.cuts }), { shape: '', cuts: '' });
 
-  /** Falhas da tinta: pontinhos onde o papel aparece. */
-  const specks = (x: number, y: number, w: number, h: number, many: number) => Array.from({ length: many }, () => { const px = x + random() * w, py = y + random() * h, s = between(0.7, 1.9); return `M${n(px)} ${n(py)}l${n(s)} ${n(s * 0.4)} ${n(-s * 0.5)} ${n(s)}z`; }).join('');
-
-  return { random, between, block, box, cut, rays, woods, specks };
+  return { random, between, block, box, cut, rays, woods };
 }
