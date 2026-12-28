@@ -45,13 +45,13 @@
 
 /* Quatro tintas e o papel. */
 .l-casa { & .tinta { fill: var(--tinta); } & .papel, & .l-fumaca { fill: var(--papel); } & .barro { fill: var(--barro); } & .verde { fill: var(--mata); } & .madeira { fill: #dd8a4a; } & .pedra { fill: #a89f8c; } & .moita { fill: var(--mata); } }
-.l-veios { opacity: .5; } .l-folhagem { fill: #174a3c; } .l-falhas { opacity: .55; } .l-moita { fill: var(--mata); }
+.l-folhagem { fill: #174a3c; }
 .l-janela, .l-porta { cursor: pointer; }
 .l-vidro { fill: #1c2a3b; transition: fill 160ms; } .l-reflexo { fill: #4c6076; }
 .l-dentro { opacity: 0; fill: var(--tinta); transition: opacity 160ms; & .tela { fill: var(--ouro); } }
 .l-luz { fill: var(--ouro); opacity: 0; transition: opacity 200ms; }
 .l-janela[data-on='true'] { & .l-vidro { fill: var(--ouro); } & :is(.l-dentro, .l-luz) { opacity: 1; } & .l-reflexo { opacity: 0; } }
-.l-clarao, .l-chama { fill: var(--ouro); } .entrada[data-sky='dia'] .l-chama { fill: var(--papel); }
+.l-clarao { fill: var(--ouro); }
 .l-folha { transform-origin: 187px 280px; transition: transform 420ms cubic-bezier(.3, 0, .2, 1); }
 .l-porta:hover .l-folha { transform: scaleX(.86); }
 .l-facho { fill: var(--ouro); opacity: 0; transition: opacity 300ms; }
