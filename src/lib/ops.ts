@@ -1,5 +1,5 @@
 /** Mutações puras do snapshot. Registros não alterados mantêm a mesma referência (o adapter depende disso). */
-import { slugify, TAB_COLORS, uid, type Group, type HubSnapshot, type Item, type TabColor, type Workspace } from './model';
+import { slugify, TAB_COLORS, uid, type Group, type HubSnapshot, type Item, type Workspace } from './model';
 
 type S = HubSnapshot;
 const bySort = <T extends { sortOrder: number }>(a: T, b: T) => a.sortOrder - b.sortOrder;
@@ -18,7 +18,7 @@ export function upsert<T extends { id: string }>(list: T[], record: T): T[] {
 export const patch = <T extends { id: string }>(list: T[], id: string, changes: Partial<T>): T[] =>
   list.map((r) => (r.id === id ? { ...r, ...changes } : r));
 
-export const tabColor = (w: Workspace): TabColor => w.color ?? TAB_COLORS[Math.abs(Math.trunc(w.sortOrder)) % TAB_COLORS.length]!;
+export const tabColor = (w: Workspace): string => w.color ?? TAB_COLORS[Math.abs(Math.trunc(w.sortOrder)) % TAB_COLORS.length]!;
 
 export function addWorkspace(s: S, name: string): { snapshot: S; id: string } {
   const id = uid();
@@ -108,8 +108,9 @@ export function duplicateItem(s: S, id: string): S {
 }
 
 export function assetsInUse(s: S): Set<string | undefined> {
-  const themes = [s.settings.globalTheme, ...s.workspaces.map((w) => w.themeOverride)];
-  return new Set([...s.items.map((i) => i.iconAssetId), ...themes.map((t) => t?.wallpaper?.assetId)]);
+  const themes = [s.settings.globalTheme, s.settings.night?.theme, ...s.workspaces.map((w) => w.themeOverride), ...(s.settings.looks ?? []).map((l) => l.theme)];
+  const pieces = [...s.workspaces.flatMap((w) => w.niche?.pieces ?? []), ...s.groups.flatMap((g) => g.stickers ?? [])];
+  return new Set([...s.items.map((i) => i.iconAssetId), ...pieces.map((p) => p.assetId), ...themes.map((t) => t?.wallpaper?.assetId)]);
 }
 /** Imagens trocadas ou de apps removidos continuam no banco para o Desfazer; aqui elas saem. */
 export function dropUnusedAssets(s: S): S {

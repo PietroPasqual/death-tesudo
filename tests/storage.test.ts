@@ -4,7 +4,7 @@ import { newItem } from '../src/lib/model';
 import { buildSnapshot } from '../src/lib/templates';
 import * as ops from '../src/lib/ops';
 import { decryptText, encryptText, isEncrypted } from '../src/storage/crypto-backup';
-import { dropUnusedAssets } from '../src/lib/ops';
+import { assetsInUse, dropUnusedAssets } from '../src/lib/ops';
 import { HubDB } from '../src/storage/db';
 import { IndexedDBAdapter } from '../src/storage/indexeddb';
 import { mergeSnapshots, parseBackup, serializeSnapshot } from '../src/storage/serialize';
@@ -143,6 +143,31 @@ describe('backup', () => {
     s.settings.behavior.showDesk = false;
     const { snapshot } = parseBackup(await serializeSnapshot(s, { includeAssets: false }));
     expect(snapshot.settings.behavior.showDesk).toBe(false);
+  });
+
+  it('o backup guarda a personalização e descarta só o valor estragado', async () => {
+    const s = buildSnapshot(['dev']);
+    const look = { ...s.settings.globalTheme, base: '#5a1f2b', handle: 'knob' as const, metal: 'copper' as const, label: '#fff3d6', lettering: 'hand' as const, material: 'wood' as const, shape: 'round' as const, clock: 'hands' as const, scale: 'large' as const };
+    s.settings = { ...s.settings, globalTheme: look, plaque: 'Oficina', looks: [{ id: 'v1', name: 'Vinho', theme: look }], night: { when: 'hours', from: '18:00', to: '07:00', theme: look } };
+    s.groups[0] = { ...s.groups[0]!, color: '#234a3a', symbol: 'codigo', material: 'wood', metal: 'copper', label: '#fff3d6', stickers: [{ id: 'a1', kind: 'fita', x: 0.2, y: 0.5, size: 1, angle: -6, text: 'oi' }] };
+    s.workspaces[0] = { ...s.workspaces[0]!, color: '#123456', niche: { at: 'top', pieces: [{ id: 'n1', kind: 'gato', x: 0.8, y: 1, size: 1.2, angle: 0, flip: true }] } };
+    const text = await serializeSnapshot(s, { includeAssets: false });
+    expect(parseBackup(text).snapshot.settings).toEqual(s.settings);
+    expect(parseBackup(text).snapshot.groups[0]).toEqual(s.groups[0]);
+    expect(parseBackup(text).snapshot.workspaces[0]).toEqual(s.workspaces[0]);
+    // Um enfeite que esta versão não conhece sai sozinho.
+    expect(parseBackup(text.replace('"kind": "gato"', '"kind": "dragao"')).snapshot.workspaces[0]!.niche).toEqual({ at: 'top', pieces: [] });
+    const broken = JSON.parse(text);
+    broken.settings.globalTheme.metal = 'ouro';
+    expect(parseBackup(JSON.stringify(broken)).snapshot.settings.globalTheme).toMatchObject({ base: '#5a1f2b', handle: 'knob' });
+  });
+
+  it('imagem de fundo de um visual guardado não é apagada como sobra', () => {
+    const s = buildSnapshot(['dev']);
+    const theme = { ...s.settings.globalTheme, wallpaper: { kind: 'image' as const, value: '', assetId: 'fundo', blur: 0, scrim: 0.5 } };
+    expect(assetsInUse({ ...s, workspaces: [{ ...s.workspaces[0]!, niche: { at: 'top', pieces: [{ id: 'r', kind: 'retrato', x: 0, y: 0, size: 1, angle: 0, assetId: 'foto' }] } }] }).has('foto')).toBe(true);
+    expect(assetsInUse({ ...s, settings: { ...s.settings, night: { when: 'system', from: '18:00', to: '07:00', theme } } }).has('fundo')).toBe(true);
+    expect(assetsInUse({ ...s, settings: { ...s.settings, looks: [{ id: 'v1', name: 'Praia', theme }] } }).has('fundo')).toBe(true);
   });
 
   it('junta as notas do mesmo workspace em vez de esconder uma', () => {

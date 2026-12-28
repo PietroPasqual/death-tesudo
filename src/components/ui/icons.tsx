@@ -14,6 +14,7 @@ const icon = (outline: string, solid?: ReactNode) =>
 export const SearchIcon = icon('M16.5 10a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z', <path d="m16.4 14 5.3 5.3-2.4 2.4-5.3-5.3z" />);
 export const ToolsIcon = icon('M8 5H5v16h14V5h-3M8.5 12h7M8.5 16.5h4.5', <path d="M8 2h8v6H8z" />);
 export const EditIcon = icon('M9 19.5 20.5 8 16 3.5 4.5 15M13 6.5l4.5 4.5', <path d="M4 14.2 9.8 20 2.5 21.5z" />);
+export const BrushIcon = icon('M10.5 13.5 19 3.5l2 2L12 15', <path d="M9.8 12.8c2.2.4 3.3 1.9 3.2 3.7-.2 3.4-3.7 5.3-10 4.7 1.7-1 2-2.3 2.2-4 .3-2.7 2-4.8 4.6-4.4z" />);
 export const SettingsIcon = icon('M3 7h18M3 17h18', <path d="M13 3h5v8h-5zM6 13h5v8H6z" />);
 export const GridIcon = icon('M4 14h6v6H4zM14 4h6v16h-6z', <path d="M3 3h8v8H3z" />);
 export const ColumnsIcon = icon('M4 4h6v16H4zM14 4h6v16h-6z', <path d="M4 4h6v5H4zM14 4h6v5h-6z" />);

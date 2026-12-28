@@ -5,7 +5,7 @@ import { ActionIcon, CalcIcon, GuideIcon, LinkIcon, NoteIcon, SearchIcon } from 
 import { focusTab, listTabs, searchBookmarks, type Tab } from '../../lib/extension';
 import { calculate, formatResult } from '../../lib/math-parser';
 import { openUrl } from '../../lib/open';
-import { buildDocs, search, type Doc } from '../../lib/search';
+import { buildDocs, search, type Doc, fold } from '../../lib/search';
 import { apply, setDialog, setWorkspace, toast, toggleEditing, useHub } from '../../state/store';
 import { exportBackup } from '../import-export/backup';
 import { openItem } from '../grid/actions';
@@ -19,6 +19,9 @@ const EntryIcon = ({ kind = 'link' }: { kind?: string }) => {
   const Icon = ICONS[kind as keyof typeof ICONS] ?? LinkIcon;
   return <Icon size={20} />;
 };
+
+/** O que alguém digita quando quer mudar a cara do hub. */
+const LOOK_WORDS = ['personalizar', 'aparencia', 'visual', 'cores', 'tema', 'temas', 'enfeites', 'adesivos', 'nicho', 'estampa'];
 
 export default function Palette() {
   const snapshot = useHub((s) => s.snapshot!);
@@ -45,9 +48,10 @@ export default function Palette() {
     ['tema: próximo preset', () => {
       apply((s) => {
         const at = PRESETS.findIndex((p) => p.id === s.settings.globalTheme.preset);
-        return { ...s, settings: { ...s.settings, globalTheme: { ...s.settings.globalTheme, preset: PRESETS[(at + 1) % PRESETS.length]!.id } } };
+        return { ...s, settings: { ...s.settings, globalTheme: { ...s.settings.globalTheme, preset: PRESETS[(at + 1) % PRESETS.length]!.id, base: '' } } };
       });
     }],
+    ['personalizar o visual', () => setDialog({ type: 'look' })],
     ['widgets (notas, inbox, pomodoro)', () => setDialog({ type: 'widgets' })],
     ['configurações', () => setDialog({ type: 'settings' })],
   ];
@@ -63,6 +67,8 @@ export default function Palette() {
     },
   });
   const tabEntries = (list: Tab[], group?: string) => list.slice(0, 8).map((t): Entry => ({ key: `tab-${t.id}`, label: t.title || t.url || 'Aba', detail: 'aba aberta', group, run: () => { void focusTab(t); close(); } }));
+
+  const look: Entry = { key: 'visual', icon: 'action', label: 'Personalizar o visual', detail: '', run: () => setDialog({ type: 'look' }) };
 
   let entries: Entry[];
   if (query.startsWith('=')) {
@@ -91,6 +97,7 @@ export default function Palette() {
       ...top.map((d) => fromDoc(d, recent.length ? 'Usados por último' : 'Apps')),
       { key: 'novo', icon: 'action', label: 'Novo app', detail: '', group: 'Ações', run: () => setDialog({ type: 'item' }) },
       { key: 'notas', icon: 'note', label: 'Abrir notas', detail: '', group: 'Ações', run: () => setDialog({ type: 'widgets', focus: 'notes' }) },
+      { ...look, group: 'Ações' },
       { key: 'edicao', icon: 'action', label: 'Organizar gavetas', detail: '', group: 'Ações', run: () => { toggleEditing(); close(); } },
       ...tabEntries(tabs, 'Abas abertas'),
       ...apps.filter((d) => !top.includes(d)).slice(0, 25).map((d) => fromDoc(d, 'Outros apps')),
@@ -104,7 +111,9 @@ export default function Palette() {
     );
     const engine = snapshot.searchEngines.find((e) => e.prefix === 'g') ?? snapshot.searchEngines[0];
     const term = query.trim();
-    if (!entries.length && term && engine) {
+    const wantsWeb = !entries.length;
+    if (term.length > 3 && LOOK_WORDS.some((word) => word.startsWith(fold(term)))) entries.push(look);
+    if (wantsWeb && term && engine) {
       entries.push({ key: 'web', icon: 'search', label: `Buscar “${term}” em ${engine.name}`, detail: 'busca', run: () => { open(engine.template.replace('{q}', encodeURIComponent(term))); close(); } });
     }
   }

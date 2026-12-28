@@ -17,7 +17,7 @@ export interface Doc {
   last: number;
 }
 
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
 
 export function buildDocs(s: HubSnapshot): Doc[] {

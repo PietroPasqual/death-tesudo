@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { TAB_COLORS, slugify, uid, type Asset, type HubSnapshot } from '../lib/model';
+import { PATTERNS, STICKERS, SYMBOLS, TAB_COLORS, THINGS, slugify, uid, type Asset, type HubSnapshot, type Piece } from '../lib/model';
 import { assetsInUse } from '../lib/ops';
 import { sanitizeUrl } from '../lib/url-guard';
 import type { ImportReport } from './adapter';
@@ -19,7 +19,13 @@ const url = z.string().transform((v, ctx) => {
 const link = z.object({ id, label: text, url });
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const gradient = z.string().max(200).regex(/^(#[0-9a-f]{6}|linear-gradient\([#0-9a-z ,%.]+\))?$/i);
-const theme = z.object({
+const wallpaper = z.union([gradient, z.enum(PATTERNS)]);
+const shade = z.union([color, z.literal('')]).optional().catch(undefined);
+const handle = z.enum(['shell', 'knob', 'bar', 'ring', 'cut']).optional().catch(undefined);
+const metal = z.enum(['accent', 'brass', 'copper', 'nickel', 'black']);
+const lettering = z.enum(['condensed', 'typewriter', 'hand', 'serif']).optional().catch(undefined);
+const material = z.enum(['plain', 'wood', 'steel', 'linen', 'slats']).optional().catch(undefined);
+export const theme = z.object({
   preset: z.enum(['gaveta', 'graphite', 'oled', 'nordic', 'paper', 'editorial']),
   accent: color,
   radius: z.number().min(0).max(32),
@@ -27,13 +33,23 @@ const theme = z.object({
   surface: z.enum(['solid', 'soft', 'glass']),
   iconStyle: z.enum(['color', 'mono', 'monogram']),
   wallpaper: z.object({
-    kind: z.enum(['none', 'color', 'gradient', 'image']),
-    value: gradient,
+    kind: z.enum(['none', 'color', 'gradient', 'pattern', 'image']),
+    value: wallpaper,
     assetId: id.optional(),
     blur: z.number().min(0).max(40),
     scrim: z.number().min(0).max(1),
   }),
+  base: shade,
+  handle,
+  metal: z.union([metal, color]).optional().catch(undefined),
+  label: shade,
+  lettering,
+  material,
+  shape: z.enum(['folder', 'round', 'square']).optional().catch(undefined),
+  clock: z.enum(['digital', 'hands', 'none']).optional().catch(undefined),
+  scale: z.enum(['normal', 'large', 'larger']).optional().catch(undefined),
 });
+const hour = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const settings = z.object({
   id: z.literal('singleton'),
   globalTheme: theme,
@@ -43,13 +59,28 @@ const settings = z.object({
   lastChangeAt: z.number().optional(),
   checklist: z.array(z.object({ id, text, done: z.boolean() })).default([]),
   timezones: z.array(z.string().max(60)).default([]),
+  plaque: z.string().max(60).optional().catch(undefined),
+  night: z.object({ when: z.enum(['system', 'hours']), from: hour, to: hour, theme }).optional().catch(undefined),
+  looks: z.array(z.object({ id, name: text, theme })).max(100).optional().catch(undefined),
 });
+const spot = z.number().min(0).max(1);
+const piece = z.object({
+  id, kind: z.enum([...THINGS, ...STICKERS]), x: spot, y: spot, size: z.number().min(0.4).max(2.5), angle: z.number().min(-180).max(180),
+  color: shade, flip: z.boolean().optional(), text: z.string().max(40).optional(), assetId: id.optional(),
+});
+/** Um enfeite estragado sai sozinho, sem levar os outros. */
+const pieces = z.array(z.unknown()).max(200).transform((list): Piece[] => list.flatMap((p) => piece.safeParse(p).data ?? []));
 const workspace = z.object({
   id, name: text.min(1), slug: text, sortOrder: z.number(), viewMode: z.enum(['bento', 'columns', 'focus']),
   themeOverride: theme.partial().optional(),
-  color: z.enum(TAB_COLORS).optional().catch(undefined),
+  color: z.union([z.enum(TAB_COLORS), color]).optional().catch(undefined),
+  niche: z.object({ at: z.enum(['top', 'bottom']), pieces }).optional().catch(undefined),
 });
-const group = z.object({ id, workspaceId: id, name: text, sortOrder: z.number(), isCollapsed: z.boolean(), isRoutine: z.boolean() });
+const group = z.object({
+  id, workspaceId: id, name: text, sortOrder: z.number(), isCollapsed: z.boolean(), isRoutine: z.boolean(), 
+  color: shade, symbol: z.enum(SYMBOLS).optional().catch(undefined),
+  material, handle, metal: metal.optional().catch(undefined), lettering, label: shade, stickers: pieces.optional().catch(undefined),
+});
 const item = z.object({
   id, workspaceId: id, groupId: id, title: text.min(1), url, size: z.enum(['1x1', '2x1', '2x2']), note: text,
   tags: z.array(text).max(50), subLinks: z.array(link).max(100), environments: z.array(link).max(20),

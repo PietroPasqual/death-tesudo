@@ -24,15 +24,15 @@ function Notes({ focus }: { focus?: boolean }) {
     apply((s) => ({ ...s, scratchpads: ops.upsert(s.scratchpads, record) }));
   };
   return (
-    <section className="widget">
-      <div className="flex flex-wrap items-center gap-2">
+    <section className="widget folha bloco">
+      <div className="bloco-topo">
         <h3 className="mr-auto">Bloco de notas</h3>
         <button className="btn btn-quiet" aria-pressed={global} title="Usar uma nota única em todos os workspaces" onClick={() => setGlobal(!global)}>Global</button>
         <button className="btn btn-quiet" aria-pressed={preview} onClick={() => setPreview(!preview)}>Prévia</button>
         <button className="btn btn-quiet" disabled={!pad?.content} onClick={() => void navigator.clipboard?.writeText(pad!.content).then(() => toast('Nota copiada'), () => toast('Não foi possível copiar'))}>Copiar</button>
       </div>
-      {preview ? <div className="field min-h-32"><Markdown source={pad?.content ?? ''} /></div> : (
-        <textarea className="field min-h-32" aria-label="Bloco de notas" data-focus={focus ? '' : undefined} placeholder="Markdown: # título, - lista, **negrito**" value={pad?.content ?? ''} onChange={(e) => save(e.target.value)} />
+      {preview ? <div className="field"><Markdown source={pad?.content ?? ''} /></div> : (
+        <textarea className="field" aria-label="Bloco de notas" data-focus={focus ? '' : undefined} placeholder="Markdown: # título, - lista, **negrito**" value={pad?.content ?? ''} onChange={(e) => save(e.target.value)} />
       )}
     </section>
   );
@@ -151,7 +151,7 @@ function Checklist() {
   const section = useRef<HTMLElement>(null);
   const set = (checklist: typeof list) => apply((s) => ({ ...s, settings: { ...s.settings, checklist } }));
   return (
-    <section ref={section} className="widget">
+    <section ref={section} className="widget folha lista">
       <h3>Checklist</h3>
       {list.map((c, at) => (
         <div key={c.id} className="flex items-center gap-2">
