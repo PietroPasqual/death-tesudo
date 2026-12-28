@@ -7,7 +7,8 @@ import { Plate } from '../features/import-export/Plate';
 import { initVault } from '../storage/file-vault';
 import { Board } from '../features/grid/Board';
 import { Wallpaper } from '../features/theming/Wallpaper';
-import { applyTheme } from '../features/theming/apply';
+import { Niche } from '../features/decor';
+import { applyTheme, tabPaint } from '../features/theming/apply';
 import { dayTheme, useNight } from '../features/theming/night';
 import { WorkspaceTabs, WorkspaceTools } from '../features/workspaces/WorkspaceBar';
 import { effectiveTheme } from '../lib/model';
@@ -96,12 +97,14 @@ export function App() {
             <button className="btn btn-quiet btn-icon" aria-label="Configurações" title="Configurações" onClick={() => setDialog({ type: 'settings' })}><SettingsIcon size={20} /></button>
           </div>
         </header>
-        <main className="arquivo" data-view={workspace.viewMode} data-tab={tabColor(workspace)}>
+        <main className="arquivo" data-view={workspace.viewMode} {...tabPaint(tabColor(workspace))}>
           <WorkspaceTabs />
           <div className="movel" id="movel" role="tabpanel" aria-label={workspace.name}>
             {snapshot.settings.plaque && <p className="plaque"><span>{snapshot.settings.plaque}</span></p>}
             {editing && <WorkspaceTools key={`edicao-${workspace.id}`} />}
-            <Board key={workspace.id} view={workspace.viewMode} iconStyle={theme.iconStyle} />
+            <Niche niche={workspace.niche} at="top" />
+            <Board key={workspace.id} view={workspace.viewMode} iconStyle={theme.iconStyle} handle={theme.handle} />
+            <Niche niche={workspace.niche} at="bottom" />
           </div>
         </main>
         {isWide && snapshot.settings.behavior.showDesk !== false && <Boundary onError={() => {}}><Suspense><Desk /></Suspense></Boundary>}

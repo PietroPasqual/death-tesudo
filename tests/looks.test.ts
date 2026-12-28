@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { contrast, furniture, onAccent } from '../src/features/theming/apply';
+import { contrast, furniture, onAccent, drawerPaint, tabPaint } from '../src/features/theming/apply';
 import { isNight } from '../src/lib/night';
+import { settle } from '../src/features/decor/settle';
 import { pickColors } from '../src/features/theming/photo';
 import { fromCode, RECIPES, surprise, toCode } from '../src/features/theming/looks';
 import { defaultTheme, GRADIENTS } from '../src/lib/model';
@@ -81,5 +82,47 @@ describe('dia e noite', () => {
     expect(isNight(night, '12:00', false)).toBe(true);
     expect(isNight(night, '20:00', true)).toBe(false);
     expect(isNight({ ...night, when: 'system' }, '20:00', true)).toBe(true);
+  });
+});
+
+describe('peças livres', () => {
+  it('metal e estampa livres vão e voltam pelo link', async () => {
+    const look = { ...defaultTheme(), metal: '#a1b2c3', wallpaper: { kind: 'pattern' as const, value: 'azulejo', blur: 0, scrim: 0.6 } };
+    expect(await fromCode(toCode(look))).toMatchObject({ metal: '#a1b2c3', wallpaper: look.wallpaper });
+    expect(await fromCode(toCode(look).replace('pazulejo', 'poutra'))).toMatchObject({ wallpaper: { kind: 'none' } });
+  });
+  it('gaveta sem nada próprio não muda; trocar só o metal repete o puxador do móvel', () => {
+    const plain = drawerPaint({});
+    expect(Object.values(plain.data).every((v) => v === undefined)).toBe(true);
+    expect(plain.style).toEqual({});
+    expect(drawerPaint({ metal: 'copper' }, 'bar').data).toMatchObject({ 'data-metal': 'copper', 'data-handle': 'bar' });
+  });
+  it('a letra da guia se lê em qualquer cor livre', () => {
+    for (const color of ['#000000', '#ffffff', '#808080', '#ff0000', '#2040ff']) expect(contrast(tabPaint(color).style!['--on-tab']!, color)).toBeGreaterThanOrEqual(4.5);
+    expect(tabPaint('coral')).toEqual({ 'data-tab': 'coral' });
+  });
+});
+
+describe('enfeites na fileira', () => {
+  const row = (...xs: number[]) => xs.map((x) => ({ x, width: 60 }));
+  it('na largura cheia ficam onde foram postos, até um sobre o outro', () => {
+    expect(settle(row(0.2, 0.5, 0.52), 1000, 1000)).toEqual({ at: [200, 500, 520], scale: 1 });
+  });
+  it('no celular se afastam, e ninguém sai da fileira', () => {
+    const { at, scale } = settle(row(0.1, 0.18, 0.26, 0.9), 320, 1080);
+    expect(scale).toBe(1);
+    for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThan(54);
+    expect(at[0]).toBeGreaterThanOrEqual(30);
+    expect(at[3]).toBeLessThanOrEqual(290);
+  });
+  it('sem espaço, encolhem juntos', () => {
+    const { at, scale } = settle(row(...Array.from({ length: 12 }, (_, i) => i / 11)), 320, 1080);
+    expect(scale).toBeLessThan(0.6);
+    expect(Math.max(...at) + 30 * scale).toBeLessThanOrEqual(320.01);
+    expect(Math.min(...at) - 30 * scale).toBeGreaterThanOrEqual(-0.01);
+  });
+  it('fileira vazia ou sem largura não quebra', () => {
+    expect(settle([], 300, 1000).at).toEqual([]);
+    expect(settle(row(0.5), 0, 1000).at).toEqual([0]);
   });
 });

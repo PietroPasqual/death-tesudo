@@ -36,9 +36,11 @@ Clique na frente de uma gaveta para abrir ou fechar o grupo.
 
 Na busca: `!gh termo` (bangs), `> ação`, `= 1450 * 1.12` (calculadora).
 - **Personalizar** (pincel no topo): cores (também tiradas de uma foto), material do móvel, puxadores, letra,
-  formato dos ícones, relógio, placa com seu nome, e cor e símbolo por gaveta. Vale para todos os workspaces
+  formato dos ícones, relógio, placa com seu nome, estampa na parede, e peças próprias por gaveta. Vale para todos os workspaces
   ou só um, e pode trocar sozinho de dia e de noite. Dá para guardar visuais e mandar um por link; o link
-  não leva a placa, as cores das gavetas nem a imagem de fundo.
+  não leva a placa, os enfeites, as gavetas nem a imagem de fundo.
+- **Enfeites**: um nicho no móvel com objetos (a luminária acende à noite, a planta cresce com o uso) e adesivos
+  nas gavetas, com fita rotuladora ou imagem sua. Tudo se arrasta no próprio móvel.
 
 ## Dados e backup
 

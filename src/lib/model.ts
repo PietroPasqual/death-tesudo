@@ -10,12 +10,20 @@ export type TextScale = 'normal' | 'large' | 'larger';
 export const SYMBOLS = ['casa', 'trabalho', 'estudo', 'codigo', 'musica', 'jogo', 'compras', 'viagem', 'dinheiro', 'cafe', 'camera', 'planta', 'coracao'] as const;
 export type SymbolId = (typeof SYMBOLS)[number];
 export type Metal = 'accent' | 'brass' | 'copper' | 'nickel' | 'black';
+/** Objetos que ficam em pé no nicho. */
+export const THINGS = ['gato', 'planta', 'cacto', 'luminaria', 'livros', 'caneca', 'radio', 'globo', 'retrato', 'trofeu', 'controle', 'robo', 'violao'] as const;
+/** Adesivos das gavetas. `fita` leva um texto e `imagem`, um arquivo de quem usa. */
+export const STICKERS = ['estrela', 'raio', 'sorriso', 'flor', 'amor', 'foguete', 'arcoiris', 'cogumelo', 'disco', 'planeta', 'pata', 'fita', 'imagem'] as const;
+export type ThingId = (typeof THINGS)[number];
+export type StickerId = (typeof STICKERS)[number];
+export const PATTERNS = ['azulejo', 'folhas', 'ondas', 'bolinhas', 'listras', 'xadrez'] as const;
 export type Lettering = 'condensed' | 'typewriter' | 'hand' | 'serif';
 export type ViewMode = 'bento' | 'columns' | 'focus';
 export type TileSize = '1x1' | '2x1' | '2x2';
 
 export interface Wallpaper {
-  kind: 'none' | 'color' | 'gradient' | 'image';
+  /** Em `pattern`, `value` é uma das estampas de PATTERNS. */
+  kind: 'none' | 'color' | 'gradient' | 'pattern' | 'image';
   value: string;
   assetId?: string;
   blur: number;
@@ -32,7 +40,8 @@ export interface Theme {
   /** Cor do móvel escolhida à mão; os outros tons saem dela. Vazia ou ausente: a do preset. */
   base?: string;
   handle?: Handle;
-  metal?: Metal;
+  /** Um dos metais prontos ou uma cor livre (#rrggbb). */
+  metal?: Metal | (string & {});
   /** Cor do papel das etiquetas. Vazia ou ausente: a do preset. */
   label?: string;
   lettering?: Lettering;
@@ -43,6 +52,14 @@ export interface Theme {
 }
 /** O visual da noite, e quando ele entra: junto com o sistema ou por horário. */
 export interface Night { when: 'system' | 'hours'; from: string; to: string; theme: Theme }
+/** Um enfeite: objeto no nicho ou adesivo em uma gaveta. `x` e `y` vão de 0 a 1 no espaço livre onde ele está. */
+export interface Piece {
+  id: string; kind: ThingId | StickerId; x: number; y: number; size: number; angle: number;
+  /** Vazia ou ausente: a cor do desenho. */
+  color?: string;
+  flip?: boolean; text?: string; assetId?: string;
+}
+export interface Niche { at: 'top' | 'bottom'; pieces: Piece[] }
 export interface Look { id: string; name: string; theme: Theme }
 export interface Link { id: string; label: string; url: string }
 export interface ChecklistEntry { id: string; text: string; done: boolean }
@@ -70,13 +87,20 @@ export interface Workspace {
   id: string; name: string; slug: string; sortOrder: number; viewMode: ViewMode;
   themeOverride?: Partial<Theme>;
   /** Sem cor escolhida, vale a da posição (ops.tabColor). */
-  color?: TabColor;
+  color?: TabColor | (string & {});
+  /** Vão aberto no móvel, com os objetos de quem usa. */
+  niche?: Niche;
 }
 export interface Group {
   id: string; workspaceId: string; name: string; sortOrder: number; isCollapsed: boolean; isRoutine: boolean;
   /** Cor da frente desta gaveta. Vazia ou ausente: a do móvel. */
   color?: string;
   symbol?: SymbolId;
+  /** Peças só desta gaveta. Ausentes: as do móvel. */
+  material?: Material; handle?: Handle; metal?: Metal; lettering?: Lettering;
+  /** Papel da etiqueta desta gaveta. */
+  label?: string;
+  stickers?: Piece[];
 }
 export interface Item {
   id: string; workspaceId: string; groupId: string; title: string; url: string; size: TileSize;

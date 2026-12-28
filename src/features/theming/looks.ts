@@ -1,4 +1,4 @@
-import { GRADIENTS, type ClockFace, type Handle, type IconShape, type Lettering, type Material, type Theme } from '../../lib/model';
+import { GRADIENTS, PATTERNS, type ClockFace, type Handle, type IconShape, type Lettering, type Material, type Theme } from '../../lib/model';
 
 /** Combinações que funcionam juntas: cor do móvel, destaque, metal e papel da etiqueta. */
 export const RECIPES = [
@@ -37,10 +37,11 @@ const full = (code = '') => (code === '-' ? '' : `#${code}`);
 /** Um visual em texto curto, para mandar a outra pessoa. Imagem de fundo não cabe e fica de fora. */
 export function toCode(t: Theme): string {
   const w = t.wallpaper;
-  const wall = w.kind === 'color' ? `c${bare(w.value)}` : w.kind === 'gradient' ? `g${GRADIENTS.indexOf(w.value)}` : '-';
+  const wall = w.kind === 'color' ? `c${bare(w.value)}` : w.kind === 'gradient' ? `g${GRADIENTS.indexOf(w.value)}` : w.kind === 'pattern' ? `p${w.value}` : '-';
+  const metal = t.metal ?? 'accent';
   return [
     'gaveta1', t.preset, bare(t.accent), t.radius, t.density, t.surface, t.iconStyle, bare(t.base), t.handle ?? 'shell',
-    t.metal ?? 'accent', bare(t.label), t.lettering ?? 'condensed', wall, w.blur, Math.round(w.scrim * 100),
+    metal.replace('#', ''), bare(t.label), t.lettering ?? 'condensed', wall, w.blur, Math.round(w.scrim * 100),
     t.material ?? 'plain', t.shape ?? 'folder', t.clock ?? 'digital',
   ].join('.');
 }
@@ -54,10 +55,10 @@ export async function fromCode(code: string): Promise<Theme | null> {
   const [version, preset, accent, radius, density, surface, iconStyle, base, handle, metal, label, lettering, wall = '', blur, scrim, material, shape, clock] = (/gaveta1\.[\w.-]+/.exec(code)?.[0] ?? '').split('.');
   if (!version) return null;
   const { theme } = await import('../../storage/serialize');
-  const value = wall[0] === 'c' ? full(wall.slice(1)) : wall[0] === 'g' ? GRADIENTS[Number(wall.slice(1))] : '';
+  const value = wall[0] === 'c' ? full(wall.slice(1)) : wall[0] === 'g' ? GRADIENTS[Number(wall.slice(1))] : wall[0] === 'p' ? PATTERNS.find((p) => p === wall.slice(1)) : '';
   const parsed = theme.safeParse({
-    preset, accent: full(accent), radius: Number(radius), density, surface, iconStyle, base: full(base), handle, metal, label: full(label), lettering, material, shape, clock,
-    wallpaper: { kind: !value ? 'none' : wall[0] === 'c' ? 'color' : 'gradient', value: value ?? '', blur: Number(blur), scrim: Number(scrim) / 100 },
+    preset, accent: full(accent), radius: Number(radius), density, surface, iconStyle, base: full(base), handle, metal: /^[0-9a-f]{6}$/i.test(metal ?? '') ? full(metal) : metal, label: full(label), lettering, material, shape, clock,
+    wallpaper: { kind: !value ? 'none' : wall[0] === 'c' ? 'color' : wall[0] === 'p' ? 'pattern' : 'gradient', value: value ?? '', blur: Number(blur), scrim: Number(scrim) / 100 },
   });
   return parsed.success ? parsed.data : null;
 }

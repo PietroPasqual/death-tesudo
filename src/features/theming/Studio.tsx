@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Modal, ModalHeader, tabKeys } from '../../components/ui';
 import { CloseIcon } from '../../components/ui/icons';
 import { Symbol, symbolName } from '../../components/ui/symbols';
-import { defaultTheme, effectiveTheme, GRADIENTS, SYMBOLS, uid, WALL_COLOR, type Asset, type Group, type HubSnapshot, type Settings, type Theme, type Wallpaper } from '../../lib/model';
+import { defaultTheme, effectiveTheme, GRADIENTS, PATTERNS, SYMBOLS, uid, WALL_COLOR, type Asset, type Group, type HubSnapshot, type Metal, type Settings, type Theme, type Wallpaper } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { apply, setDialog, toast, useHub } from '../../state/store';
 import { toWebp } from '../grid/image';
@@ -10,61 +10,13 @@ import { furniture, luminance, paint, PRESETS } from './apply';
 import { CLOCKS, fromCode, HANDLES, LETTERINGS, MATERIALS, METALS, PAPERS, RECIPES, SHAPES, surprise, toLink } from './looks';
 import { dayTheme, isNightNow } from './night';
 import { photoColors } from './photo';
+import { Choice, Colors, OwnColor, Photo, Pieces } from './controls';
+import { DecorTab } from '../decor/DecorTab';
 import { SAMPLES } from './samples';
 
-const TABS = { estilo: 'Estilo', cores: 'Cores', pecas: 'Peças', gavetas: 'Gavetas', ajustes: 'Ajustes' } as const;
+const TABS = { estilo: 'Estilo', cores: 'Cores', pecas: 'Peças', gavetas: 'Gavetas', enfeites: 'Enfeites', ajustes: 'Ajustes' } as const;
 type Tab = keyof typeof TABS;
 type Scope = 'global' | 'night' | 'workspace';
-
-function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <label className="label">{label}
-      <select className="field" value={value} onChange={(e) => onChange(e.target.value as T)}>
-        {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
-      </select>
-    </label>
-  );
-}
-
-/** Fileira de cores prontas, com uma livre no fim. */
-function Colors({ label, value, options, fallback, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; fallback: string; onChange: (color: string) => void }) {
-  const own = !!value && !options.some(([color]) => color === value);
-  return (
-    <div className={options.length > 11 ? 'dots many' : 'dots'} role="group" aria-label={label}>
-      {options.map(([color, name]) => (
-        <button key={name} type="button" className="dot" style={{ '--dot': color || fallback } as CSSProperties} aria-label={name} title={name} aria-pressed={value === color} onClick={() => onChange(color)} />
-      ))}
-      <label className="dot dot-own" data-on={own} title="Escolher outra cor" style={own ? ({ '--dot': value } as CSSProperties) : undefined}>
-        <input type="color" aria-label={`${label}: outra cor`} value={value || (fallback.startsWith('#') ? fallback : '#2b3637')} onChange={(e) => onChange(e.target.value)} />
-      </label>
-    </div>
-  );
-}
-
-/** Fileira de peças desenhadas: cada opção se mostra com o próprio atributo (`data-metal`, `data-handle`...). */
-function Pieces<T extends string>({ label, attr, value, options, className = 'five', onPick, children }: { label: string; attr: string; value: T; options: readonly (readonly [T, string])[]; className?: string; onPick: (v: T) => void; children: (id: T) => ReactNode }) {
-  return (
-    <div className={`options ${className}`} role="group" aria-label={label}>
-      {options.map(([id, name]) => (
-        <button key={id} type="button" className="option" aria-pressed={value === id} onClick={() => onPick(id)} {...{ [`data-${attr}`]: id }}>
-          <span className="option-art" aria-hidden="true">{children(id)}</span>{name}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Photo({ children, onPick }: { children: ReactNode; onPick: (file: File) => Promise<void> }) {
-  return (
-    <label className="btn file">{children}
-      <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => {
-        const file = e.target.files?.[0];
-        e.target.value = '';
-        if (file) onPick(file).catch(() => toast('Não foi possível ler essa imagem.'));
-      }} />
-    </label>
-  );
-}
 
 /** Miniatura do móvel com um visual. */
 function Mini({ theme }: { theme: Theme }) {
@@ -76,6 +28,9 @@ function Mini({ theme }: { theme: Theme }) {
   );
 }
 
+const TAB_DOTS = [['#86b3d1', 'Guia azul', 'azul'], ['#e08a6d', 'Guia coral', 'coral'], ['#a3b86c', 'Guia musgo', 'musgo'], ['#b9a0d6', 'Guia lilás', 'lilas'], ['#dd93ab', 'Guia rosa', 'rosa'], ['#d8c9a3', 'Guia areia', 'areia']] as const;
+const PATTERN_NAMES = { azulejo: 'Azulejo', folhas: 'Folhas', ondas: 'Ondas', bolinhas: 'Bolinhas', listras: 'Listras', xadrez: 'Xadrez' };
+const SAME = ['', 'Igual ao móvel'] as const;
 const DRAWER_COLORS = RECIPES.map((r) => [r.base, r.name] as const);
 
 export default function Studio({ groupId, code: received }: { groupId?: string; code?: string }) {
@@ -116,17 +71,17 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
   /** Guarda como estava antes de mudar. Arrastar um controle (barra ou seletor de cor) conta como uma mudança só. */
   const remember = (what: string) => {
     const now = Date.now();
-    const dragging = document.activeElement?.matches('input[type=range], input[type=color]');
+    const dragging = document.activeElement?.matches('input[type=range], input[type=color], .piece-tools input');
     const same = dragging && last.current.what === what && now - last.current.at < 1000;
     last.current = { what, at: now };
     if (same) return;
     const { globalTheme, night } = settings;
-    const { themeOverride } = workspace;
-    const painted = groups.map(({ id, color, symbol }) => ({ id, color, symbol }));
+    const spaces = snapshot.workspaces.map(({ id, themeOverride, color, niche }) => ({ id, themeOverride, color, niche }));
+    const painted = snapshot.groups.map(({ id, color, symbol, material, handle, metal, lettering, label, stickers }) => ({ id, color, symbol, material, handle, metal, lettering, label, stickers }));
     setPast((p) => [...p.slice(-49), (s) => ({
       ...s,
       settings: { ...s.settings, globalTheme, night },
-      workspaces: ops.patch(s.workspaces, workspaceId, { themeOverride }),
+      workspaces: s.workspaces.map((w) => ({ ...w, ...spaces.find((p) => p.id === w.id) })),
       groups: s.groups.map((g) => ({ ...g, ...painted.find((p) => p.id === g.id) })),
     })]);
   };
@@ -200,7 +155,7 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
             </div>
           </section>
         )}
-        {tab !== 'estilo' && tab !== 'gavetas' && scope !== 'global' && <section><p className="hint">Mudando: {scopes.find(([id]) => id === scope)?.[1]}</p></section>}
+        {tab !== 'estilo' && tab !== 'gavetas' && tab !== 'enfeites' && scope !== 'global' && <section><p className="hint">Mudando: {scopes.find(([id]) => id === scope)?.[1]}</p></section>}
 
         {tab === 'estilo' && (
           <>
@@ -295,6 +250,10 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
               <Colors label="Papel da etiqueta" value={theme.label ?? ''} fallback="var(--paper)" options={[['', 'Do móvel'], ...PAPERS]} onChange={(label) => put({ label })} />
             </section>
             <section>
+              <h3>Cor da guia de “{workspace.name}”</h3>
+              <Colors label="Cor da guia" value={TAB_DOTS.find(([, , id]) => id === ops.tabColor(workspace))?.[0] ?? ops.tabColor(workspace)} fallback="#86b3d1" options={TAB_DOTS.map(([hex, name]) => [hex, name] as const)} onChange={(hex) => { remember('guia'); apply((s) => ({ ...s, workspaces: ops.patch(s.workspaces, workspaceId, { color: TAB_DOTS.find(([color]) => color === hex)?.[2] ?? hex }) })); }} />
+            </section>
+            <section>
               <h3>Cores de uma foto</h3>
               <p className="hint">O móvel e o destaque saem das cores da foto. Ela não sai deste aparelho.</p>
               <div className="flex flex-wrap gap-2">
@@ -317,7 +276,8 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
             <section>
               <h3>Puxadores</h3>
               <Pieces label="Formato do puxador" attr="handle" value={theme.handle ?? 'shell'} options={HANDLES} onPick={(handle) => put({ handle })}>{() => <span className="handle" />}</Pieces>
-              <Pieces label="Metal" attr="metal" value={theme.metal ?? 'accent'} options={METALS} onPick={(metal) => put({ metal })}>{() => <span className="metal" />}</Pieces>
+              <Pieces label="Metal" attr="metal" value={(theme.metal ?? 'accent') as Metal} options={METALS} onPick={(metal) => put({ metal })}>{() => <span className="metal" />}</Pieces>
+              <OwnColor label="Outra cor de metal" value={theme.metal?.startsWith('#') ? theme.metal : ''} fallback="#d0a85c" onChange={(metal) => put({ metal })} />
             </section>
             <section>
               <h3>Letra dos títulos</h3>
@@ -360,19 +320,40 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
               </div>
             </section>
             <section>
+              <h3>Peças só desta gaveta</h3>
+              <div className="grid grid-cols-2 gap-3">
+                <Choice label="Material" value={group.material ?? ''} options={[SAME, ...MATERIALS]} onChange={(v) => paintDrawer({ material: v || undefined })} />
+                <Choice label="Puxador" value={group.handle ?? ''} options={[SAME, ...HANDLES]} onChange={(v) => paintDrawer({ handle: v || undefined })} />
+                <Choice label="Metal da gaveta" value={group.metal ?? ''} options={[SAME, ...METALS]} onChange={(v) => paintDrawer({ metal: v || undefined })} />
+                <Choice label="Letra da etiqueta" value={group.lettering ?? ''} options={[SAME, ...LETTERINGS]} onChange={(v) => paintDrawer({ lettering: v || undefined })} />
+              </div>
+              <p className="label">Papel da etiqueta</p>
+              <Colors label="Papel desta gaveta" value={group.label ?? ''} fallback="var(--label, var(--paper))" options={[['', 'Igual ao móvel'], ...PAPERS]} onChange={(label) => paintDrawer({ label })} />
+            </section>
+            <section>
               <h3>Todas de uma vez</h3>
               <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn" disabled={groups.length < 2} onClick={() => {
+                  remember('iguais');
+                  const { color, material, handle, metal, lettering, label } = group;
+                  apply((s) => ({ ...s, groups: s.groups.map((g) => (g.workspaceId === workspaceId ? { ...g, color, material, handle, metal, lettering, label } : g)) }));
+                }}>Deixar todas como esta</button>
                 <button type="button" className="btn" onClick={() => {
                   const dark = paint(theme).data.theme === 'dark';
                   const colors = RECIPES.filter((r) => luminance(r.base) < 0.3 === dark && r.base !== theme.base).map((r) => r.base);
                   const start = Math.floor(Math.random() * colors.length);
                   paintAll((i) => colors[(start + i) % colors.length]!);
                 }}>Uma cor para cada</button>
-                <button type="button" className="btn" disabled={!groups.some((g) => g.color)} onClick={() => paintAll(() => '')}>Todas na cor do móvel</button>
+                <button type="button" className="btn" disabled={!groups.some((g) => g.color || g.material || g.handle || g.metal || g.lettering || g.label)} onClick={() => {
+                  remember('limpar');
+                  apply((s) => ({ ...s, groups: s.groups.map((g) => (g.workspaceId === workspaceId ? { ...g, color: '', label: '', material: undefined, handle: undefined, metal: undefined, lettering: undefined } : g)) }));
+                }}>Todas iguais ao móvel</button>
               </div>
             </section>
           </>
         ) : <section><p className="muted">Este workspace ainda não tem gavetas. Crie um grupo e volte aqui para dar cor e símbolo a ele.</p></section>)}
+
+        {tab === 'enfeites' && <DecorTab workspace={workspace} groups={groups} remember={remember} />}
 
         {tab === 'ajustes' && (
           <>
@@ -384,17 +365,22 @@ export default function Studio({ groupId, code: received }: { groupId?: string; 
             </section>
             <section>
               <h3>Fundo da página</h3>
-              <Choice label="Wallpaper" value={wall.kind} onChange={(kind) => setWall({ kind, value: kind === 'color' ? WALL_COLOR : kind === 'gradient' ? GRADIENTS[0]! : '' })} options={[['none', 'Nenhum'], ['color', 'Cor'], ['gradient', 'Gradiente'], ['image', 'Imagem']]} />
+              <Choice label="Wallpaper" value={wall.kind} onChange={(kind) => setWall({ kind, value: kind === 'color' ? WALL_COLOR : kind === 'gradient' ? GRADIENTS[0]! : kind === 'pattern' ? PATTERNS[0] : '', ...(kind === 'pattern' && { scrim: 0.6 }) })} options={[['none', 'Nenhum'], ['color', 'Cor'], ['gradient', 'Gradiente'], ['pattern', 'Estampa'], ['image', 'Imagem']]} />
               {wall.kind === 'color' && <label className="label">Cor de fundo<input className="field" type="color" value={wall.value || WALL_COLOR} onChange={(e) => setWall({ value: e.target.value })} /></label>}
               {wall.kind === 'gradient' && (
                 <div className="flex gap-2">
                   {GRADIENTS.map((g, i) => <button key={g} type="button" className="btn !w-16" style={{ background: g }} aria-label={`Gradiente ${i + 1}`} aria-pressed={wall.value === g} onClick={() => setWall({ value: g })} />)}
                 </div>
               )}
+              {wall.kind === 'pattern' && (
+                <div className="options" role="group" aria-label="Estampa">
+                  {PATTERNS.map((id) => <button key={id} type="button" className="option" aria-pressed={wall.value === id} onClick={() => setWall({ value: id })}><span className="pattern pattern-sample" data-pattern={id} aria-hidden="true" />{PATTERN_NAMES[id]}</button>)}
+                </div>
+              )}
               {wall.kind === 'image' && <div><Photo onPick={useWallpaper}>{image ? 'Trocar imagem' : 'Escolher imagem'}</Photo></div>}
               {wall.kind !== 'none' && (
                 <>
-                  <label className="label">Desfoque: {wall.blur}px<input type="range" min={0} max={24} value={wall.blur} onChange={(e) => setWall({ blur: Number(e.target.value) })} /></label>
+                  {wall.kind !== 'pattern' && <label className="label">Desfoque: {wall.blur}px<input type="range" min={0} max={24} value={wall.blur} onChange={(e) => setWall({ blur: Number(e.target.value) })} /></label>}
                   <label className="label">Véu de contraste: {Math.round(wall.scrim * 100)}%<input type="range" min={0.2} max={0.9} step={0.05} value={wall.scrim} onChange={(e) => setWall({ scrim: Number(e.target.value) })} /></label>
                 </>
               )}

@@ -759,7 +759,7 @@ try {
     // A gaveta certa chega escolhida quando se vem pelo menu dela.
     await p.keyboard.press('e');
     await p.getByRole('button', { name: 'Mais opções do grupo Deploy' }).click();
-    await p.getByRole('menuitem', { name: 'Cor e símbolo' }).click();
+    await p.getByRole('menuitem', { name: 'Personalizar gaveta' }).click();
     await panel.waitFor();
     await pick('Cor da gaveta', 'Manteiga');
     await pick('Símbolo da gaveta', 'Viagem');
@@ -819,6 +819,74 @@ try {
     must((await css('--front', deploy)) === '#efe2bf' && (await css('--s2')) === '#5a1f2b', 'não ficou guardado');
     await p.goto(`${base}#visual=gaveta1.quebrado`);
     await p.getByText('Esse link de visual não vale').waitFor();
+    await c.close();
+  });
+
+  await step('personalizar: nicho e adesivos no lugar em que se quer', async () => {
+    const [c, p] = await second();
+    const panel = p.getByRole('dialog', { name: 'Personalizar' });
+    const tab = (name) => panel.getByRole('tab', { name }).click();
+    const press = (group, name) => p.getByRole('group', { name: group, exact: true }).getByRole('button', { name, exact: true }).click();
+    const undo = p.getByRole('button', { name: 'Desfazer', exact: true });
+    const front = (name) => p.locator(`section[aria-label="${name}"] .front`);
+    must((await p.locator('.niche, .stickers').count()) === 0, 'enfeite sem ninguém ter pedido');
+    await p.getByRole('button', { name: 'Personalizar' }).click();
+    await tab('Enfeites');
+    await press('Cantos prontos', 'Leitura');
+    await p.locator('.niche .piece').nth(4).waitFor();
+    await press('Pôr no nicho', 'Porta-retrato');
+    const photo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64');
+    await panel.getByLabel('Pôr uma foto').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: photo });
+    await p.locator('.niche image').waitFor();
+    await press('Colar adesivo', 'Foguete');
+    await panel.getByLabel('Texto da fita rotuladora').fill('não mexer');
+    await p.keyboard.press('Enter');
+    const tape = panel.getByRole('button', { name: /^Fita na gaveta/ });
+    await tape.waitFor();
+    await p.waitForTimeout(400);
+    // Arrasta de uma gaveta para a outra, soltando perto do puxador.
+    const to = await front('Deploy').boundingBox();
+    const from = await tape.boundingBox();
+    await p.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(to.x + to.width * 0.5, to.y + to.height / 2, { steps: 5 });
+    await p.mouse.move(to.x + to.width * 0.7, to.y + to.height / 2, { steps: 5 });
+    await p.mouse.up();
+    must((await front('Deploy').getByText('não mexer').count()) === 1 && (await front('Código').getByText('não mexer').count()) === 0, 'a fita não mudou de gaveta');
+    const drop = await front('Deploy').locator('.piece').boundingBox();
+    must(Math.abs(drop.x + drop.width / 2 - (to.x + to.width * 0.7)) < 12, 'a fita não ficou onde foi solta');
+    await undo.click();
+    must((await front('Código').getByText('não mexer').count()) === 1, 'desfazer não devolveu a fita ao lugar');
+    // Pelo teclado também dá, e apagar também se desfaz.
+    await tape.focus();
+    const before = (await front('Código').locator('[data-kind="fita"]').boundingBox()).x;
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.press('ArrowRight');
+    must((await front('Código').locator('[data-kind="fita"]').boundingBox()).x > before + 8, 'as setas não movem o adesivo');
+    await p.keyboard.press('Delete');
+    must((await front('Código').locator('[data-kind="fita"]').count()) === 0, 'Delete não tirou o adesivo');
+    await undo.click();
+    must((await front('Código').locator('[data-kind="fita"]').count()) === 1, 'desfazer não trouxe o adesivo');
+    await p.keyboard.press('Escape');
+    await settled(p);
+    // Fora do painel: o adesivo não atrapalha a gaveta, e a luminária e o gato respondem.
+    await front('Código').locator('[data-kind="foguete"]').click();
+    await p.locator('section[aria-label="Código"][data-open="false"]').waitFor();
+    const lamp = p.getByRole('button', { name: 'Luminária acesa' });
+    const lit = await lamp.getAttribute('aria-pressed');
+    await lamp.click();
+    must((await lamp.getAttribute('aria-pressed')) !== lit, 'a luminária não liga e desliga');
+    await p.getByRole('button', { name: 'Fazer carinho no gato' }).click();
+    await p.locator('[data-happy="true"]').waitFor();
+    await p.waitForTimeout(150);
+    await p.reload();
+    await p.locator('.niche image').waitFor();
+    must((await p.locator('.niche .piece').count()) === 6 && (await p.locator('.stickers .piece').count()) === 2, 'os enfeites não ficaram guardados');
+    // Na tela estreita nada some nem fica um em cima do outro.
+    await p.setViewportSize({ width: 360, height: 740 });
+    await p.waitForTimeout(250);
+    const spots = await p.locator('.niche .piece').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => [r.left, r.right]).sort((a, b) => a[0] - b[0]));
+    must(spots.every(([l, r]) => l >= 0 && r <= 360) && spots.every(([l], i) => !i || l > spots[i - 1][0] + 15), 'os objetos se amontoam no celular');
     await c.close();
   });
 

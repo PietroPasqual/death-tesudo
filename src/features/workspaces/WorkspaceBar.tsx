@@ -5,6 +5,7 @@ import { useSideScroll } from '../../components/ui/side-scroll';
 import { TAB_COLORS, type ViewMode } from '../../lib/model';
 import * as ops from '../../lib/ops';
 import { move } from '../../state/motion';
+import { tabPaint } from '../theming/apply';
 import { apply, openMenu, rearrange, setWorkspace, toast, useHub } from '../../state/store';
 
 const VIEWS = [['bento', 'Grade', GridIcon], ['columns', 'Colunas', ColumnsIcon], ['focus', 'Foco', FocusIcon]] as const;
@@ -65,7 +66,7 @@ export function WorkspaceTabs() {
         <div ref={tabs} className="guide-list" role="tablist" aria-label="Workspaces" onKeyDown={tabKeys}>
           {list.map((w, i) => (
             <button
-              key={w.id} role="tab" aria-selected={w.id === current.id} aria-controls="movel" tabIndex={w.id === current.id ? 0 : -1} style={{ '--vt': `guia-${w.id}` } as CSSProperties} className="guide" data-tab={ops.tabColor(w)} title={i < 9 ? `Tecla ${i + 1}` : undefined}
+              key={w.id} role="tab" aria-selected={w.id === current.id} aria-controls="movel" tabIndex={w.id === current.id ? 0 : -1} {...tabPaint(ops.tabColor(w))} style={{ '--vt': `guia-${w.id}`, ...tabPaint(ops.tabColor(w)).style } as CSSProperties} className="guide" title={i < 9 ? `Tecla ${i + 1}` : undefined}
               onClick={() => setWorkspace(w.id)}
             >
               <span className="truncate">{w.name}</span>

@@ -1,4 +1,4 @@
-import type { Theme } from '../../lib/model';
+import { TAB_COLORS, type Group, type Handle, type Theme } from '../../lib/model';
 
 export const PRESETS = [
   { id: 'gaveta', label: 'Gaveta', mode: 'dark' },
@@ -70,27 +70,40 @@ export function furniture(base: string): { mode: 'dark' | 'light'; vars: Record<
     },
   };
 }
-const OWN_VARS = [...Object.keys(furniture('#000000').vars), '--label', '--label-ink'];
+const OWN_VARS = [...Object.keys(furniture('#000000').vars), '--label', '--label-ink', '--metal', '--on-metal'];
 
-/** Pinta só uma gaveta: os mesmos tons, valendo da frente dela para dentro. */
-export function drawerPaint(color?: string) {
-  if (!color) return {};
-  const { mode, vars } = furniture(color);
-  return { 'data-theme': mode, style: { ...vars, '--front': vars['--s2'] } };
+const paper = (label?: string) => (label ? { '--label': label, '--label-ink': onAccent(label) } : {});
+
+/** Pinta só uma gaveta: os mesmos tons e peças, valendo da frente dela para dentro. */
+export function drawerPaint(g: Pick<Group, 'color' | 'label' | 'material' | 'handle' | 'metal' | 'lettering'>, handle: Handle = 'shell') {
+  const own = g.color ? furniture(g.color) : null;
+  return {
+    data: {
+      'data-theme': own?.mode, 'data-material': g.material, 'data-metal': g.metal, 'data-lettering': g.lettering,
+      // O desenho do puxador já traz o metal: trocar só o metal pede o puxador de novo aqui.
+      'data-handle': g.handle ?? (g.metal && handle),
+    },
+    style: { ...own?.vars, ...(own && { '--front': own.vars['--s2'] }), ...paper(g.label) } as Record<string, string>,
+  };
 }
+
+/** Cor da guia: uma das prontas ou uma livre, com a letra que se lê sobre ela. */
+export const tabPaint = (color: string) =>
+  (TAB_COLORS as readonly string[]).includes(color) ? { 'data-tab': color } : { style: { '--tab': color, '--on-tab': onAccent(color) } as Record<string, string> };
 
 /** O que um tema põe na página: atributos e variáveis. Serve também para as amostras. */
 export function paint(theme: Theme) {
   const own = theme.base ? furniture(theme.base) : null;
   const mode = own?.mode ?? PRESETS.find((p) => p.id === theme.preset)?.mode ?? 'dark';
+  const metal = theme.metal ?? 'accent';
   const data = {
     preset: theme.preset, theme: mode as string, density: theme.density, surface: theme.surface,
-    handle: theme.handle ?? 'shell', metal: theme.metal ?? 'accent', lettering: theme.lettering ?? 'condensed',
+    handle: theme.handle ?? 'shell', metal: metal[0] === '#' ? 'own' : metal, lettering: theme.lettering ?? 'condensed',
     material: theme.material ?? 'plain', shape: theme.shape ?? 'folder', scale: theme.scale ?? 'normal',
   };
   const rgb = [1, 3, 5].map((i) => parseInt(theme.accent.slice(i, i + 2), 16)).join(' ');
   const vars: Record<string, string> = { '--accent': theme.accent, '--accent-rgb': rgb, '--on-accent': onAccent(theme.accent), '--radius': `${theme.radius}px`, ...own?.vars };
-  if (theme.label) Object.assign(vars, { '--label': theme.label, '--label-ink': onAccent(theme.label) });
+  Object.assign(vars, paper(theme.label), metal[0] === '#' && { '--metal': metal, '--on-metal': onAccent(metal) });
   return { data, vars };
 }
 

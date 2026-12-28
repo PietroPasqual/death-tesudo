@@ -20,5 +20,5 @@ export const Desk = lazy(() => load.widgets().then((m) => ({ default: m.Desk }))
  * funcionando se uma versão nova apagar os arquivos desta com a página aberta.
  */
 export async function preloadScreens(): Promise<void> {
-  for (const screen of [...Object.values(load), () => import('../storage/serialize')]) await screen().catch(() => {});
+  for (const screen of [...Object.values(load), () => import('../storage/serialize'), () => import('../features/decor/Decor')]) await screen().catch(() => {});
 }
