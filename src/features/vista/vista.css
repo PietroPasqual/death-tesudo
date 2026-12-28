@@ -33,12 +33,6 @@
 @keyframes sobe { from { stroke-dashoffset: 28; } }
 /* Com fundo próprio, a mata fica só dentro da faixa das abas. */
 .wallpaper ~ .page .vista { height: 100%; overflow: clip; border-radius: inherit; }
-/* Na entrada a cabana é a primeira coisa que se vê, de pé sobre o móvel. */
-.welcome-vista { position: relative; z-index: 0; height: 128px; margin-bottom: -20px; }
-.welcome-vista .vista { height: 140px; --astro: 40%; }
-.welcome-vista svg.vista-cabana { right: 16%; transform: scale(1.45); transform-origin: bottom; }
-.welcome-vista svg.vista-astro { bottom: 84px; }
-.welcome-vista .vista .ceu { x: 0; width: 100%; }
 @media (max-width: 640px) {
   /* No celular o céu termina onde começam os botões. */
   .guides .vista { --astro: calc(100% - 116px); height: 63px; overflow: clip; }

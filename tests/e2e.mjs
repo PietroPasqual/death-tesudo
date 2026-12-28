@@ -34,6 +34,7 @@ const openSettings = async (page, tab) => {
   await page.getByRole('tab', { name: tab }).click();
 };
 const close = (page) => page.getByRole('button', { name: 'Fechar' }).click();
+const must = (ok, message) => { if (!ok) throw new Error(message); };
 /** Espera a animação de troca de tela terminar, como faria quem usa. */
 const settled = (page) => page.waitForFunction(() => !document.documentElement.dataset.move && !document.querySelector('dialog[open]'));
 const tile = (page, name) => page.locator('.tile-main', { hasText: name }).first();
@@ -43,7 +44,22 @@ try {
   await page.goto(base);
 
   await step('onboarding cria o hub', async () => {
-    await page.getByRole('button', { name: 'Usar modelos' }).click();
+    const rooms = page.locator('.l-janela[data-on="true"]');
+    await rooms.first().waitFor();
+    must((await rooms.count()) === 1, 'só a primeira gaveta começa acesa');
+    await page.getByLabel('Estudo').check();
+    must((await rooms.count()) === 2, 'a gaveta marcada não acendeu a janela');
+    await page.locator('.l-janela[data-on="true"]').first().click();
+    must(!(await page.getByLabel('Estudo').isChecked()), 'tocar na janela não desmarcou a gaveta');
+    await page.getByRole('heading', { name: 'Regras da casa' }).waitFor();
+    // Em qualquer largura o convite fica por cima do céu.
+    for (const width of [360, 820, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const covered = await page.locator('.mudanca > h1, .mudanca > p').evaluateAll((all) => all.filter((el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.y + r.height / 2) !== el; }).length);
+      must(covered === 0, `texto da entrada coberto em ${width}px`);
+    }
+    await shot(page, '00-entrada');
+    await page.getByRole('button', { name: 'Entrar na Kabin' }).click();
     await tile(page, 'GitHub').waitFor();
     await shot(page, '01-bento');
   });
@@ -219,7 +235,7 @@ try {
     monitor(profile);
     const page = await profile.newPage();
     await page.goto(base);
-    await page.getByRole('button', { name: 'Usar modelos' }).click();
+    await page.getByRole('button', { name: 'Entrar na Kabin' }).click();
     await tile(page, 'GitHub').waitFor();
     // O seletor nativo não é automatizável: usa um arquivo real do OPFS.
     await page.evaluate(() => {
@@ -265,11 +281,10 @@ try {
     const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 }, ...opts });
     const p = await c.newPage();
     await p.goto(base);
-    await p.getByRole('button', { name: 'Usar modelos' }).click();
+    await p.getByRole('button', { name: 'Entrar na Kabin' }).click();
     await p.locator('.tile-main').first().waitFor();
     return [c, p];
   };
-  const must = (ok, message) => { if (!ok) throw new Error(message); };
   const openEditor = async (p) => {
     await p.getByRole('button', { name: 'Menu de MDN' }).click();
     await p.getByRole('menuitem', { name: 'Editar' }).click();
@@ -385,7 +400,7 @@ try {
     const p = await c.newPage();
     await p.goto(base);
     for (const name of ['Estudo', 'Pessoal']) await p.getByRole('checkbox', { name }).check();
-    await p.getByRole('button', { name: 'Usar modelos' }).click();
+    await p.getByRole('button', { name: 'Entrar na Kabin' }).click();
     await p.locator('.dock-item').first().waitFor();
     const dock = () => p.locator('.dock-item').evaluateAll((all) => all.map((e) => e.title).join());
     must((await dock()) === 'GitHub,YouTube,Gmail', `dock: ${await dock()}`);

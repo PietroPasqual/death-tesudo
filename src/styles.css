@@ -384,12 +384,6 @@ html[data-scale='larger'] { font-size: 125%; }
   .dock-item:focus-visible { outline-offset: -3px; }
 
   /* Primeiro acesso */
-  .welcome { display: grid; gap: 20px; max-width: 680px; margin: 0 auto; padding: clamp(24px, 9vh, 96px) 16px 32px; }
-  .welcome h1 { font-family: var(--font-label); font-weight: 600; font-size: clamp(2rem, 1.3rem + 3vw, 3rem); line-height: 1.05; letter-spacing: -.01em; text-wrap: balance; }
-  .welcome > p { margin-top: -10px; max-width: 52ch; }
-  .welcome .front { padding-right: 16px; }
-  .welcome .count { flex: 1 1 0; min-width: 0; }
-  .welcome .movel { margin-bottom: 12px; border-top: 4px solid var(--metal); border-radius: calc(var(--radius) * .4) calc(var(--radius) * .4) var(--radius) var(--radius); --tab: var(--metal); }
   .front.pull { border-radius: calc(var(--radius) * .6); }
   .preview { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 16px; font-size: .875rem; }
   .preview li { display: flex; align-items: center; gap: 8px; }
@@ -594,8 +588,6 @@ html[data-scale='larger'] { font-size: 125%; }
     .bloco-topo { gap: 0; & .btn { padding-inline: 8px; } }
     .tiles { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px; }
     .card, .card[data-size='2x2'] { grid-column: auto; grid-row: auto; min-height: 120px; }
-    .welcome .count { display: none; }
-    .welcome input { margin-left: auto; }
     .add-app { display: inline-flex; grid-row: 1; grid-column: 3; }
     .base:has(.dock) .add-app { width: 44px; padding: 0; & span { display: none; } }
     .page:has([data-editing='true']) ~ .base .add-app { display: none; }

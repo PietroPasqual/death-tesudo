@@ -16,3 +16,6 @@ export function moonPath(phase: number, r: number, south = true): string {
   const crescent = phase < 0.25 || phase > 0.75;
   return `M0 ${-r}A${r} ${r} 0 0 ${side} 0 ${r}A${bulge.toFixed(2)} ${r} 0 0 ${crescent ? 1 - side : side} 0 ${-r}`;
 }
+
+/** No hemisfério norte a lua se vê ao contrário. */
+export const NORTH = /^(Europe|Asia|Africa\/(Cairo|Casablanca)|America\/(New_York|Chicago|Denver|Los_Angeles|Toronto))/.test(Intl.DateTimeFormat().resolvedOptions().timeZone);
