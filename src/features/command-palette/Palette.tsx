@@ -123,7 +123,7 @@ export default function Palette() {
       <Command.Item key={e.key} value={e.key} onSelect={e.run}>
         {item ? <TileIcon item={item} style={style} size={28} /> : <span className="entry-icon"><EntryIcon kind={e.doc?.kind ?? e.icon} /></span>}
         <span className="min-w-0 flex-1 truncate">{e.label}</span>
-        <span className="muted text-xs">{e.detail}</span>
+        <span className="entry-detail">{e.detail}</span>
       </Command.Item>
     );
   };

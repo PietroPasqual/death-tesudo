@@ -642,6 +642,8 @@ try {
     await p.getByLabel(/Mostrar notas e checklist/).uncheck();
     await p.keyboard.press('Escape');
     await desk.waitFor({ state: 'detached' });
+    // A tela muda antes de a gravação terminar; recarregar no mesmo instante perderia a mudança.
+    await p.waitForFunction(() => new Promise((r) => { const q = indexedDB.open('hub'); q.onsuccess = () => { const g = q.result.transaction('settings').objectStore('settings').get('singleton'); g.onsuccess = () => { q.result.close(); r(g.result.behavior.showDesk === false); }; }; }));
     await p.reload();
     await tile(p, 'npm').waitFor();
     await p.waitForTimeout(500);
@@ -653,6 +655,43 @@ try {
     await m.getByRole('button', { name: /nenhum backup ainda/ }).click();
     await m.getByRole('dialog', { name: 'Configurações' }).waitFor();
     await c2.close();
+  });
+
+  await step('fileiras compridas, textos longos e foco depois de remover', async () => {
+    const [c, p] = await second({ viewport: { width: 1280, height: 800 } });
+    await p.evaluate(async () => {
+      const db = await new Promise((r) => { const q = indexedDB.open('hub'); q.onsuccess = () => r(q.result); });
+      const all = (n) => new Promise((r) => { const g = db.transaction(n).objectStore(n).getAll(); g.onsuccess = () => r(g.result); });
+      const [[space], [item]] = [await all('workspaces'), await all('items')];
+      const t = db.transaction(['workspaces', 'items', 'inboxItems'], 'readwrite');
+      for (let i = 0; i < 14; i++) t.objectStore('workspaces').put({ ...space, id: `w${i}`, name: `Projeto número ${i}`, slug: `w${i}`, sortOrder: 10 + i });
+      for (let i = 0; i < 16; i++) t.objectStore('items').put({ ...item, id: `d${i}`, title: `Dock ${i}`, isDockPinned: true, sortOrder: 80 + i });
+      for (let i = 0; i < 2; i++) t.objectStore('inboxItems').put({ id: `i${i}`, url: `https://exemplo.com/${'caminho-comprido/'.repeat(8)}${i}`, createdAt: i });
+      await new Promise((r) => { t.oncomplete = r; });
+    });
+    await p.reload();
+    await tile(p, 'npm').waitFor();
+    for (const row of ['.guide-list', '.dock']) {
+      await p.locator(row).hover({ position: { x: 80, y: 20 } });
+      await p.mouse.wheel(0, 200);
+      await p.waitForFunction((s) => document.querySelector(s).scrollLeft > 0, row);
+    }
+    const desk = p.getByRole('complementary', { name: 'Notas e checklist' });
+    const input = desk.getByLabel('Novo item do checklist');
+    for (const text of ['um', 'dois']) { await input.fill(text); await p.keyboard.press('Enter'); await desk.getByText(text, { exact: true }).waitFor(); }
+    await desk.getByRole('button', { name: 'Remover um' }).click();
+    must(await input.evaluate((e) => e === document.activeElement), 'perdeu o foco ao remover do checklist');
+    await p.getByRole('button', { name: 'Desfazer' }).click();
+    await desk.getByText('um', { exact: true }).waitFor();
+    must((await desk.locator('label').allInnerTexts()).map((t) => t.trim()).join() === 'um,dois', 'o item desfeito voltou fora do lugar');
+    await p.setViewportSize({ width: 360, height: 740 });
+    await p.getByRole('button', { name: 'Widgets' }).click();
+    const drawer = p.locator('dialog[open]');
+    await drawer.getByLabel('Bloco de notas').fill(`https://exemplo.com/${'x'.repeat(200)}`);
+    must(await drawer.evaluate((d) => d.scrollWidth <= d.clientWidth), 'os widgets rolam de lado');
+    await drawer.getByRole('button', { name: 'Prévia' }).click();
+    must(await drawer.evaluate((d) => d.scrollWidth <= d.clientWidth), 'a prévia da nota rola de lado');
+    await c.close();
   });
 
   await step('telas abrem mesmo sem os arquivos da versão aberta', async () => {

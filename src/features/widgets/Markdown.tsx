@@ -15,13 +15,13 @@ function inline(text: string): ReactNode[] {
 
 export function Markdown({ source }: { source: string }) {
   return (
-    <div className="grid gap-1 text-sm">
+    <div className="markdown grid gap-1 text-sm">
       {source.split('\n').map((line, i) => {
         const h = /^(#{1,3})\s+(.*)/.exec(line);
         if (h) return <p key={i} className={h[1]!.length === 1 ? 'text-lg font-bold' : 'font-semibold'}>{inline(h[2]!)}</p>;
         const li = /^\s*[-*]\s+(.*)/.exec(line);
         if (li) return <p key={i} className="pl-3">• {inline(li[1]!)}</p>;
-        return <p key={i} className="min-h-3 break-words">{inline(line)}</p>;
+        return <p key={i} className="min-h-3">{inline(line)}</p>;
       })}
     </div>
   );

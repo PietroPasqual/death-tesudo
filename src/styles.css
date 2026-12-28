@@ -53,7 +53,8 @@
   ::placeholder { color: var(--muted); opacity: 1; }
   code { font-family: var(--font-mono); font-size: .9em; }
   kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--s2); color: var(--muted); font-family: var(--font-sans); font-size: .75rem; line-height: 1.35; white-space: nowrap; }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  /* As fileiras ficam de fora: o esmaecido da beirada segue a rolagem, não se move sozinho. */
+  @media (prefers-reduced-motion: reduce) { *:not(.dock, .guide-list), *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 }
 
 @layer components {
@@ -78,10 +79,10 @@
   .wallpaper, .wallpaper > div { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center; }
 
   .page { max-width: 1152px; margin: 0 auto; padding: 20px 16px calc(var(--base) + 48px + env(safe-area-inset-bottom)); }
-  .top { display: grid; grid-template-columns: 1fr minmax(0, 480px) 1fr; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .top { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 480px) 1fr; align-items: center; gap: 16px; margin-bottom: 22px; }
   .clock { display: flex; align-items: baseline; gap: 10px; }
   .clock-time { font-family: var(--font-label); font-weight: 600; font-size: 2.25rem; line-height: 1; font-variant-numeric: tabular-nums; }
-  .clock-date { color: var(--muted); font-size: .875rem; line-height: 1.2; }
+  .clock-date { white-space: nowrap; color: var(--muted); font-size: .875rem; line-height: 1.2; }
   .search { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-field); border-radius: calc(var(--radius) * .6); background: var(--s1); color: var(--muted); text-align: left; }
   .search:hover { border-color: var(--text); }
   .search svg { flex-shrink: 0; color: var(--text); }
@@ -137,7 +138,7 @@
   .pull:hover .handle { translate: 0 2px; }
   .pull:active .handle { translate: 0 4px; }
   .front-tools { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-  @container (max-width: 480px) { .peek { display: none; } .peek + .handle { margin-left: auto; } }
+  @container (max-width: 480px) { .front-title:has(+ .front-action) .count { display: none; } .peek { display: none; } .peek + .handle { margin-left: auto; } }
 
   .tray { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--slide) var(--ease); }
   [data-open='false'] > .tray { grid-template-rows: 0fr; }
@@ -158,6 +159,8 @@
   .tile-title { font-weight: 500; }
   .tile-host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: .75rem; color: var(--muted); }
   .tile-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-right: -30px; padding: 2px 0 6px 56px; }
+  /* Na mesma linha do nome, os atalhos ficariam embaixo do botão de menu. */
+  .bento .tile:not(.card) .tile-chips, .columns .tile-chips { flex-basis: 100%; }
   .envs, .segment { display: inline-flex; max-width: 100%; border: 1px solid var(--line-field); border-radius: calc(var(--radius) * .4); overflow-x: auto; scrollbar-width: none; }
   .env, .segment button { min-height: 24px; padding: 0 9px; font-size: .75rem; }
   .env + .env, .segment button + button { border-left: 1px solid var(--line-field); }
@@ -167,6 +170,8 @@
   .sublink { min-height: 24px; padding: 0 4px; font-size: .8125rem; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; border-radius: 4px; }
   .sublink:hover { background: var(--accent); color: var(--on-accent); }
   .tile-menu { position: absolute; top: 50%; right: 4px; translate: 0 -50%; display: grid; place-items: center; width: 28px; height: 28px; border-radius: calc(var(--radius) * .4); color: var(--muted); }
+  /* Com atalhos na linha de baixo, o menu acompanha o nome do app. */
+  .tile:not(.card):has(> .tile-chips) .tile-menu { top: 28px; }
   .tile-menu:hover, .tile-menu:focus-visible { background: var(--s3); color: var(--text); }
   @media (hover: hover) { .tile-menu { opacity: 0; } .tile:hover .tile-menu, .tile:focus-within .tile-menu { opacity: 1; } }
   .tile-empty { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; min-height: var(--row); padding: 0 14px; border: 1px dashed var(--line-field); border-radius: calc(var(--radius) * .6); color: var(--muted); font-size: .875rem; }
@@ -203,6 +208,7 @@
   [data-editing='true'] .tile:not(.card) { flex-wrap: nowrap; padding-right: 0; }
   .tile-edit { display: flex; flex-shrink: 0; gap: 2px; padding-right: 6px; }
   .card .tile-edit { position: absolute; top: 6px; right: 0; }
+  [data-editing='true'] .card .tile-main { padding-top: 38px; padding-right: 16px; }
   .tile-tool { display: grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0 6px; border-radius: calc(var(--radius) * .4); color: var(--muted); font-size: .75rem; white-space: nowrap; }
   .tile-tool:hover { background: var(--s3); color: var(--text); }
 
@@ -230,6 +236,7 @@
   }
   :is(.tile-main, .dock-item):active .folder-lid { transform: none; }
   .folder-glyph { fill: var(--glyph); font-family: var(--font-label); }
+  .entry-detail { flex-shrink: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: var(--muted); }
   .entry-icon { display: grid; place-items: center; width: 28px; color: var(--muted); }
   .link-row { display: flex; flex-wrap: wrap; gap: 4px; }
   .link-row .field { flex: 3 1 150px; width: auto; min-width: 0; }
@@ -247,6 +254,11 @@
   [data-tone='ok'] .plate-detail { color: var(--ok); }
   [data-tone='warn'] .plate-detail { color: var(--warn); }
   .dock { grid-column: 2; display: flex; gap: 4px; max-width: min(60vw, 640px); overflow-x: auto; scrollbar-width: none; }
+  /* A beirada some aos poucos quando há mais itens daquele lado. */
+  @supports (animation-timeline: scroll()) {
+    .dock, .guide-list { mask-image: linear-gradient(90deg, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent); animation: edges linear both; animation-timeline: scroll(self inline); }
+  }
+  @keyframes edges { 0% { --fade-start: 0px; --fade-end: 28px; } 8%, 92% { --fade-start: 28px; --fade-end: 28px; } 100% { --fade-start: 28px; --fade-end: 0px; } }
   .dock-item { flex-shrink: 0; display: grid; place-items: center; width: 48px; height: 44px; border-radius: calc(var(--radius) * .6); }
   .dock-item:hover { background: var(--s3); }
   .dock-item:focus-visible { outline-offset: -3px; }
@@ -272,7 +284,7 @@
   .modal-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 10px 20px; background: var(--s1); }
   .modal-head h2 { font-family: var(--font-label); font-weight: 600; font-size: 1.375rem; }
   .mesa { display: grid; grid-template-columns: 3fr 2fr; margin-top: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--s1); }
-  .mesa > section { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 14px 18px 18px; }
+  .mesa > section { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; min-width: 0; padding: 14px 18px 18px; }
   .mesa > section + section { border-left: 1px solid var(--line); }
   .mesa > section + section { gap: 2px; }
   .mesa h3 { display: flex; align-items: center; min-height: 36px; }
@@ -281,12 +293,13 @@
   .mesa textarea { max-height: 50dvh; field-sizing: content; resize: none; }
   .mesa h3, .stack h3 { font-family: var(--font-label); font-weight: 600; font-size: 1.125rem; }
   .arquivo[data-view='focus'] + .mesa { max-width: 660px; margin-inline: auto; }
-  .stack { display: grid; }
-  .stack > section { display: grid; gap: 10px; padding: 18px 20px; }
+  .markdown { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .stack > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px 20px; }
   .stack > section + section { border-top: 1px solid var(--line); }
   .stack > .panel { margin: 0 20px 18px; }
   .tabs { display: flex; gap: 20px; padding: 0 20px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-  .tabs button { flex-shrink: 0; min-height: 40px; border-bottom: 3px solid transparent; color: var(--muted); font-size: .9375rem; }
+  .tabs button { flex-shrink: 0; min-width: 44px; min-height: 40px; border-bottom: 3px solid transparent; color: var(--muted); font-size: .9375rem; }
   .tabs button:hover { color: var(--text); }
   .tabs button:focus-visible { outline-offset: -3px; }
   .tabs [aria-selected='true'] { border-color: var(--accent); color: var(--text); font-weight: 500; }
@@ -330,6 +343,9 @@
   .search:active, .plate:active, .tile-empty:active, .tile:not(:has(:is(.tile-chips, .tile-edit, .tile-menu) :active, .tile-menu:active)):active { scale: .985; }
 
   @media (max-width: 860px) {
+    /* Com o Dock, o aviso só ocupa espaço quando pede uma ação; antes disso fica a bolinha, com o texto para o leitor de tela. */
+    .base:has(.dock) .plate:not([data-tone='warn']) { justify-content: center; width: 44px; padding: 0; & .plate-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+    .base:has(.dock) .plate-saved { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .top { grid-template-columns: auto minmax(0, 1fr) auto; }
     .clock-date { display: none; }
   }
@@ -346,7 +362,7 @@
     .tile-menu, .card .tile-menu { width: 44px; height: 44px; right: 0; }
     .card .tile-menu { top: 4px; right: 4px; }
     .tile-tool { min-width: 44px; min-height: 44px; }
-    .tap { min-height: 44px; }
+    .tap, .more summary { min-height: 44px; }
     input[type='checkbox'] { width: 22px; height: 22px; }
     input[type='range'] { min-height: 44px; }
   }
@@ -372,7 +388,6 @@
     .page:has([data-editing='true']) ~ .base .add-app { display: none; }
     .front-title { flex-basis: 110px; }
     [data-editing='true'] .count { display: none; }
-    .more summary { min-height: 44px; }
     /* Perto do polegar e acima do teclado. */
     dialog.sheet { margin: auto 0 0; width: 100vw; max-width: none; max-height: 92dvh; border-width: 1px 0 0; border-radius: var(--radius) var(--radius) 0 0; animation-name: sheet; animation-duration: var(--slide); }
     .sheet .form-end { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
@@ -381,9 +396,6 @@
     .dock { grid-row: 1; grid-column: 1; max-width: 100%; margin-left: -8px; }
     .plate { grid-column: 2; margin: 0 -8px 0 0; }
     .base:has(.dock) .plate { max-width: 35vw; }
-    /* Com o Dock, o aviso só ocupa espaço quando pede uma ação; antes disso fica a bolinha, com o texto para o leitor de tela. */
-    .base:has(.dock) .plate:not([data-tone='warn']) { justify-content: center; width: 44px; padding: 0; & .plate-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
-    .base:has(.dock) .plate-saved { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .base:not(:has(.dock)) { grid-template-columns: minmax(0, 1fr) auto; }
     .base:not(:has(.dock)) .add-app { grid-column: 2; }
     .base:not(:has(.dock)) .plate { grid-column: 1; }
@@ -418,3 +430,5 @@
 @keyframes dialog-out { to { translate: 0 -8px; scale: .98; opacity: 0; } }
 @keyframes sheet-out { to { translate: 0 100%; } }
 @keyframes drawer-out { to { translate: 100% 0; } }
+@property --fade-start { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: '<length>'; inherits: false; initial-value: 0px; }

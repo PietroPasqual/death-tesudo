@@ -1,5 +1,5 @@
 import { CloseIcon } from '../../components/ui/icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, ModalHeader, InlineName } from '../../components/ui';
 import { newItem, uid, type InboxItem, type Scratchpad } from '../../lib/model';
 import { openUrl } from '../../lib/open';
@@ -54,6 +54,7 @@ function Inbox() {
   const drop = (id: string) => apply((s) => ({ ...s, inboxItems: s.inboxItems.filter((i) => i.id !== id) }));
   const discard = (entry: InboxItem) => {
     drop(entry.id);
+    document.querySelector<HTMLElement>('dialog [aria-label="URL para a Inbox"]')?.focus();
     toast('Link descartado', { label: 'Desfazer', run: () => apply((s) => ({ ...s, inboxItems: ops.upsert(s.inboxItems, entry) })) });
   };
   const promote = (entry: InboxItem) =>
@@ -90,10 +91,10 @@ function Inbox() {
       )}
       {[...snapshot.inboxItems].sort((a, b) => b.createdAt - a.createdAt).map((entry) => (
         <div key={entry.id} className="panel flex flex-wrap items-center gap-1 p-2">
-          <span className="mr-auto min-w-0 truncate text-sm" title={entry.url}>{entry.url}</span>
+          <span className="min-w-0 flex-[1_0_calc(100%-52px)] w-0 truncate text-sm" title={entry.url}>{entry.url}</span>
+          <button className="btn btn-quiet btn-icon" aria-label="Descartar" onClick={() => discard(entry)}><CloseIcon size={16} /></button>
           <button className="btn" onClick={() => promote(entry)}>Adicionar ao grupo</button>
           <button className="btn" onClick={() => { if (openUrl(entry.url)) drop(entry.id); else toast('Pop-up bloqueado.'); }}>Abrir e descartar</button>
-          <button className="btn btn-quiet btn-icon" aria-label="Descartar" onClick={() => discard(entry)}><CloseIcon size={16} /></button>
         </div>
       ))}
     </section>
@@ -147,11 +148,12 @@ function Clocks() {
 function Checklist() {
   const list = useHub((s) => s.snapshot!.settings.checklist);
   const [adding, setAdding] = useState(0);
+  const section = useRef<HTMLElement>(null);
   const set = (checklist: typeof list) => apply((s) => ({ ...s, settings: { ...s.settings, checklist } }));
   return (
-    <section className="widget">
+    <section ref={section} className="widget">
       <h3>Checklist</h3>
-      {list.map((c) => (
+      {list.map((c, at) => (
         <div key={c.id} className="flex items-center gap-2">
           <label className="mr-auto flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" checked={c.done} onChange={() => set(list.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} />
@@ -159,7 +161,8 @@ function Checklist() {
           </label>
           <button className="btn btn-quiet btn-icon" aria-label={`Remover ${c.text}`} onClick={() => {
             set(list.filter((x) => x.id !== c.id));
-            toast(`"${c.text}" removido`, { label: 'Desfazer', run: () => apply((s) => ({ ...s, settings: { ...s.settings, checklist: ops.upsert(s.settings.checklist, c) } })) });
+            section.current?.querySelector<HTMLElement>('form input')?.focus();
+            toast(`"${c.text}" removido`, { label: 'Desfazer', run: () => apply((s) => ({ ...s, settings: { ...s.settings, checklist: s.settings.checklist.toSpliced(at, 0, c) } })) });
           }}><CloseIcon size={16} /></button>
         </div>
       ))}

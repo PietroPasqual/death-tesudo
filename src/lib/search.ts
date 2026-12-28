@@ -59,6 +59,7 @@ function matchScore(d: Doc, tokens: string[]): number {
 
 export function search(docs: Doc[], query: string, limit = 30, now = Date.now()): Doc[] {
   const tokens = words(query);
+  if (!tokens.length && query.trim()) return [];
   if (!tokens.length) {
     return [...docs].sort((a, b) => frecency(b, now) - frecency(a, now)).slice(0, limit);
   }
